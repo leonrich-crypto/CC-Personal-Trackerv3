@@ -756,6 +756,7 @@
   .strategy-pick button span { font-size: 14px; line-height: 1.4; }
   .strategy-pick button.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
   .strategy-pick button.active b::after { content: ' \2713'; color: var(--success); }
+  .form-box p.strategy-note { display: none; }
 
   /* Pay more, finish sooner */
   .form-box p.whatif-amt { font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: -0.6px; color: var(--text-primary); margin: 0 0 6px; font-variant-numeric: tabular-nums; }
@@ -845,8 +846,15 @@
     .ly-form #loyalty-name, .ly-form #loyalty-add-btn { grid-column: 1 / -1; }
   }
   @media (max-width: 640px) {
-    .strategy-pick { grid-template-columns: 1fr; }
-    .strategy-pick button { padding: 12px 14px; }
+    /* Phone: a three-way switch, with the chosen order explained underneath */
+    .strategy-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+    .strategy-pick button { padding: 10px 6px; border: 0; border-radius: 10px; background: none; align-items: center; text-align: center; }
+    .strategy-pick button span { display: none; }
+    .strategy-pick button b { font-size: 15px; color: var(--text-secondary); }
+    .strategy-pick button.active { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+    .strategy-pick button.active b { color: var(--text-primary); }
+    .strategy-pick button.active b::after { content: none; }
+    .form-box p.strategy-note { display: block; font-size: 15px; font-weight: 400; color: var(--text-secondary); margin: 10px 2px 0; line-height: 1.4; }
     .wi-stats { grid-template-columns: 1fr; gap: 8px; }
     .wi-stat { display: flex; justify-content: space-between; align-items: center; }
     .wi-stat .s-label { margin: 0 !important; }
@@ -955,6 +963,19 @@
   }
   .mood-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mood); margin-left: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--mood) 25%, transparent); }
   @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
+
+  /* ================= Folded forms: tap to open ================= */
+  details.fold-box { padding-top: 6px; padding-bottom: 6px; }
+  details.fold-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--text-primary); }
+  details.fold-box[open] { padding-bottom: 20px; }
+  details.fold-box[open] > summary { margin-bottom: 10px; }
+  details.inline-fold { margin: 4px 0 16px; }
+  details.inline-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); font-size: 16px; font-weight: 600; color: var(--text-primary); }
+  details.inline-fold[open] > summary { margin-bottom: 12px; }
+  :is(details.fold-box, details.inline-fold) > summary::-webkit-details-marker { display: none; }
+  :is(details.fold-box, details.inline-fold) > summary::after { content: '+'; font-size: 22px; font-weight: 400; line-height: 1; color: var(--text-secondary); }
+  :is(details.fold-box, details.inline-fold)[open] > summary::after { content: '\2212'; }
+  :is(details.fold-box, details.inline-fold) > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ================= Bank connection ================= */
   .bank-actions-row { gap: 8px; }
@@ -1424,6 +1445,7 @@
       <button type="button" role="radio" data-strategy="snowball"><b>Snowball</b><span>Smallest balance first. Clears whole cards sooner.</span></button>
       <button type="button" role="radio" data-strategy="hybrid"><b>Smart</b><span>Biggest monthly interest cost first.</span></button>
     </div>
+    <p class="strategy-note" id="strategy-note" aria-live="polite"></p>
   </div>
 
   <div class="plan-grid">
@@ -1460,6 +1482,8 @@
     <div id="affordability-box"></div>
     <p class="value" id="reserve-total" hidden>$0.00</p>
 
+    <details class="inline-fold" id="reserve-fold">
+    <summary>Set aside or take out cash</summary>
     <div class="sa-form">
       <p class="sa-step" id="reserve-bank-label">Where's the money?</p>
       <div class="bank-chips" id="reserve-bank-chips" role="group" aria-labelledby="reserve-bank-label"></div>
@@ -1477,6 +1501,7 @@
         </div>
       </div>
     </div>
+    </details>
 
     <div class="sa-split" id="reserve-split">
       <div>
@@ -1535,8 +1560,10 @@
   </div>
 
   <div class="form-box" id="rewards-box">
-    <p>Log rewards</p>
+    <p>Cashback and points</p>
     <p class="box-sub">Tracked separately from your debt.</p>
+    <details class="inline-fold" id="rewards-log-fold">
+    <summary>Log cashback or points</summary>
     <div class="rw-form">
       <select id="rewards-card-select" aria-label="Card"></select>
       <select id="rewards-action-select" aria-label="Earned or redeemed">
@@ -1551,6 +1578,7 @@
       <input id="rewards-note" type="text" placeholder="Note (optional)" aria-label="Note" />
       <button class="primary" id="rewards-btn">Log entry</button>
     </div>
+    </details>
     <div class="rewards-charts-row">
       <div class="chart-box"><canvas id="rewards-cashback-chart" role="img" aria-label="Bar chart of net cashback earned per card"></canvas></div>
       <div class="chart-box"><canvas id="rewards-points-chart" role="img" aria-label="Bar chart of net points earned per card"></canvas></div>
@@ -1572,12 +1600,15 @@
     <p>Point and mile balances</p>
     <p class="box-sub">Type balances in yourself, or update them with the bookmarklet below. No bank logins are stored.</p>
     <div id="loyalty-list"></div>
+    <details class="inline-fold">
+    <summary>Add a program</summary>
     <div class="ly-form">
-      <input id="loyalty-name" type="text" placeholder="Program, e.g. Chase Ultimate Rewards" aria-label="Program name" />
+      <input id="loyalty-name" type="text" placeholder="Program name" aria-label="Program name" />
       <input id="loyalty-balance" type="number" step="1" placeholder="Balance" aria-label="Balance" />
       <input id="loyalty-value" type="number" step="0.01" placeholder="Cents per point (optional)" aria-label="Cents per point" />
       <button class="primary" id="loyalty-add-btn">Save program</button>
     </div>
+    </details>
     <details class="sub-detail">
       <summary>Import several from CSV</summary>
       <p class="box-sub">One per line: <code>program,balance,date</code>. Date is optional (defaults to today). Matches by program name.</p>
@@ -1614,8 +1645,8 @@
       <p>Recent activity</p>
       <div id="history-list" class="txn-list"></div>
     </div>
-  <div class="form-box" id="add-card-box">
-    <p>Add a card</p>
+  <details class="form-box fold-box" id="add-card-box">
+    <summary><span>Add a card</span></summary>
     <div class="ac-grid">
       <input id="new-card-name" type="text" placeholder="Card name" aria-label="Card name" class="ac-name" />
       <input id="new-card-apr" type="number" step="0.01" placeholder="APR %" aria-label="APR" />
@@ -1633,7 +1664,7 @@
     <div class="ac-foot">
       <button class="primary" id="add-card-btn">Add card</button>
     </div>
-  </div>
+  </details>
   </div>
 
   <div class="form-box" id="lock-box">
@@ -1685,7 +1716,7 @@
         <input id="sync-key" type="text" placeholder="Supabase anon public key" style="flex:2;min-width:220px" />
       </div>
       <div class="row">
-        <input id="sync-code" type="password" placeholder="Your sync code (pick something private)" style="flex:1;min-width:180px" />
+        <input id="sync-code" type="password" placeholder="Sync code (long and random)" style="flex:1;min-width:180px" />
         <button class="primary" id="sync-connect-btn">Connect</button>
       </div>
     </div>
@@ -4853,6 +4884,7 @@ function syncStrategyPick() {
     const on = b.dataset.strategy === v;
     b.classList.toggle('active', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (on) { const note = document.getElementById('strategy-note'); if (note) note.textContent = b.querySelector('span').textContent; }
   });
 }
 document.getElementById('strategy-pick').addEventListener('click', (e) => {

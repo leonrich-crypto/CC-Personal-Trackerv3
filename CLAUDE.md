@@ -53,7 +53,7 @@ iPhone / desktop browser
 Search by these names; line numbers drift.
 
 - CSS: tokens on `:root` (dark theme default, light theme via `data-theme`), then sections marked `/* ===== ... ===== */`: Budget tab, Visual refresh, Summary tiles, Planner/Rewards/More, App feel on phones, Achievements, Celebration, App lock.
-- HTML: hero (total owed), then tab panels `data-tab-panel="overview" | "planner" | "budget" | "rewards" | "more"`, and the bottom tab bar (`.tab-btn[data-tab]`).
+- HTML: hero (total owed), then tab panels `data-tab-panel="overview" | "planner" | "rewards" | "more"` (a Budget tab is planned, not built yet), and the bottom tab bar (`.tab-btn[data-tab]`).
 - JS, in order:
   - Demo mode (`?demo=1`): in-memory localStorage shim, fetch blocked, sample data.
   - State: `cards`, `history`, `reserves`, `rewards`, `achievements`, `loyaltyPrograms`, `cardDeletions`, `paycheck`, `savings`, and constants like `PAY_FREQS`, `DAY_MS`.
@@ -97,6 +97,8 @@ Design and wording (what Leon has asked for again and again):
 - Motion: blocks rise in one after another and numbers fade and count up, fast (whole entrance about half a second). No blur on numbers.
 - Plain words, sentence case, short sentences. Name things by what they mean to him ("Safe to spend", "Set aside"), not how they work.
 - Always check the phone layout at 390×844 as well as desktop.
+- Each tab opens on its numbers. Entry forms fold behind a tap (`details.fold-box` for a whole box, `details.inline-fold` inside a box). Overview-only blocks (upcoming payments, promo warning, pace) are hidden on other tabs.
+- The `+` lives in the header at the top of Overview; the floating `+` appears after scrolling and hides while scrolling down.
 
 ## Testing
 
