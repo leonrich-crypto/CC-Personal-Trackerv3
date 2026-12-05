@@ -44,6 +44,7 @@ function setup(payload) {
         liabilities: { credit: [{ account_id: 'acct-1234567890', minimum_payment_amount: 35, next_payment_due_date: '2027-01-01', aprs: [{ apr_type: 'purchase_apr', apr_percentage: 20 }] }] }
       });
     }
+    if (u.startsWith('https://db.test') && (opts.headers || {})['x-sync-code'] !== 'code') return new Response('missing x-sync-code', { status: 401 });
     if (u.startsWith('https://db.test') && (opts.method || 'GET') === 'GET') return ok([{ payload: db.payload }]);
     if (u.startsWith('https://db.test') && opts.method === 'POST') { db.payload = JSON.parse(opts.body)[0].payload; return new Response('', { status: 201 }); }
     throw new Error('unexpected fetch ' + u);
@@ -128,6 +129,30 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   t2.bank.balance = 1100;
   await t2.sync();
   check('a charge is never hidden by a logged payment', bankEntries(t2.db).length === 1 && bankEntries(t2.db)[0].type === 'charge', bankEntries(t2.db));
+}
+
+// 6. Live-Worker behavior that must survive the merge.
+{
+  // A card deleted in the app is not brought back by a sync.
+  const t = setup({ cards: [], history: [], cardDeletions: [{ id: 'plaid_acct-123', deleted: true }] });
+  const r = await t.sync();
+  check('deleted card stays deleted', r.cardsSkippedAsDeleted === 1 && t.db.payload.cards.length === 0, r);
+
+  // CORS: app routes only allow the app's site; bookmarklet routes allow any site.
+  const call = (path, init = {}) => worker.fetch(new Request('https://w.test' + path, { ...init, headers: { 'x-app-secret': 'app', 'Content-Type': 'application/json', ...(init.headers || {}) } }), t.env);
+  const appRes = await call('/connections');
+  check('app routes only allow the app site', appRes.headers.get('Access-Control-Allow-Origin') === 'https://leonrich-crypto.github.io');
+  const pre = await worker.fetch(new Request('https://w.test/sync-balances', { method: 'OPTIONS' }), t.env);
+  check('preflight answers with the app site', pre.status === 204 && pre.headers.get('Access-Control-Allow-Origin') === 'https://leonrich-crypto.github.io');
+  const bad = await worker.fetch(new Request('https://w.test/connections', { headers: { 'x-app-secret': 'nope' } }), t.env);
+  check('wrong secret still refused', bad.status === 401);
+
+  // Bookmarklet write also drops an old synced secret, and gets an open CORS header.
+  t.db.payload.plaidAppSecret = 'should-go';
+  const lr = await call('/loyalty-update', { method: 'POST', body: JSON.stringify({ program: 'Example Rewards', balance: 1000 }) });
+  const lj = await lr.clone().json();
+  check('loyalty update works and allows any site', lj.ok && lr.headers.get('Access-Control-Allow-Origin') === '*', lj);
+  check('loyalty update drops the secret', !('plaidAppSecret' in t.db.payload));
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

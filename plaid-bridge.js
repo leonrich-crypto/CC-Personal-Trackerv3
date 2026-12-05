@@ -8,8 +8,9 @@
 //   Secrets       -> PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV,
 //                     SUPABASE_URL, SUPABASE_ANON_KEY, SYNC_CODE, APP_SECRET
 // PLAID_TOKENS also holds two small housekeeping keys: 'sync-lock' (stops two
-// syncs from running at once) and 'bank-matched' (manual payments that already
-// explained a balance drop). Never bind PLAID_TOKENS to any other Worker.
+// balance syncs from running at once) and 'bank-matched' (payments logged in
+// the app that already explained a bank balance drop). Never bind
+// PLAID_TOKENS to any other Worker.
 
 const PLAID_HOSTS = {
   sandbox: 'https://sandbox.plaid.com',
@@ -17,21 +18,26 @@ const PLAID_HOSTS = {
   production: 'https://production.plaid.com'
 };
 
-// Only the app's own site may call this Worker from a browser.
+// Browsers may only call this Worker from the app's own site. The bookmarklet
+// routes run on other sites (loyalty and card pages), so they stay open to any
+// origin; every route still needs the x-app-secret header.
 const ALLOWED_ORIGIN = 'https://leonrich-crypto.github.io';
+const BOOKMARKLET_ROUTES = new Set(['/loyalty-update', '/cards-list', '/card-update']);
 
-function corsHeaders() {
+function corsHeaders(path) {
   return {
-    'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+    'Access-Control-Allow-Origin': BOOKMARKLET_ROUTES.has(path) ? '*' : ALLOWED_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, x-app-secret'
+    'Access-Control-Allow-Headers': 'Content-Type, x-app-secret',
+    'Vary': 'Origin'
   };
 }
 
+// CORS headers are added once per request in fetch() below.
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...corsHeaders() }
+    headers: { 'Content-Type': 'application/json' }
   });
 }
 
@@ -72,6 +78,45 @@ async function plaidFetch(env, path, body) {
   return data;
 }
 
+// --- Supabase: one row per sync code. Every request sends the sync code as
+// x-sync-code so row level security can limit callers to their own row. ---
+function supabaseConfig(env) {
+  return {
+    url: env.SUPABASE_URL.trim(),
+    key: env.SUPABASE_ANON_KEY.trim(),
+    code: env.SYNC_CODE.trim()
+  };
+}
+
+function supabaseHeaders(sb, extra) {
+  return { apikey: sb.key, Authorization: `Bearer ${sb.key}`, 'x-sync-code': sb.code, ...(extra || {}) };
+}
+
+// Returns { payload } or { error: Response }.
+async function pullPayload(sb) {
+  const res = await fetch(
+    `${sb.url}/rest/v1/tracker_sync?sync_code=eq.${encodeURIComponent(sb.code)}&select=payload`,
+    { headers: supabaseHeaders(sb) }
+  );
+  if (!res.ok) return { error: json({ ok: false, step: 'supabase-pull', status: res.status, detail: await res.text() }) };
+  const rows = await res.json();
+  return { payload: rows[0]?.payload || null };
+}
+
+// Returns null on success, or an error Response.
+async function pushPayload(sb, payload, updatedAt) {
+  // The plaid-bridge APP_SECRET used to be synced by older app versions. It
+  // must never live in Supabase, so drop it whenever this Worker writes.
+  delete payload.plaidAppSecret;
+  const res = await fetch(`${sb.url}/rest/v1/tracker_sync`, {
+    method: 'POST',
+    headers: supabaseHeaders(sb, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
+    body: JSON.stringify([{ sync_code: sb.code, payload, updated_at: updatedAt }])
+  });
+  if (!res.ok) return json({ ok: false, step: 'supabase-push', status: res.status, detail: await res.text() });
+  return null;
+}
+
 // --- Route: create a link token so the frontend can launch Plaid Link ---
 async function handleCreateLinkToken(env) {
   const data = await plaidFetch(env, '/link/token/create', {
@@ -95,6 +140,28 @@ async function getConnections(env) {
 
 async function saveConnections(env, connections) {
   await env.PLAID_TOKENS.put('connections', JSON.stringify(connections));
+}
+
+// --- Route: create a link token in UPDATE mode for one existing connection.
+// Needed when Plaid reports ITEM_LOGIN_REQUIRED (credentials changed, MFA
+// changed, re-auth needed) -- a normal (create-mode) link token would try to
+// add a brand new connection instead of repairing the existing one. Update
+// mode reuses the same access_token and item_id, so this Worker's stored
+// connection doesn't need to change once the person re-authenticates. ---
+async function handleCreateUpdateLinkToken(env, itemId) {
+  if (!itemId) return json({ ok: false, error: 'Missing item_id.' }, 400);
+  const connections = await getConnections(env);
+  const conn = connections.find(c => c.item_id === itemId);
+  if (!conn) return json({ ok: false, error: 'No connection found with that item_id.' }, 404);
+
+  const data = await plaidFetch(env, '/link/token/create', {
+    user: { client_user_id: 'cc-tracker-user' },
+    client_name: 'Credit Card Payoff Tracker',
+    country_codes: ['US'],
+    language: 'en',
+    access_token: conn.access_token
+  });
+  return json({ ok: true, link_token: data.link_token });
 }
 
 async function handleExchangePublicToken(env, publicToken) {
@@ -129,16 +196,36 @@ async function handleExchangePublicToken(env, publicToken) {
   return json({ ok: true, institution_name: institutionName, totalConnections: connections.length });
 }
 
-// --- Route: fully disconnect ALL connected banks -- revokes access on
-// Plaid's side for each one (so connections can't be used again even if a
-// token leaked) and clears the stored list, satisfying "delete sensitive
-// data when done." ---
-async function handleDisconnect(env) {
+// --- Route: list currently connected banks (institution name + item_id
+// only -- access tokens never leave the Worker). Lets the frontend show
+// which banks are connected so you can disconnect just one. ---
+async function handleListConnections(env) {
+  const connections = await getConnections(env);
+  return json({
+    ok: true,
+    connections: connections.map(c => ({ item_id: c.item_id, institution_name: c.institution_name }))
+  });
+}
+
+// --- Route: disconnect one bank (item_id given) or all of them -- revokes
+// access on Plaid's side for each one (so connections can't be used again
+// even if a token leaked) and removes it from the stored list. ---
+async function handleDisconnect(env, itemId) {
   const connections = await getConnections(env);
   if (connections.length === 0) {
     return json({ ok: true, reason: 'Nothing was connected.' });
   }
-  for (const conn of connections) {
+
+  // If a specific item_id was given, only remove that one bank. Otherwise
+  // (the original behavior) remove everything.
+  const toRemove = itemId ? connections.filter(c => c.item_id === itemId) : connections;
+  const toKeep = itemId ? connections.filter(c => c.item_id !== itemId) : [];
+
+  if (itemId && toRemove.length === 0) {
+    return json({ ok: false, error: 'No connection found with that item_id.' });
+  }
+
+  for (const conn of toRemove) {
     try {
       await plaidFetch(env, '/item/remove', { access_token: conn.access_token });
     } catch (err) {
@@ -147,14 +234,17 @@ async function handleDisconnect(env) {
       // courtesy call to Plaid for one connection.
     }
   }
-  await env.PLAID_TOKENS.delete('connections');
-  return json({ ok: true, disconnectedCount: connections.length });
+
+  if (toKeep.length > 0) await saveConnections(env, toKeep);
+  else await env.PLAID_TOKENS.delete('connections');
+
+  return json({ ok: true, disconnectedCount: toRemove.length, remainingCount: toKeep.length });
 }
 
 // --- Sync lock: the daily cron, the app's sync on open and a manual tap can
 // overlap. Two runs that read the same old balance would both log the change.
 // KV has no compare-and-set, so write a unique token and read it back; the
-// per-entry ids below are the backstop if two runs still slip through. ---
+// stable entry ids below are the backstop if two runs still slip through. ---
 const LOCK_KEY = 'sync-lock';
 const LOCK_MS = 2 * 60 * 1000;
 
@@ -195,6 +285,7 @@ async function handleSyncBalances(env) {
 // anything you've set manually (promo APR, categories, statement balance
 // you entered, etc). ---
 async function runSyncBalances(env) {
+  const syncStartedAt = new Date().toISOString();
   const connections = await getConnections(env);
   if (connections.length === 0) return json({ ok: false, reason: 'No bank connected yet.' });
 
@@ -206,21 +297,30 @@ async function runSyncBalances(env) {
       const liabilities = await plaidFetch(env, '/liabilities/get', { access_token: conn.access_token });
       const creditCount = (liabilities.liabilities?.credit || []).length;
       const allAccounts = liabilities.accounts || [];
+      const creditAccountBalances = (liabilities.liabilities?.credit || []).map(l => {
+        const acc = allAccounts.find(a => a.account_id === l.account_id);
+        return {
+          name: acc?.name || acc?.official_name || '(unnamed)',
+          balanceFromPlaid: acc?.balances?.current ?? null,
+          // Plaid only populates this for some account types (mainly
+          // investments) -- for most credit/depository accounts it comes
+          // back null, in which case we fall back to showing when THIS sync
+          // request ran instead (see syncedAt on the overall response).
+          plaidLastUpdated: acc?.balances?.last_updated_datetime ?? null
+        };
+      });
       connectionDetails.push({
         institution: conn.institution_name,
         totalAccountsOnItem: allAccounts.length,
         creditAccountsFound: creditCount,
         accountTypesSeen: allAccounts.map(a => `${a.type}/${a.subtype}`),
-        creditAccountBalances: (liabilities.liabilities?.credit || []).map(l => {
-          const a = allAccounts.find(x => x.account_id === l.account_id);
-          return { name: a?.name || a?.official_name || 'Card', balanceFromPlaid: a?.balances?.current ?? null, plaidLastUpdated: a?.balances?.last_updated_datetime || null };
-        })
+        creditAccountBalances
       });
       (liabilities.liabilities?.credit || []).forEach(l => {
         const account = (liabilities.accounts || []).find(a => a.account_id === l.account_id);
         // Prefer official_name when the account's own nickname is missing or
         // is just a generic label like "Credit Card" -- official_name is
-        // usually the actual product name (e.g. "Chase Sapphire Preferred").
+        // usually the actual product name.
         const rawName = account?.name || '';
         const isGeneric = !rawName || /^credit card$/i.test(rawName.trim());
         const name = (isGeneric && account?.official_name) ? account.official_name : (rawName || `${conn.institution_name} card`);
@@ -242,26 +342,31 @@ async function runSyncBalances(env) {
 
   // Pull current Supabase data, merge Plaid updates into matching cards by
   // plaidAccountId (added the first time a card is linked), and push back.
-  const SUPABASE_URL = env.SUPABASE_URL.trim();
-  const SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY.trim();
-  const SYNC_CODE = env.SYNC_CODE.trim();
-
-  const pullRes = await fetch(
-    `${SUPABASE_URL}/rest/v1/tracker_sync?sync_code=eq.${encodeURIComponent(SYNC_CODE)}&select=payload`,
-    { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'x-sync-code': SYNC_CODE } }
-  );
-  if (!pullRes.ok) return json({ ok: false, step: 'supabase-pull', status: pullRes.status, detail: await pullRes.text() });
-  const rows = await pullRes.json();
-  const payload = rows[0]?.payload || { cards: [] };
+  const sb = supabaseConfig(env);
+  const pulled = await pullPayload(sb);
+  if (pulled.error) return pulled.error;
+  const payload = pulled.payload || { cards: [] };
   const cards = payload.cards || [];
   const history = payload.history || [];
+  // Cards you deliberately removed in the app are tracked here so a Plaid
+  // sync can't silently resurrect one just because its linked bank account
+  // is still connected -- deletion in the app should stick. Each record is
+  // { id, deleted, updatedAt, name } rather than a plain id in a "deleted
+  // set" -- a plain set could only ever grow when merged, which meant a
+  // Restore in the app could never actually survive a merge against any
+  // stale copy that still had the old tombstone.
+  const cardDeletions = payload.cardDeletions || [];
+  const isCardDeleted = (id) => {
+    const rec = cardDeletions.find(d => d.id === id);
+    return !!(rec && rec.deleted);
+  };
+
   const now = Date.now();
-  const syncedAt = new Date(now).toISOString();
-  const today = syncedAt.slice(0, 10);
+  const today = syncStartedAt.slice(0, 10);
   const entryTime = (h) => new Date(h.date).getTime();
 
-  // Manual payments that already explained a bank balance drop, so one payment
-  // can't hide two real ones. { [historyId]: timestampMatched }, kept 30 days.
+  // Payments logged in the app that already explained a bank balance drop, so
+  // one payment can't hide two real ones. { [historyId]: timeMatched }, kept 30 days.
   let matched = {};
   try { matched = JSON.parse((await env.PLAID_TOKENS.get(MATCH_KEY)) || '{}') || {}; } catch (e) { matched = {}; }
   for (const id of Object.keys(matched)) if (now - matched[id] > 30 * DAY_MS) delete matched[id];
@@ -269,8 +374,17 @@ async function runSyncBalances(env) {
   const skippedAsLogged = [];
 
   let updatedCount = 0;
+  let skippedDeletedCount = 0;
   const cardsNeedingAprReview = [];
   plaidCards.forEach(pc => {
+    // This id is deterministic (same formula used below when a card is first
+    // created), so it can be checked against the deletion records even for
+    // an account that's no longer present in `cards` at all.
+    const deterministicId = 'plaid_' + pc.plaidAccountId.slice(0, 8);
+    if (isCardDeleted(deterministicId)) {
+      skippedDeletedCount++;
+      return;
+    }
     let card = cards.find(c => c.plaidAccountId === pc.plaidAccountId);
     if (!card) {
       // First time seeing this account -- add it as a new card. If Plaid
@@ -279,7 +393,7 @@ async function runSyncBalances(env) {
       // to deprioritize a card that might actually have a real high rate.
       // Flag it for manual review instead.
       card = {
-        id: 'plaid_' + pc.plaidAccountId.slice(0, 8),
+        id: deterministicId,
         name: pc.name,
         color: '#4FA3FF',
         apr: pc.apr != null ? pc.apr : null,
@@ -291,11 +405,10 @@ async function runSyncBalances(env) {
     }
     if (card.aprNeedsReview) cardsNeedingAprReview.push(card.name);
 
-    // Auto-log a real history entry for whatever changed since the last
-    // sync -- so a Plaid-driven balance drop shows up in the trend chart,
-    // "this month" total, and streaks exactly like a manually-logged
-    // payment would, instead of the balance silently changing with no
-    // record of why.
+    // Log a history entry for whatever changed since the last sync, so a
+    // bank-side balance change shows up in the chart, "this month" and
+    // streaks like a payment you logged yourself -- unless it's a repeat of
+    // one already logged, or a payment you already logged in the app.
     if (pc.balance != null && card.lastPlaidBalance != null) {
       const from = cents(card.lastPlaidBalance);
       const to = cents(pc.balance);
@@ -303,8 +416,8 @@ async function runSyncBalances(env) {
       if (Math.abs(delta) > 0.005) {
         const type = delta > 0 ? 'payment' : 'charge';
         const amount = Math.abs(delta);
-        // Same id for the same change on the same day, so two overlapping runs
-        // write one entry, and the app's merge-by-id collapses any repeat.
+        // Same id for the same change on the same day, so two overlapping
+        // runs write one entry, and the app's merge-by-id collapses repeats.
         const id = `bank_${card.id}_${from}_${to}_${today}`;
         const repeat = history.some(h =>
           h.cardId === card.id && h.note === BANK_NOTE &&
@@ -320,7 +433,7 @@ async function runSyncBalances(env) {
           matchedChanged = true;
           skippedAsLogged.push(card.name);
         } else if (!repeat) {
-          history.push({ id, cardId: card.id, type, amount, note: BANK_NOTE, date: syncedAt, bankFrom: from, bankTo: to });
+          history.push({ id, cardId: card.id, type, amount, note: BANK_NOTE, date: syncStartedAt, bankFrom: from, bankTo: to });
         }
       }
     }
@@ -340,30 +453,18 @@ async function runSyncBalances(env) {
 
   payload.cards = cards;
   payload.history = history;
-  payload.lastPlaidSyncAt = syncedAt;
-  // The plaid-bridge APP_SECRET used to be synced here by older app versions.
-  // It must never live in Supabase; drop it whenever this Worker writes.
-  delete payload.plaidAppSecret;
-  const pushRes = await fetch(`${SUPABASE_URL}/rest/v1/tracker_sync`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      'Content-Type': 'application/json',
-      'x-sync-code': SYNC_CODE,
-      Prefer: 'resolution=merge-duplicates'
-    },
-    body: JSON.stringify([{ sync_code: SYNC_CODE, payload, updated_at: new Date().toISOString() }])
-  });
-  if (!pushRes.ok) return json({ ok: false, step: 'supabase-push', status: pushRes.status, detail: await pushRes.text() });
+  payload.lastPlaidSyncAt = syncStartedAt;
+  const pushError = await pushPayload(sb, payload, syncStartedAt);
+  if (pushError) return pushError;
   // Only remember matches once the history they explain is saved.
   if (matchedChanged) await env.PLAID_TOKENS.put(MATCH_KEY, JSON.stringify(matched));
 
   return json({
     ok: true,
+    syncedAt: syncStartedAt,
     cardsUpdated: updatedCount,
     connectionsUsed: connections.length,
-    syncedAt,
+    cardsSkippedAsDeleted: skippedDeletedCount || undefined,
     skippedAlreadyLogged: skippedAsLogged.length ? skippedAsLogged : undefined,
     cardsNeedingAprReview: cardsNeedingAprReview.length ? cardsNeedingAprReview : undefined,
     connectionErrors: connectionErrors.length ? connectionErrors : undefined,
@@ -371,42 +472,148 @@ async function runSyncBalances(env) {
   });
 }
 
+// --- Route: update a single loyalty/points program balance, called by the
+// desktop bookmarklet after you click a balance on a loyalty site while
+// already logged in yourself. No credentials are ever stored here -- this
+// just writes one number into Supabase, matched by program name. ---
+async function handleLoyaltyUpdate(env, program, balance) {
+  if (!program || typeof program !== 'string') return json({ ok: false, error: 'Missing program name.' }, 400);
+  if (typeof balance !== 'number' || isNaN(balance)) return json({ ok: false, error: 'Missing or invalid balance.' }, 400);
+
+  const sb = supabaseConfig(env);
+  const pulled = await pullPayload(sb);
+  if (pulled.error) return pulled.error;
+  const payload = pulled.payload || {};
+  const loyaltyPrograms = payload.loyaltyPrograms || [];
+
+  const now = new Date().toISOString();
+  let entry = loyaltyPrograms.find(p => !p.deleted && p.name.toLowerCase() === program.trim().toLowerCase());
+  let action;
+  if (entry) {
+    entry.balance = balance;
+    entry.lastUpdated = now;
+    action = 'updated';
+  } else {
+    entry = { id: 'bm_' + Date.now() + '_' + Math.round(Math.random() * 1e6), name: program.trim(), balance, valueCents: null, cardId: null, lastUpdated: now, deleted: false };
+    loyaltyPrograms.push(entry);
+    action = 'created';
+  }
+
+  payload.loyaltyPrograms = loyaltyPrograms;
+  const pushError = await pushPayload(sb, payload, now);
+  if (pushError) return pushError;
+
+  return json({ ok: true, action, program: entry.name, balance: entry.balance });
+}
+
+// --- Route: list current card names, so the bookmarklet can show a pick
+// list instead of requiring an exact free-typed match. ---
+async function handleCardsList(env) {
+  const sb = supabaseConfig(env);
+  const pulled = await pullPayload(sb);
+  if (pulled.error) return pulled.error;
+  const cards = pulled.payload?.cards || [];
+  return json({ ok: true, cards: cards.map(c => ({ id: c.id, name: c.name })) });
+}
+
+// --- Route: manually push a card's balance (and optionally due date /
+// statement balance) -- a stopgap for cards Plaid hasn't populated
+// Liabilities data for yet (e.g. a newly-connected account), called
+// by the same bookmarklet used for loyalty balances. Matches by exact
+// card name (case-insensitive), since that's what /cards-list returns. ---
+async function handleCardUpdate(env, cardName, balance, dueDate, statementBalance) {
+  if (!cardName || typeof cardName !== 'string') return json({ ok: false, error: 'Missing card name.' }, 400);
+  if (typeof balance !== 'number' || isNaN(balance)) return json({ ok: false, error: 'Missing or invalid balance.' }, 400);
+
+  const sb = supabaseConfig(env);
+  const pulled = await pullPayload(sb);
+  if (pulled.error) return pulled.error;
+  const payload = pulled.payload || {};
+  const cards = payload.cards || [];
+
+  const card = cards.find(c => (c.name || '').trim().toLowerCase() === cardName.trim().toLowerCase());
+  if (!card) {
+    return json({ ok: false, error: 'No card found with that exact name.', availableCards: cards.map(c => c.name) }, 404);
+  }
+
+  card.balance = balance;
+  if (dueDate) card.dueDate = dueDate; // expected as YYYY-MM-DD
+  if (statementBalance != null && !isNaN(statementBalance)) card.statementBalance = statementBalance;
+
+  payload.cards = cards;
+  const pushError = await pushPayload(sb, payload, new Date().toISOString());
+  if (pushError) return pushError;
+
+  return json({ ok: true, card: card.name, balance: card.balance, dueDate: card.dueDate || null, statementBalance: card.statementBalance ?? null });
+}
+
+async function route(request, env, url) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
+
+  // Require a shared secret on every request. Without this, anyone who
+  // discovers this Worker's URL could disconnect your bank, trigger a
+  // sync, or attempt to hijack the stored connection -- none of which
+  // need to be publicly reachable.
+  const expected = (env.APP_SECRET || '').trim();
+  const provided = (request.headers.get('x-app-secret') || '').trim();
+  if (!expected) {
+    return json({ ok: false, error: 'Server misconfigured: APP_SECRET is not set.' }, 500);
+  }
+  if (provided !== expected) {
+    return json({ ok: false, error: 'Unauthorized.' }, 401);
+  }
+
+  try {
+    if (url.pathname === '/create-link-token') {
+      return await handleCreateLinkToken(env);
+    }
+    if (url.pathname === '/create-update-link-token') {
+      const itemId = url.searchParams.get('item_id');
+      return await handleCreateUpdateLinkToken(env, itemId);
+    }
+    if (url.pathname === '/exchange-public-token') {
+      const body = await request.json();
+      return await handleExchangePublicToken(env, body.public_token);
+    }
+    if (url.pathname === '/sync-balances') {
+      return await handleSyncBalances(env);
+    }
+    if (url.pathname === '/connections') {
+      return await handleListConnections(env);
+    }
+    if (url.pathname === '/disconnect') {
+      const itemId = url.searchParams.get('item_id');
+      return await handleDisconnect(env, itemId);
+    }
+    if (url.pathname === '/loyalty-update') {
+      const body = await request.json();
+      return await handleLoyaltyUpdate(env, body.program, typeof body.balance === 'string' ? parseFloat(body.balance) : body.balance);
+    }
+    if (url.pathname === '/cards-list') {
+      return await handleCardsList(env);
+    }
+    if (url.pathname === '/card-update') {
+      const body = await request.json();
+      return await handleCardUpdate(
+        env,
+        body.cardName,
+        typeof body.balance === 'string' ? parseFloat(body.balance) : body.balance,
+        body.dueDate || null,
+        body.statementBalance != null ? (typeof body.statementBalance === 'string' ? parseFloat(body.statementBalance) : body.statementBalance) : null
+      );
+    }
+    return json({ ok: false, reason: 'Unknown route. Try /create-link-token, /exchange-public-token, or /sync-balances.' }, 404);
+  } catch (err) {
+    return json({ ok: false, error: err.message, plaid: err.plaid || null, diagnostic: err.diagnostic || null }, err.status || 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
-    if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders() });
-
-    // Require a shared secret on every request. Without this, anyone who
-    // discovers this Worker's URL could disconnect your bank, trigger a
-    // sync, or attempt to hijack the stored connection -- none of which
-    // need to be publicly reachable.
-    const expected = (env.APP_SECRET || '').trim();
-    const provided = (request.headers.get('x-app-secret') || '').trim();
-    if (!expected) {
-      return json({ ok: false, error: 'Server misconfigured: APP_SECRET is not set.' }, 500);
-    }
-    if (provided !== expected) {
-      return json({ ok: false, error: 'Unauthorized.' }, 401);
-    }
-
     const url = new URL(request.url);
-    try {
-      if (url.pathname === '/create-link-token') {
-        return await handleCreateLinkToken(env);
-      }
-      if (url.pathname === '/exchange-public-token') {
-        const body = await request.json();
-        return await handleExchangePublicToken(env, body.public_token);
-      }
-      if (url.pathname === '/sync-balances') {
-        return await handleSyncBalances(env);
-      }
-      if (url.pathname === '/disconnect') {
-        return await handleDisconnect(env);
-      }
-      return json({ ok: false, reason: 'Unknown route. Try /create-link-token, /exchange-public-token, or /sync-balances.' }, 404);
-    } catch (err) {
-      return json({ ok: false, error: err.message, plaid: err.plaid || null, diagnostic: err.diagnostic || null }, err.status || 500);
-    }
+    const res = await route(request, env, url);
+    for (const [k, v] of Object.entries(corsHeaders(url.pathname))) res.headers.set(k, v);
+    return res;
   },
 
   // Run the balance sync automatically once a day, same pattern as cc-reminder.
