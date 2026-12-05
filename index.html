@@ -1245,6 +1245,176 @@
   .dedupe-actions { display: flex; gap: 8px; flex-shrink: 0; }
   .dedupe-actions .primary { padding: 7px 14px; font-size: 14px; }
   @media (max-width: 520px) { .dedupe-actions { width: 100%; padding-left: 24px; } .dedupe-actions button { flex: 1; } }
+
+  /* ================= Friendly finance look (NerdWallet-style), applies app-wide ================= */
+  :root[data-theme="dark"] {
+    --bg: #0E1621; --surface: #172230; --surface-2: #1E2B3B; --border: #263547;
+    --text-primary: #F3F6FA; --text-secondary: #A9B5C4; --text-muted: #7D8B9D;
+    --accent: #2FD08A; --accent-bright: #5BE0A5; --success: #2FD08A; --danger: #FF6B5E; --warning: #F5B941;
+    --ring-track: rgba(255,255,255,0.10);
+  }
+  :root:not([data-theme="dark"]) { --accent: #0B8A5A; --accent-bright: #08724A; --success: #0B8A5A; }
+  :root[data-theme="dark"] body { background: var(--bg); }
+  :root[data-theme="dark"] body::before { display: none; }
+  :root[data-theme="dark"] button.primary, :root[data-theme="dark"] .card-pay-min-btn { color: #05301E; }
+  :root[data-theme="dark"] .form-box, :root[data-theme="dark"] .block, :root[data-theme="dark"] .insight,
+  :root[data-theme="dark"] .hero-card, :root[data-theme="dark"] .upcoming-box, :root[data-theme="dark"] .nw-card { border-color: transparent; }
+  .form-box, .block, .insight, .hero-card, .upcoming-box, .nw-card { border-radius: 18px; }
+  h1, .nw-head h3, .block-head h3 { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+  .num, .nw-split .v, .nw-big, .g-pct, .nw-row .amt { font-variant-numeric: tabular-nums; }
+
+  /* Header: greeting, date, round buttons */
+  .header-row h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.4px; }
+  .header-row .subtitle { font-size: 14px; color: var(--text-muted); }
+  .header-row #save-btn.primary { background: var(--surface); border-color: var(--surface); color: var(--text-primary); }
+  .header-row #hdr-log-btn { background: var(--accent) !important; border-color: var(--accent) !important; color: #05301E !important; border-radius: 50% !important; }
+  :root:not([data-theme="dark"]) .header-row #hdr-log-btn { color: #fff !important; }
+  @media (max-width: 640px) {
+    .header-row h1 { font-size: 24px !important; }
+    .header-row .subtitle { display: block; font-size: 13px; margin-top: 1px !important; }
+    .header-row #theme-toggle, .header-row #save-btn { border-radius: 50% !important; background: var(--surface) !important; border-color: var(--surface) !important; color: var(--text-secondary) !important; }
+    .tab-btn.active { color: var(--accent) !important; }
+    .tab-btn.active::before { background: var(--accent); }
+    .fab { border-radius: 50% !important; background: var(--accent) !important; color: #05301E !important; }
+    :root:not([data-theme="dark"]) .fab { color: #fff !important; }
+  }
+
+  /* Overview shows the new blocks; the old hero, pace line, tiles and two insight cards step aside */
+  #nw-progress { display: none; }
+  body:has([data-tab-panel="overview"].active) #nw-progress { display: block; }
+  body:has([data-tab-panel="overview"].active) :is(.hero-card, #pace-box, #overview-tiles) { display: none !important; }
+  [data-tab-panel="overview"] .insights .insight:nth-child(-n+2) { display: none; }
+  [data-tab-panel="overview"] .dash-grid { grid-template-columns: 1fr !important; }
+
+  .nw-card { background: var(--surface); border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; min-width: 0; }
+  .nw-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .nw-head h3 { font-size: 17px; font-weight: 700; margin: 0; color: var(--text-primary); }
+  .nw-link { background: none !important; border: 0 !important; padding: 10px 0 10px 10px !important; margin: -10px 0 !important; color: var(--accent) !important; font-weight: 600; font-size: 14px; min-height: 0; cursor: pointer; }
+  .nw-muted { color: var(--text-secondary); font-size: 14px; line-height: 1.45; margin: 0; }
+  .tone-good { color: var(--success); } .tone-ok { color: #9BD84B; } .tone-warn { color: var(--warning); } .tone-bad { color: var(--danger); }
+  :root:not([data-theme="dark"]) .tone-ok { color: #4D8A12; }
+
+  /* Payoff gauge */
+  .nw-gauge { position: relative; width: 240px; max-width: 100%; margin: 4px auto 0; }
+  .nw-gauge svg { display: block; width: 100%; height: auto; }
+  .nw-gauge path { fill: none; stroke-width: 16; stroke-linecap: round; }
+  .nw-gauge .g-track { stroke: var(--surface-2); }
+  .nw-gauge .g-fill { stroke: var(--accent); transition: stroke-dasharray 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .nw-gauge .g-center { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .nw-gauge .g-pct { font-size: 38px; font-weight: 800; letter-spacing: -1px; line-height: 1; color: var(--text-primary); }
+  .nw-gauge .g-lbl { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .nw-delta { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 14px; flex-wrap: wrap; }
+  .nw-pill { font-weight: 600; }
+  .nw-pill.good { color: var(--success); } .nw-pill.bad { color: var(--danger); } .nw-pill.flat { color: var(--text-muted); }
+  .nw-seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 2px; }
+  .nw-seg button { background: transparent; border: 0; color: var(--text-muted); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; min-height: 0; }
+  .nw-seg button.active { background: var(--surface); color: var(--text-primary); }
+  :root:not([data-theme="dark"]) .nw-seg button.active { background: #fff; }
+  .nw-split { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .nw-split.two { grid-template-columns: 1fr 1fr; }
+  .nw-split > div { text-align: center; padding: 0 6px; min-width: 0; display: flex; flex-direction: column; }
+  .nw-split > div + div { border-left: 1px solid var(--border); }
+  .nw-split .k { font-size: 12px; color: var(--text-muted); }
+  .nw-split .v { font-size: 16px; font-weight: 700; margin-top: 2px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nw-split .v.good { color: var(--success); } .nw-split .v.bad { color: var(--danger); }
+  .nw-split .s { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+  /* Credit used */
+  .nw-util { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+  .nw-util > div:first-child { display: flex; flex-direction: column; align-items: flex-start; flex: none; }
+  .nw-big { font-size: 32px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.05; }
+  .nw-badge { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .nw-band { position: relative; margin-top: 16px; }
+  .nw-band .b { display: flex; gap: 3px; height: 8px; }
+  .nw-band .b i { flex: 1; border-radius: 4px; }
+  .nw-band .b i:nth-child(1) { background: var(--success); } .nw-band .b i:nth-child(2) { background: #9BD84B; }
+  .nw-band .b i:nth-child(3) { background: var(--warning); } .nw-band .b i:nth-child(4) { background: var(--danger); }
+  .nw-band .pin { position: absolute; top: -5px; width: 5px; height: 18px; margin-left: -2px; border-radius: 3px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface); }
+  .nw-band .lbl { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+  /* Paid vs charged */
+  .nw-verdict { margin-top: 2px; }
+  .nw-bars { display: flex; gap: 12px; height: 140px; margin-top: 12px; }
+  .nw-bars .m { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .nw-bars .pair { flex: 1; width: 100%; display: flex; gap: 5px; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border); }
+  .nw-bars .pair i { width: 16px; border-radius: 5px 5px 0 0; transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .nw-bars i.p, .nw-legend b.p { background: var(--accent); }
+  .nw-bars i.c, .nw-legend b.c { background: #4A5B70; }
+  :root:not([data-theme="dark"]) :is(.nw-bars i.c, .nw-legend b.c) { background: #B8C2D0; }
+  .nw-bars span { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .nw-legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin-top: 10px; flex-wrap: wrap; }
+  .nw-legend b { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+
+  /* Your cards */
+  .nw-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none !important; border: 0 !important; border-top: 1px solid var(--border) !important; border-radius: 0 !important; padding: 12px 0 !important; min-height: 60px; color: var(--text-primary); font: inherit; cursor: pointer; }
+  .nw-head + .nw-row { border-top: 0 !important; }
+  .nw-chip { width: 40px; height: 28px; border-radius: 6px; flex: none; position: relative; background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 60%, #000)); }
+  .nw-chip::after { content: ''; position: absolute; left: 6px; top: 8px; width: 9px; height: 7px; border-radius: 2px; background: rgba(255,255,255,0.55); }
+  .nw-row .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .nw-row .n { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nw-row .s { font-size: 13px; color: var(--text-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nw-row .amt { width: 96px; flex: none; text-align: right; font-weight: 700; font-size: 15px; }
+  .nw-row .amt.zero { color: var(--text-muted); }
+  .nw-ubar { height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 7px; overflow: hidden; }
+  .nw-ubar i { display: block; height: 100%; border-radius: 2px; background: currentColor; }
+
+  /* Tip */
+  .nw-tip { display: flex; gap: 12px; align-items: flex-start; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--surface) 70%); }
+  .nw-tip .bulb { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); display: grid; place-items: center; flex: none; }
+  .nw-tip .bulb svg { width: 22px; height: 22px; fill: none; stroke: #05301E; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .nw-tip .k { margin: 0; font-size: 12px; font-weight: 700; color: var(--accent); }
+  .nw-tip .t { margin: 3px 0 4px; font-size: 14px; line-height: 1.45; color: var(--text-primary); }
+  .nw-tip .nw-link { padding-left: 0 !important; }
+
+  /* Due soon */
+  .upcoming-box { padding: 16px 16px 6px !important; }
+  .upcoming-box .block-head h3 { font-size: 17px; font-weight: 700; }
+  .upcoming-row { grid-template-columns: 40px minmax(0, 1fr) auto !important; gap: 4px 12px !important; }
+  .upcoming-row .u-min { display: none; }
+  .upcoming-row .u-date { grid-row: span 2; align-self: start; width: 40px; height: 40px; border: 0; border-radius: 12px; padding: 4px 0 0; background: color-mix(in srgb, var(--warning) 14%, transparent); }
+  .upcoming-row .u-date span { color: var(--warning); font-size: 10px; text-transform: uppercase; }
+  .upcoming-row .u-date b { color: var(--warning); font-size: 16px; }
+  .upcoming-row.urgent .u-date { background: color-mix(in srgb, var(--danger) 16%, transparent); }
+  .upcoming-row.urgent .u-date :is(span, b) { color: var(--danger); }
+  .upcoming-row .u-card i { display: none; }
+  .upcoming-row .u-due { font-size: 13px !important; }
+  .upcoming-row .u-actions { grid-column: 3 !important; grid-row: 1 / span 2; display: flex !important; flex-direction: column; align-items: flex-end; gap: 0 !important; width: auto !important; }
+  .upcoming-row .u-actions .mark-paid-btn { flex: none !important; border-radius: 999px !important; padding: 0 18px !important; min-height: 40px; font-weight: 800 !important; font-size: 14px !important; background: var(--accent) !important; border-color: var(--accent) !important; color: #05301E !important; }
+  :root:not([data-theme="dark"]) .upcoming-row .u-actions .mark-paid-btn { color: #fff !important; }
+  .upcoming-row .u-actions .dismiss-btn { flex: none !important; background: none !important; border: 0 !important; color: var(--text-muted) !important; font-size: 12px !important; font-weight: 600; padding: 12px 2px !important; margin: -6px 0 -12px; min-height: 0; }
+  .upcoming-row .u-no-min { font-size: 13px; color: var(--success); display: flex; align-items: center; gap: 4px; }
+
+  /* Card details fold */
+  .nw-allcards { margin: 4px 0 12px; }
+  .nw-allcards > summary { list-style: none; cursor: pointer; background: var(--surface); border-radius: 18px; padding: 14px 16px; font-weight: 700; font-size: 15px; display: flex; flex-direction: column; gap: 2px; }
+  .nw-allcards > summary::-webkit-details-marker { display: none; }
+  .nw-allcards > summary span { font-size: 13px; font-weight: 400; color: var(--text-muted); }
+  .nw-allcards[open] > summary { border-radius: 18px 18px 18px 18px; }
+
+  /* Wider screens: two columns of blocks */
+  @media (min-width: 900px) {
+    .nw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+    #nw-progress, #upcoming-banner { max-width: none; }
+  }
+
+  /* Slim banners and folds to match */
+  :root[data-theme="dark"] :is(.reminder-box, .celebration-box, .more-detail) { border-color: transparent; }
+  .reminder-box, .celebration-box { border-radius: 14px !important; padding: 10px 12px 10px 14px !important; margin-bottom: 12px !important; gap: 10px; }
+  .celebration-box .c-text, .reminder-box .r-text { font-size: 14px !important; color: var(--text-primary) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .celebration-box .c-sub { display: none; }
+  .celebration-box button, .reminder-box button { font-size: 13px !important; padding: 0 14px !important; min-height: 40px; border-radius: 999px !important; }
+  .more-detail { border-radius: 18px !important; padding: 0 16px !important; margin-top: 0 !important; }
+  .more-detail > summary { flex-direction: column; align-items: flex-start !important; gap: 2px !important; font-size: 15px !important; font-weight: 700 !important; padding: 14px 0 !important; }
+  .more-detail > summary::before { display: none; }
+  .more-detail > summary span { font-size: 13px !important; }
+  .nw-allcards > summary, .more-detail > summary { position: relative; padding-right: 28px !important; }
+  .nw-allcards > summary::after, .more-detail > summary::after { content: '›'; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--text-muted); transition: transform 0.2s ease; }
+  .nw-allcards > summary::after { right: 16px; }
+  .nw-allcards[open] > summary::after, .more-detail[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+
+  :root { --display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+  :root[data-theme="dark"] :is(.tile, .afford-box, .install-banner) { border-color: transparent; }
+  .tile { border-radius: 18px; }
 </style>
 </head>
 <body>
@@ -1282,8 +1452,8 @@
 <div class="wrap">
   <div class="header-row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:28px">
     <div>
-      <h1 style="margin-bottom:6px"><span class="h1-long">Credit Card </span>Payoff Tracker</h1>
-      <p class="subtitle" style="margin-bottom:0">Track balances, log payments, and see your debt-free date get closer.</p>
+      <h1 style="margin-bottom:6px" id="app-title">Payoff Tracker</h1>
+      <p class="subtitle" style="margin-bottom:0" id="app-sub">Track balances, log payments, and see your debt-free date get closer.</p>
     </div>
     <div style="text-align:right">
       <button id="hdr-log-btn" type="button" aria-label="Log a payment or charge"><svg class="hdr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="theme-toggle" type="button" style="white-space:nowrap;margin-right:8px" aria-label="Switch theme">Dark mode</button><button class="primary" id="save-btn" style="white-space:nowrap" aria-label="Save and sync"><svg class="hdr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg><span class="btn-label">Save</span></button>
@@ -1330,6 +1500,20 @@
   </div>
   </div>
 
+  <section class="nw-card" id="nw-progress" aria-labelledby="nw-progress-title">
+    <div class="nw-head"><h3 id="nw-progress-title">Payoff progress</h3><button type="button" class="nw-link" data-go-tab="planner">Plan ›</button></div>
+    <div class="nw-gauge" aria-hidden="true">
+      <svg viewBox="0 0 250 140"><path class="g-track" d="M20 128 A105 105 0 0 1 230 128"/><path class="g-fill" id="nw-gauge-fill" d="M20 128 A105 105 0 0 1 230 128" stroke-dasharray="0 400"/></svg>
+      <div class="g-center"><span class="g-pct" id="nw-pct">0%</span><span class="g-lbl">paid off</span></div>
+    </div>
+    <p class="nw-delta" id="nw-delta"></p>
+    <div class="nw-split">
+      <div><span class="k">Owed</span><span class="v" id="nw-owed">$0.00</span></div>
+      <div><span class="k">Paid down</span><span class="v good" id="nw-paid">$0.00</span></div>
+      <div><span class="k">Debt-free</span><span class="v" id="nw-free">—</span></div>
+    </div>
+  </section>
+
   <div id="pace-box" style="display:none;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:20px">
     <p style="font-size:15px;color:var(--text-secondary);margin:0 0 4px;font-weight:500">At your current pace</p>
     <p id="pace-text" style="font-size:17px;margin:0;font-weight:500"></p>
@@ -1342,6 +1526,13 @@
   <div id="promo-warning-banner"></div>
 
   <div class="tab-panel active" data-tab-panel="overview">
+
+  <div class="nw-grid">
+  <section class="nw-card" id="nw-credit" aria-labelledby="nw-credit-title"></section>
+  <section class="nw-card" id="nw-flow" aria-labelledby="nw-flow-title"></section>
+  <section class="nw-card" id="nw-cards" aria-labelledby="nw-cards-title"></section>
+  <section class="nw-card nw-tip" id="nw-tip"></section>
+  </div>
 
   <div class="tiles" id="overview-tiles"></div>
 
@@ -1384,7 +1575,9 @@
     <p id="type-hint" style="font-size:13px;color:var(--text-muted);margin:6px 0 0;text-transform:none;letter-spacing:0;font-weight:400"></p>
   </div>
 
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+  <details class="nw-allcards" id="nw-allcards">
+  <summary>Card details <span>Edit balances, due dates and limits, or reorder cards</span></summary>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;flex-wrap:wrap;gap:8px">
     <p class="hist-label" style="margin:0">Your cards</p>
     <select id="card-sort-select" style="width:auto;font-size:15px;padding:6px 10px">
       <option value="balance-desc" selected>Balance: highest first</option>
@@ -1397,6 +1590,7 @@
   </div>
   <div id="cards-list" class="cards-grid"></div>
   <div class="cards-dots" id="cards-dots" aria-hidden="true"></div>
+  </details>
 
   <details class="more-detail" id="overview-more">
     <summary>More detail <span>Where your debt sits, statement vs. current balance, and what each card costs you</span></summary>
@@ -2056,10 +2250,11 @@ function renderDeltaPill() {
 }
 
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('#delta-range [data-delta]');
+  const b = e.target.closest('#delta-range [data-delta], #nw-delta [data-delta]');
   if (!b) return;
   try { localStorage.setItem('cc-tracker-delta-range', b.dataset.delta); } catch (err) {}
   renderDeltaPill();
+  try { renderNwProgress(); } catch (err) {}
 });
 
 function getSortedCardsForDisplay() {
@@ -2133,6 +2328,7 @@ function renderCards() {
     const col = document.createElement('div');
     col.className = 'card-col';
     col.style.setProperty('--card-color', c.color || '#4FA3FF');
+    col.dataset.nwId = c.id;
     if (sortMode === 'custom') {
       col.draggable = true;
       col.dataset.cardId = c.id;
@@ -3066,7 +3262,7 @@ function renderUpcomingBanner() {
     const hasMinDue = (c.min || 0) > 0.005;
     const actions = hasMinDue
       ? `
-        <button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(c.min || 0)} payment to ${esc(c.name)}">Pay minimum</button>
+        <button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(c.min || 0)} payment to ${esc(c.name)}" aria-label="Pay the ${fmt(c.min || 0)} minimum on ${esc(c.name)}">Pay</button>
         <button class="dismiss-btn" data-card-id="${c.id}" title="You already paid the minimum. Moves the due date to next cycle without logging a payment.">Already paid</button>
       `
       : `
@@ -3083,7 +3279,7 @@ function renderUpcomingBanner() {
       <div class="u-date" aria-label="${c.dueLabel}"><span>${d.toLocaleDateString('en-US', { month: 'short' })}</span><b>${d.getDate()}</b></div>
       <div class="u-info">
         <div class="u-card"><i style="background:${c.color || 'var(--accent)'}"></i>${esc(c.name)}</div>
-        <div class="u-due">${when}</div>
+        <div class="u-due">${hasMinDue ? `<span class="u-min-inline">${fmt(c.min || 0)} minimum</span> · ` : ''}${when.replace(/^Due /, hasMinDue ? '' : 'Due ')}</div>
       </div>
       ${hasMinDue ? `<div class="u-min">${fmt(c.min || 0)}</div>` : ''}
       <div class="u-actions">${actions}</div>
@@ -3093,8 +3289,8 @@ function renderUpcomingBanner() {
   banner.innerHTML = `
     <section class="upcoming-box" aria-labelledby="upcoming-title">
       <div class="block-head">
-        <h3 id="upcoming-title">Upcoming payments</h3>
-        ${dueTotal > 0.005 ? `<span class="u-total">${fmt(dueTotal)} in minimums, next 14 days</span>` : ''}
+        <h3 id="upcoming-title">Due soon</h3>
+        ${dueTotal > 0.005 ? `<span class="u-total">${fmt(dueTotal)} in the next 14 days</span>` : ''}
       </div>
       ${rows}
     </section>
@@ -3862,6 +4058,207 @@ function renderInsights() {
     `<div class="insight">${spending}</div>`;
 }
 
+// ===== Overview blocks (NerdWallet-style): payoff gauge, credit used, paid vs charged, cards, tip =====
+function nwDebtFree() {
+  const owed = totalOwed();
+  if (owed <= 0.01) return { label: 'Now', sub: 'Every card is at zero.' };
+  const live = history.filter(h => !h.deleted);
+  const mode = getPaceMode();
+  const periods = buildPayPeriods(mode, live);
+  const complete = periods.filter(p => !p.partial);
+  const basis = complete.length ? complete : periods;
+  const avg = basis.length ? basis.reduce((a, p) => a + p.net, 0) / basis.length : 0;
+  if (avg <= 0) return { label: 'Not yet', sub: '' };
+  const steps = Math.ceil(owed / avg);
+  const t = new Date();
+  if (mode === 'month') t.setMonth(t.getMonth() + steps); else t.setDate(t.getDate() + steps * 30);
+  return { label: t.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), avg };
+}
+
+function nwUtil() {
+  const withLimit = cards.filter(c => c.limit > 0 && !c.archived && !c.deleted);
+  const limit = withLimit.reduce((s, c) => s + c.limit, 0);
+  const used = withLimit.reduce((s, c) => s + Math.max(0, c.balance), 0);
+  return { limit, used, pct: limit > 0 ? used / limit * 100 : null };
+}
+
+function nwRating(pct) {
+  if (pct == null) return { name: '', tone: '' };
+  if (pct < 10) return { name: 'Excellent', tone: 'good', band: 0 };
+  if (pct < 30) return { name: 'Good', tone: 'ok', band: 1 };
+  if (pct < 50) return { name: 'Fair', tone: 'warn', band: 2 };
+  return { name: 'High', tone: 'bad', band: 3 };
+}
+
+function renderNwProgress() {
+  const box = document.getElementById('nw-progress');
+  if (!box) return;
+  const owed = Math.max(0, totalOwed());
+  let peak = owed;
+  try { const t = buildTrendData().totalSeries; if (t && t.length) peak = Math.max(peak, ...t); } catch (e) {}
+  const paid = Math.max(0, peak - owed);
+  const pct = peak > 0.01 ? Math.max(0, Math.min(100, paid / peak * 100)) : 0;
+  const arc = Math.PI * 105;
+  document.getElementById('nw-gauge-fill').setAttribute('stroke-dasharray', `${(arc * pct / 100).toFixed(1)} 400`);
+  document.getElementById('nw-pct').textContent = pct.toFixed(0) + '%';
+  document.getElementById('nw-owed').textContent = fmt(owed);
+  document.getElementById('nw-paid').textContent = fmt(paid);
+  document.getElementById('nw-free').textContent = nwDebtFree().label;
+  const net = document.getElementById('month-net');
+  const range = getDeltaRange();
+  const sw = (v, l) => `<button type="button" data-delta="${v}" class="${v === range ? 'active' : ''}">${l}</button>`;
+  setHtmlIfChanged(document.getElementById('nw-delta'),
+    `<span class="${net ? net.className.replace('delta-pill', 'nw-pill') : ''}">${net ? net.innerHTML : ''}</span>`
+    + `<span class="nw-seg" role="group" aria-label="Compare with">${sw('week', '1W')}${sw('month', '1M')}</span>`);
+}
+
+function renderNwCredit() {
+  const box = document.getElementById('nw-credit');
+  if (!box) return;
+  const u = nwUtil();
+  const r = nwRating(u.pct);
+  const owed = totalOwed();
+  const interest = cards.reduce((s, c) => s + (c.balance > 0.005 ? c.balance * (getEffectiveApr(c, 0) / 100 / 12) : 0), 0);
+  const setAside = reserves.filter(x => !x.deleted).reduce((s, x) => s + x.amount, 0);
+  // The pin sits inside the band it belongs to: 0–10, 10–30, 30–50, 50–100.
+  let pin = 0;
+  if (u.pct != null) {
+    const edges = [0, 10, 30, 50, 100];
+    const b = r.band, lo = edges[b], hi = edges[b + 1];
+    pin = (b + Math.min(1, (Math.min(u.pct, 100) - lo) / (hi - lo))) * 25;
+  }
+  const body = u.pct == null
+    ? `<p class="nw-muted">Add a credit limit to each card to see how much of your credit you use.</p>`
+    : `<div class="nw-util">
+        <div><span class="nw-big tone-${r.tone}">${Math.round(u.pct)}%</span><span class="nw-badge tone-${r.tone}">${r.name}</span></div>
+        <p class="nw-muted">${fmt(u.used)} of ${fmt(u.limit)}. Under 10% is best for your credit score.</p>
+      </div>
+      <div class="nw-band" aria-hidden="true"><div class="b"><i></i><i></i><i></i><i></i></div><span class="pin" style="left:${pin.toFixed(1)}%"></span>
+        <div class="lbl"><span>Excellent</span><span>Good</span><span>Fair</span><span>High</span></div></div>`;
+  setHtmlIfChanged(box, `
+    <div class="nw-head"><h3 id="nw-credit-title">Credit used</h3></div>
+    ${body}
+    <div class="nw-split two">
+      <div><span class="k">Interest each month</span><span class="v">${fmt(interest)}</span></div>
+      <div><span class="k">Set aside</span><span class="v${setAside < 0 ? ' bad' : ''}">${fmt(setAside)}</span><span class="s">${owed > 0.01 ? `covers ${Math.max(0, Math.min(100, Math.round(setAside / owed * 100)))}% of debt` : 'all paid off'}</span></div>
+    </div>`);
+}
+
+function renderNwFlow() {
+  const box = document.getElementById('nw-flow');
+  if (!box) return;
+  const now = new Date();
+  const months = [];
+  for (let i = 3; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleDateString('en-US', { month: 'short' }), paid: 0, charged: 0 });
+  }
+  history.forEach(h => {
+    if (h.deleted) return;
+    const d = new Date(h.date);
+    const b = months.find(x => x.y === d.getFullYear() && x.m === d.getMonth());
+    if (!b) return;
+    if (h.type === 'payment') b.paid += h.amount; else if (h.type === 'charge') b.charged += h.amount;
+  });
+  const max = Math.max(1, ...months.map(x => Math.max(x.paid, x.charged)));
+  const totPaid = months.reduce((s, x) => s + x.paid, 0), totCharged = months.reduce((s, x) => s + x.charged, 0);
+  const h = v => v > 0.005 ? Math.max(3, v / max * 100).toFixed(1) + '%' : '0';
+  const bars = months.map(x => `
+    <div class="m" title="${x.label}: paid ${fmt(x.paid)}, charged ${fmt(x.charged)}">
+      <div class="pair"><i class="p" style="height:${h(x.paid)}"></i><i class="c" style="height:${h(x.charged)}"></i></div>
+      <span>${x.label}</span>
+    </div>`).join('');
+  const verdict = totPaid > totCharged + 0.005
+    ? `You paid <b class="tone-good">${fmt(totPaid - totCharged)}</b> more than you charged.`
+    : totCharged > totPaid + 0.005 ? `You charged <b class="tone-bad">${fmt(totCharged - totPaid)}</b> more than you paid.` : 'Nothing logged yet.';
+  setHtmlIfChanged(box, `
+    <div class="nw-head"><h3 id="nw-flow-title">Paid vs charged</h3><button type="button" class="nw-link" data-go-tab="more">History ›</button></div>
+    <p class="nw-muted nw-verdict">${verdict} Last 4 months.</p>
+    <div class="nw-bars" role="img" aria-label="Payments and charges for the last 4 months">${bars}</div>
+    <div class="nw-legend"><span><b class="p"></b>Paid ${fmt(totPaid)}</span><span><b class="c"></b>Charged ${fmt(totCharged)}</span></div>`);
+}
+
+function renderNwCards() {
+  const box = document.getElementById('nw-cards');
+  if (!box) return;
+  const list = cards.filter(c => !c.archived && !c.deleted).sort((a, b) => b.balance - a.balance);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const rows = list.map(c => {
+    const util = c.limit > 0 ? Math.max(0, c.balance) / c.limit * 100 : null;
+    const promo = c.promoApr != null && c.promoApr !== '' && c.promoUntil && new Date(c.promoUntil + 'T00:00:00') >= today;
+    const aprTxt = promo
+      ? `<span class="tone-good">${Number(c.promoApr)}% until ${new Date(c.promoUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`
+      : (c.apr ? `${c.apr}% APR` : 'No APR set');
+    const sub = c.balance <= 0.005 ? 'Paid off' : aprTxt + (util != null ? ` · ${Math.round(util)}% used` : '');
+    const tone = util == null ? '' : nwRating(util).tone;
+    return `
+      <button type="button" class="nw-row" data-nw-card="${esc(String(c.id))}" aria-label="${esc(c.name)}, ${fmt(c.balance)}. Show details">
+        <span class="nw-chip" style="--c:${c.color || '#4FA3FF'}"></span>
+        <span class="mid"><span class="n">${esc(c.name)}</span><span class="s">${sub}</span>
+          ${util != null && c.balance > 0.005 ? `<span class="nw-ubar"><i class="tone-${tone}" style="width:${Math.min(100, Math.max(2, util)).toFixed(1)}%"></i></span>` : ''}</span>
+        <span class="amt${c.balance <= 0.005 ? ' zero' : ''}">${fmt(c.balance)}</span>
+      </button>`;
+  }).join('');
+  setHtmlIfChanged(box, `
+    <div class="nw-head"><h3 id="nw-cards-title">Your cards</h3><button type="button" class="nw-link" data-nw-allcards>${list.length ? 'See all ›' : ''}</button></div>
+    ${rows || `<p class="nw-muted">No cards yet. Add one in More, or connect your bank.</p>`}`);
+}
+
+function renderNwTip() {
+  const box = document.getElementById('nw-tip');
+  if (!box) return;
+  const owing = cards.filter(c => c.balance > 0.005 && !c.archived && !c.deleted);
+  let text;
+  if (!owing.length) text = 'Nothing to pay right now. Nice work.';
+  else {
+    const best = owing.slice().sort((a, b) => getEffectiveApr(b, 0) - getEffectiveApr(a, 0) || b.balance - a.balance)[0];
+    const apr = getEffectiveApr(best, 0);
+    if (apr > 0.005) text = `Put extra money on <b>${esc(best.name)}</b> first. It has your highest rate (${apr}% APR) and costs about <b>${fmt(best.balance * apr / 100 / 12)}</b> a month in interest.`;
+    else {
+      const big = owing.slice().sort((a, b) => b.balance - a.balance)[0];
+      text = `Every balance is at 0% right now. Pay each minimum on time, then put extra on <b>${esc(big.name)}</b>, your largest balance.`;
+    }
+  }
+  setHtmlIfChanged(box, `
+    <span class="bulb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span>
+    <div><p class="k">Tip</p><p class="t">${text}</p><button type="button" class="nw-link" data-go-tab="planner">See your plan ›</button></div>`);
+}
+
+function renderNwGreeting() {
+  const h1 = document.getElementById('app-title');
+  const sub = document.getElementById('app-sub');
+  if (!h1 || !sub) return;
+  const hr = new Date().getHours();
+  h1.textContent = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  sub.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+function renderNw() {
+  [renderNwGreeting, renderNwProgress, renderNwCredit, renderNwFlow, renderNwCards, renderNwTip].forEach(f => {
+    try { f(); } catch (e) { console.warn('Overview block failed', f.name, e); }
+  });
+}
+
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go-tab]');
+  if (go) { switchTab(go.dataset.goTab); window.scrollTo({ top: 0 }); requestAnimationFrame(() => animateIn()); return; }
+  const all = e.target.closest('[data-nw-allcards]');
+  const row = e.target.closest('[data-nw-card]');
+  if (!all && !row) return;
+  const det = document.getElementById('nw-allcards');
+  if (!det) return;
+  det.open = true;
+  requestAnimationFrame(() => {
+    try { updateCardDots(); } catch (err) {}
+    const target = row ? document.querySelector(`#cards-list [data-nw-id="${CSS.escape(row.dataset.nwCard)}"]`) : null;
+    if (target) {
+      const list = document.getElementById('cards-list');
+      list.scrollTo({ left: target.offsetLeft - list.offsetLeft, behavior: 'instant' });
+    }
+    det.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
 function render() {
   cards.forEach(c => recalcAutoMin(c));
   document.getElementById('total-owed').textContent = fmt(totalOwed());
@@ -3898,6 +4295,7 @@ function render() {
   renderAchievements();
   updateWhatIfSliderRange();
   renderWhatIf();
+  renderNw();
 }
 
 document.getElementById('add-btn').addEventListener('click', () => {

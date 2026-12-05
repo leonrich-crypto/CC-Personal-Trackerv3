@@ -61,6 +61,7 @@ Search by these names; line numbers drift.
   - Rendering: `render()` draws everything. `renderTiles()`, `renderInsights()`, card list, planner boxes, `pageList()` for paged lists (5 per page, 25 max), `txnRowHtml()` for list rows, `showReminder(title, sub)` is the toast.
   - Achievements (`ACHIEVEMENT_DEFS`, `achStats()`), mood glow (`getMoodScore()`), trend chart (Chart.js 4.4.1 from cdnjs).
   - Cloud sync, Plaid connect (`PLAID_BRIDGE_URL`), app lock (WebAuthn, email-code fallback via `UNLOCK_WORKER_URL`), phone reminders (`PUSH_WORKER_URL`, `buildReminderSchedule()`, `buildStatementTips()`, `buildMonthlyRecap()`, `buildPaydayReminders()`, `syncReminders()`).
+  - Overview blocks (`renderNw()`, called at the end of `render()`): payoff gauge `#nw-progress` (outside the panel, Overview only), `#nw-credit` (credit used rating band, interest, set aside), `#nw-flow` (paid vs charged, last 4 months), `#nw-cards` (card rows; tapping one opens `#nw-allcards`, the fold holding the full editable cards), `#nw-tip` (next best move). On Overview the old hero card, pace line, tiles and first two insight cards are hidden by CSS.
   - Entrance animation (`animateIn()`, `countUp()`), duplicate bank entry cleanup (`findDuplicateBankEntries()`), Budget tab (`paycheckSplit()`, `payPeriodAt()`, `renderPaycheck()`, `renderNest()`).
 - `render()` has been wrapped several times (`render = function () { base(); extra(); }`) to add hooks. If you add another, keep it in a try/catch. Prefer folding new hooks into one place over adding another wrapper.
 
@@ -93,6 +94,7 @@ Code:
 - If `sw.js` changes what it caches, bump `CACHE` (currently `payoff-tracker-v4`).
 
 Design and wording (what Leon has asked for again and again):
+- Look: friendly finance app in the style of NerdWallet (Leon picked it). Dark navy (`--bg #0E1621`, blocks `--surface #172230`), green accent `--accent #2FD08A` for main buttons, links and progress, rounded 18px blocks with no borders in dark mode, Inter for headings and numbers. Styles live in the CSS section "Friendly finance look" at the end of the stylesheet.
 - App-like, compact, dark by default. He dislikes oversized blocks and long lists. Keep lists paged (5 per page) and numbers easy to scan.
 - Motion: blocks rise in one after another and numbers fade and count up, fast (whole entrance about half a second). No blur on numbers.
 - Plain words, sentence case, short sentences. Name things by what they mean to him ("Safe to spend", "Set aside"), not how they work.
