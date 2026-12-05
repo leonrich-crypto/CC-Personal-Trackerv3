@@ -6,7 +6,10 @@
 // Bindings needed (set these up in Cloudflare):
 //   KV namespace  -> PLAID_TOKENS   (stores the Plaid access token)
 //   Secrets       -> PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV,
-//                     SUPABASE_URL, SUPABASE_ANON_KEY, SYNC_CODE
+//                     SUPABASE_URL, SUPABASE_ANON_KEY, SYNC_CODE, APP_SECRET
+// PLAID_TOKENS also holds two small housekeeping keys: 'sync-lock' (stops two
+// syncs from running at once) and 'bank-matched' (manual payments that already
+// explained a balance drop). Never bind PLAID_TOKENS to any other Worker.
 
 const PLAID_HOSTS = {
   sandbox: 'https://sandbox.plaid.com',
@@ -14,9 +17,12 @@ const PLAID_HOSTS = {
   production: 'https://production.plaid.com'
 };
 
+// Only the app's own site may call this Worker from a browser.
+const ALLOWED_ORIGIN = 'https://leonrich-crypto.github.io';
+
 function corsHeaders() {
   return {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, x-app-secret'
   };
@@ -56,7 +62,6 @@ async function plaidFetch(env, path, body) {
       clientIdPresent: !!env.PLAID_CLIENT_ID,
       clientIdLengthRaw: (env.PLAID_CLIENT_ID || '').length,
       clientIdLengthCleaned: clientId.length,
-      clientIdCleanedValue: clientId, // safe to show -- client_id isn't secret, only the secret value is sensitive
       secretPresent: !!env.PLAID_SECRET,
       secretLengthRaw: (env.PLAID_SECRET || '').length,
       secretLengthCleaned: secret.length,
@@ -146,11 +151,50 @@ async function handleDisconnect(env) {
   return json({ ok: true, disconnectedCount: connections.length });
 }
 
+// --- Sync lock: the daily cron, the app's sync on open and a manual tap can
+// overlap. Two runs that read the same old balance would both log the change.
+// KV has no compare-and-set, so write a unique token and read it back; the
+// per-entry ids below are the backstop if two runs still slip through. ---
+const LOCK_KEY = 'sync-lock';
+const LOCK_MS = 2 * 60 * 1000;
+
+async function acquireSyncLock(env) {
+  const held = await env.PLAID_TOKENS.get(LOCK_KEY);
+  if (held && Number(held.split(':')[0]) > Date.now()) return null;
+  const token = `${Date.now() + LOCK_MS}:${crypto.randomUUID()}`;
+  await env.PLAID_TOKENS.put(LOCK_KEY, token, { expirationTtl: LOCK_MS / 1000 });
+  return (await env.PLAID_TOKENS.get(LOCK_KEY)) === token ? token : null;
+}
+
+async function releaseSyncLock(env, token) {
+  try {
+    if ((await env.PLAID_TOKENS.get(LOCK_KEY)) === token) await env.PLAID_TOKENS.delete(LOCK_KEY);
+  } catch (e) { /* it expires by itself in 2 minutes */ }
+}
+
+const BANK_NOTE = 'Auto-detected from bank sync';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MATCH_KEY = 'bank-matched';
+const MATCH_WINDOW_DAYS = 10;    // a payment you logged up to 10 days before the bank posts it
+const MATCH_TOLERANCE = 0.05;    // within 5 cents
+const REPEAT_WINDOW_DAYS = 5;    // the same balance change logged again within 5 days is a repeat
+const cents = (n) => Math.round(n * 100) / 100;
+
+async function handleSyncBalances(env) {
+  const token = await acquireSyncLock(env);
+  if (!token) return json({ ok: false, busy: true, reason: 'Another sync is already running. Try again in a minute.' });
+  try {
+    return await runSyncBalances(env);
+  } finally {
+    await releaseSyncLock(env, token);
+  }
+}
+
 // --- Route: pull fresh balances from every connected bank and push them
 // into Supabase, merged into your existing cards rather than overwriting
 // anything you've set manually (promo APR, categories, statement balance
 // you entered, etc). ---
-async function handleSyncBalances(env) {
+async function runSyncBalances(env) {
   const connections = await getConnections(env);
   if (connections.length === 0) return json({ ok: false, reason: 'No bank connected yet.' });
 
@@ -166,7 +210,11 @@ async function handleSyncBalances(env) {
         institution: conn.institution_name,
         totalAccountsOnItem: allAccounts.length,
         creditAccountsFound: creditCount,
-        accountTypesSeen: allAccounts.map(a => `${a.type}/${a.subtype}`)
+        accountTypesSeen: allAccounts.map(a => `${a.type}/${a.subtype}`),
+        creditAccountBalances: (liabilities.liabilities?.credit || []).map(l => {
+          const a = allAccounts.find(x => x.account_id === l.account_id);
+          return { name: a?.name || a?.official_name || 'Card', balanceFromPlaid: a?.balances?.current ?? null, plaidLastUpdated: a?.balances?.last_updated_datetime || null };
+        })
       });
       (liabilities.liabilities?.credit || []).forEach(l => {
         const account = (liabilities.accounts || []).find(a => a.account_id === l.account_id);
@@ -200,13 +248,25 @@ async function handleSyncBalances(env) {
 
   const pullRes = await fetch(
     `${SUPABASE_URL}/rest/v1/tracker_sync?sync_code=eq.${encodeURIComponent(SYNC_CODE)}&select=payload`,
-    { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
+    { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'x-sync-code': SYNC_CODE } }
   );
   if (!pullRes.ok) return json({ ok: false, step: 'supabase-pull', status: pullRes.status, detail: await pullRes.text() });
   const rows = await pullRes.json();
   const payload = rows[0]?.payload || { cards: [] };
   const cards = payload.cards || [];
   const history = payload.history || [];
+  const now = Date.now();
+  const syncedAt = new Date(now).toISOString();
+  const today = syncedAt.slice(0, 10);
+  const entryTime = (h) => new Date(h.date).getTime();
+
+  // Manual payments that already explained a bank balance drop, so one payment
+  // can't hide two real ones. { [historyId]: timestampMatched }, kept 30 days.
+  let matched = {};
+  try { matched = JSON.parse((await env.PLAID_TOKENS.get(MATCH_KEY)) || '{}') || {}; } catch (e) { matched = {}; }
+  for (const id of Object.keys(matched)) if (now - matched[id] > 30 * DAY_MS) delete matched[id];
+  let matchedChanged = false;
+  const skippedAsLogged = [];
 
   let updatedCount = 0;
   const cardsNeedingAprReview = [];
@@ -237,16 +297,31 @@ async function handleSyncBalances(env) {
     // payment would, instead of the balance silently changing with no
     // record of why.
     if (pc.balance != null && card.lastPlaidBalance != null) {
-      const delta = card.lastPlaidBalance - pc.balance; // positive = balance went down = a payment
+      const from = cents(card.lastPlaidBalance);
+      const to = cents(pc.balance);
+      const delta = cents(from - to); // positive = balance went down = a payment
       if (Math.abs(delta) > 0.005) {
-        history.push({
-          id: Date.now() + Math.random() + Math.random(),
-          cardId: card.id,
-          type: delta > 0 ? 'payment' : 'charge',
-          amount: Math.round(Math.abs(delta) * 100) / 100,
-          note: 'Auto-detected from bank sync',
-          date: new Date().toISOString()
-        });
+        const type = delta > 0 ? 'payment' : 'charge';
+        const amount = Math.abs(delta);
+        // Same id for the same change on the same day, so two overlapping runs
+        // write one entry, and the app's merge-by-id collapses any repeat.
+        const id = `bank_${card.id}_${from}_${to}_${today}`;
+        const repeat = history.some(h =>
+          h.cardId === card.id && h.note === BANK_NOTE &&
+          (h.id === id || (h.bankFrom === from && h.bankTo === to && now - entryTime(h) < REPEAT_WINDOW_DAYS * DAY_MS)));
+        // A payment you already logged in the app, now posting at the bank.
+        const logged = type === 'payment' && !repeat && history.find(h =>
+          h.cardId === card.id && h.type === 'payment' && !h.deleted && h.note !== BANK_NOTE &&
+          !matched[String(h.id)] &&
+          Math.abs((Number(h.amount) || 0) - amount) <= MATCH_TOLERANCE &&
+          now - entryTime(h) <= MATCH_WINDOW_DAYS * DAY_MS && entryTime(h) <= now + DAY_MS);
+        if (logged) {
+          matched[String(logged.id)] = now;
+          matchedChanged = true;
+          skippedAsLogged.push(card.name);
+        } else if (!repeat) {
+          history.push({ id, cardId: card.id, type, amount, note: BANK_NOTE, date: syncedAt, bankFrom: from, bankTo: to });
+        }
       }
     }
 
@@ -265,22 +340,31 @@ async function handleSyncBalances(env) {
 
   payload.cards = cards;
   payload.history = history;
+  payload.lastPlaidSyncAt = syncedAt;
+  // The plaid-bridge APP_SECRET used to be synced here by older app versions.
+  // It must never live in Supabase; drop it whenever this Worker writes.
+  delete payload.plaidAppSecret;
   const pushRes = await fetch(`${SUPABASE_URL}/rest/v1/tracker_sync`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
       Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       'Content-Type': 'application/json',
+      'x-sync-code': SYNC_CODE,
       Prefer: 'resolution=merge-duplicates'
     },
     body: JSON.stringify([{ sync_code: SYNC_CODE, payload, updated_at: new Date().toISOString() }])
   });
   if (!pushRes.ok) return json({ ok: false, step: 'supabase-push', status: pushRes.status, detail: await pushRes.text() });
+  // Only remember matches once the history they explain is saved.
+  if (matchedChanged) await env.PLAID_TOKENS.put(MATCH_KEY, JSON.stringify(matched));
 
   return json({
     ok: true,
     cardsUpdated: updatedCount,
     connectionsUsed: connections.length,
+    syncedAt,
+    skippedAlreadyLogged: skippedAsLogged.length ? skippedAsLogged : undefined,
     cardsNeedingAprReview: cardsNeedingAprReview.length ? cardsNeedingAprReview : undefined,
     connectionErrors: connectionErrors.length ? connectionErrors : undefined,
     connectionDetails

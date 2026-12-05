@@ -1,0 +1,115 @@
+# Credit Card Payoff Tracker
+
+A personal app for paying off credit cards, used by one person (Leon), mostly as a Home Screen app on an iPhone and sometimes on desktop. It tracks card balances, plans payoff, splits each paycheck into card payments, savings and spending money, sends phone reminders, and syncs between devices.
+
+- Live site: https://leonrich-crypto.github.io/CC-Personal-Trackerv3/ (GitHub Pages, `main` branch, repo root)
+- Demo with fake data: open the site with `?demo=1`. Nothing real is read, saved or synced in demo mode.
+- No build step, no framework, no package.json. The app is one HTML file.
+
+## Repo layout
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | The whole app: CSS, HTML and JS in one file (~8,500 lines). |
+| `sw.js` | Service worker: offline copy of the page (network first), shows push notifications. |
+| `plaid-bridge.js` | Cloudflare Worker that talks to Plaid and writes card balances into Supabase. |
+| `workers/cc-push.js` | Cloudflare Worker that sends Web Push reminders (copy of what is deployed). |
+| `workers/cc-reminder.js` | Cloudflare Worker that sends reminder emails and the email unlock code. |
+| `tests/smoke.mjs` | Playwright smoke test: loads the demo at phone and desktop size, opens every tab, fails on JS errors. |
+| `tests/plaid-bridge.test.mjs` | Node test for plaid-bridge's balance sync (lock, repeats, already-logged payments) with fake Plaid, Supabase and KV. |
+| `IMPROVEMENTS.md` | Known issues and the improvement backlog, in priority order. |
+
+Workers are deployed by pasting code into the Cloudflare dashboard, not with wrangler. Keep the repo copy and the deployed copy the same. If you change a Worker, tell Leon exactly which Worker to update and what (if anything) changes in its settings.
+
+## How the pieces fit
+
+```
+iPhone / desktop browser
+  index.html  ──localStorage (cc-tracker-* keys)──  this device's copy of all data
+      │
+      ├─ Supabase table tracker_sync (one row per sync code, payload = all data as JSON)
+      │      ▲
+      │      └─ plaid-bridge Worker (daily cron + /sync-balances): Plaid liabilities → cards, logs balance changes as history
+      │
+      ├─ cc-push Worker: app sends upcoming reminders + push subscription; hourly cron sends Web Push
+      └─ cc-reminder Worker: daily cron emails due-date reminders (Resend); /unlock-code/* emails a lock-screen code
+```
+
+### Supabase
+- Project `vgjoawyjtclxewmgwvxe`, table `tracker_sync(sync_code text, payload jsonb, updated_at timestamptz)`.
+- The Supabase URL, anon key and sync code are typed in on each device (More tab → sync settings) and stored in `cc-tracker-sync-config`. They are not in the source. Keep it that way.
+- Every request sends the sync code as an `x-sync-code` header (app, plaid-bridge, cc-reminder) so row level security can limit each caller to its own row.
+- Sync: `buildSyncPayload()` → `pushToCloud()`; `checkForNewerCloudData()` pulls and merges on open and on focus.
+- Merge rules: arrays merge with `mergeArraysById()` (union by `id`; `deleted` and `archived` flags are sticky, so a delete on one device wins everywhere). The `paycheck` object is last-write-wins by `updatedAt` (`newerPaycheck()`).
+- Never hard-delete synced records. Set `deleted: true` (plus a timestamp if useful). A hard delete comes back on the next merge.
+
+### Workers (all on `*.leonrichard074.workers.dev`)
+- `plaid-bridge`: routes `/create-link-token`, `/exchange-public-token`, `/sync-balances`, `/disconnect`, all need the `x-app-secret` header. Daily cron runs the balance sync. A `sync-lock` KV key (2 minutes) stops overlapping syncs; bank entries get ids `bank_<cardId>_<from>_<to>_<day>` and store `bankFrom`/`bankTo`; a drop that matches a payment logged in the app (same card, within 5 cents, last 10 days) is skipped and the payment id is remembered in the `bank-matched` KV key. Bindings: KV `PLAID_TOKENS` (bank access tokens), secrets `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SYNC_CODE`, `APP_SECRET`. Only pulls credit cards (Plaid `liabilities`), not checking or savings.
+- `cc-push`: `GET /vapid-public-key`; `POST /subscribe`, `/unsubscribe`, `/test` (need `X-App-Secret`). Hourly cron. Bindings: KV `PUSH_KV`, secrets `APP_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, variables `VAPID_SUBJECT` (`mailto:` address), `ALLOWED_ORIGIN` (`https://leonrich-crypto.github.io`, no path).
+- `cc-reminder`: cron sends email reminders at 14 days and then daily for the last week; `POST /unlock-code/send` and `/unlock-code/verify` for the app lock. Bindings: KV `UNLOCK_KV`, secrets `RESEND_API_KEY`, `REMINDER_EMAIL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SYNC_CODE`, optional `APP_SECRET`. Sends from `onboarding@resend.dev`, which on Resend's free tier only delivers to the account's own email.
+
+## Map of index.html
+
+Search by these names; line numbers drift.
+
+- CSS: tokens on `:root` (dark theme default, light theme via `data-theme`), then sections marked `/* ===== ... ===== */`: Budget tab, Visual refresh, Summary tiles, Planner/Rewards/More, App feel on phones, Achievements, Celebration, App lock.
+- HTML: hero (total owed), then tab panels `data-tab-panel="overview" | "planner" | "budget" | "rewards" | "more"`, and the bottom tab bar (`.tab-btn[data-tab]`).
+- JS, in order:
+  - Demo mode (`?demo=1`): in-memory localStorage shim, fetch blocked, sample data.
+  - State: `cards`, `history`, `reserves`, `rewards`, `achievements`, `loyaltyPrograms`, `cardDeletions`, `paycheck`, `savings`, and constants like `PAY_FREQS`, `DAY_MS`.
+  - Money math: `totalOwed()`, `owedAt(date)`, `getEffectiveApr(card, monthsFromNow)` (handles promo APR end dates), `calculateAllocation(amount, strategy)`, `simulateAvalanche(budget, strategy)`, `simulateMinimumOnly()` with `minimumPaymentFor()`.
+  - Rendering: `render()` draws everything. `renderTiles()`, `renderInsights()`, card list, planner boxes, `pageList()` for paged lists (5 per page, 25 max), `txnRowHtml()` for list rows, `showReminder(title, sub)` is the toast.
+  - Achievements (`ACHIEVEMENT_DEFS`, `achStats()`), mood glow (`getMoodScore()`), trend chart (Chart.js 4.4.1 from cdnjs).
+  - Cloud sync, Plaid connect (`PLAID_BRIDGE_URL`), app lock (WebAuthn, email-code fallback via `UNLOCK_WORKER_URL`), phone reminders (`PUSH_WORKER_URL`, `buildReminderSchedule()`, `buildStatementTips()`, `buildMonthlyRecap()`, `buildPaydayReminders()`, `syncReminders()`).
+  - Entrance animation (`animateIn()`, `countUp()`), duplicate bank entry cleanup (`findDuplicateBankEntries()`), Budget tab (`paycheckSplit()`, `payPeriodAt()`, `renderPaycheck()`, `renderNest()`).
+- `render()` has been wrapped several times (`render = function () { base(); extra(); }`) to add hooks. If you add another, keep it in a try/catch. Prefer folding new hooks into one place over adding another wrapper.
+
+## Data model (what is stored and synced)
+
+- Card: `id, name, color, balance, limit, apr, min, dueDate (YYYY-MM-DD), statementBalance, promoApr, promoUntil, categories[], cycleAnchor, cycleStreak, plaidAccountId, lastPlaidBalance, aprNeedsReview, archived, deleted`.
+- History entry: `id, cardId, type ('payment' | 'charge'), amount (positive), note, date (ISO), deleted`. Bank-sync entries have `note: 'Auto-detected from bank sync'`, a string id and `bankFrom`/`bankTo` (older ones have numeric ids); dedupe adds `dedupedAt, dupOf`; restored entries get `keepDuplicate: true`.
+- Reserve (cash set aside for card bills): `id, amount (+ set aside / - used), date, note, bank, cardId, batchId`.
+- Savings entry: `id, amount (+ in / - out), date, note, period (YYYY-MM-DD payday, when logged from a paycheck)`.
+- Paycheck: `{ pay, freq ('weekly' | 'biweekly' | 'semimonthly' | 'semimonthly1' | 'monthly'), anchor (last payday), bills (per month), save, paydown, goal, updatedAt }`.
+- Device-only settings (not synced): theme, tab, chart ranges, lock config, reminders on/off, sync config, Plaid app secret on this device (never put it in `buildSyncPayload()`).
+- No built-in starter cards: `seedCards` is empty. Sample data lives only in demo mode.
+
+## Rules
+
+Security and privacy (these are hard rules):
+- Never commit, print or paste secrets: Plaid secret, `APP_SECRET`, VAPID private key, Resend key, Supabase anon key, sync code. Secrets live only in Cloudflare encrypted settings or on the device.
+- Never bind the `PLAID_TOKENS` KV namespace to any other Worker. It holds bank access tokens.
+- Real balances, card names, due dates and account details never go into screenshots, demo data, commits, tests or anything public. Use `?demo=1` for screenshots.
+- Treat everything in Supabase as private financial data. If you query it, summarize; never dump rows into chat or files.
+
+Code:
+- Keep it one static `index.html` that works from GitHub Pages with no build step, unless Leon agrees to a change.
+- External scripts only from cdnjs with an exact version (Chart.js 4.4.1 now). Plaid Link loads from Plaid's CDN.
+- Top-level `let`/`const` is not usable before its line runs. Anything `render()` touches on first load must be declared above the first render call. (A `const DAY_MS` declared too late once broke the whole Overview.)
+- Don't replace buttons with `innerHTML` while someone may be tapping them; it swallows the tap. Use `setHtmlIfChanged()` or update in place.
+- Apostrophes inside single-quoted JS strings break the script. Use template literals or `’`.
+- Money: show with `fmt()` (two decimals). Round to cents when storing.
+- iPhone Safari quirks: push and Face ID only work from the Home Screen app; `<input type="date">` needs the CSS fix already in the file or it overflows; respect safe-area insets; keep tap targets at least 44px.
+- If `sw.js` changes what it caches, bump `CACHE` (currently `payoff-tracker-v4`).
+
+Design and wording (what Leon has asked for again and again):
+- App-like, compact, dark by default. He dislikes oversized blocks and long lists. Keep lists paged (5 per page) and numbers easy to scan.
+- Motion: blocks rise in one after another and numbers fade and count up, fast (whole entrance about half a second). No blur on numbers.
+- Plain words, sentence case, short sentences. Name things by what they mean to him ("Safe to spend", "Set aside"), not how they work.
+- Always check the phone layout at 390×844 as well as desktop.
+
+## Testing
+
+```bash
+npm i -D playwright@1 && npx playwright install chromium   # once
+node tests/smoke.mjs                                       # demo mode, phone + desktop, every tab
+```
+
+The smoke test fails on any page error. For a change to the money math, also check numbers by hand in the browser console in demo mode (for example `paycheckSplit()`, `simulateMinimumOnly()`), and test edge cases: a card with no minimum, 0% promo cards, a promo that ends mid-plan, a month end payday.
+
+## Working with Leon
+
+- He writes casually and quickly. Read for intent; ask one short question only when a wrong guess would be costly.
+- He uploads files through the GitHub web page, so commits are usually "Add files via upload". When you change files, say exactly which files changed and whether a Worker or Cloudflare setting also needs updating.
+- Show changes with a phone screenshot when the change is visual.
+- Before big redesigns or anything that touches Plaid, Supabase rules or Worker secrets, explain the plan in a few lines and wait for a yes.

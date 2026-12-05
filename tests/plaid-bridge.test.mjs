@@ -1,0 +1,134 @@
+// Tests for plaid-bridge's balance sync: sync lock, repeat entries, and
+// balance drops that match a payment already logged in the app.
+// Fake Plaid, fake Supabase, in-memory KV. All numbers are made up.
+//
+//   node tests/plaid-bridge.test.mjs
+
+import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const worker = (await import(pathToFileURL(path.join(here, '..', 'plaid-bridge.js')).href)).default;
+
+const DAY = 86400000;
+const NOTE = 'Auto-detected from bank sync';
+let failed = 0;
+const check = (name, ok, extra) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${!ok && extra !== undefined ? ' -> ' + JSON.stringify(extra) : ''}`); if (!ok) failed++; };
+
+function makeKV() {
+  const m = new Map();
+  return {
+    m,
+    async get(k) { return m.has(k) ? m.get(k) : null; },
+    async put(k, v) { m.set(k, String(v)); },
+    async delete(k) { m.delete(k); }
+  };
+}
+
+// One fake bank with one fake card. `bank.balance` is what Plaid reports.
+function setup(payload) {
+  const bank = { balance: 900 };
+  const db = { payload: JSON.parse(JSON.stringify(payload)) };
+  const kv = makeKV();
+  kv.m.set('connections', JSON.stringify([{ item_id: 'item1', access_token: 'fake-token', institution_name: 'Test Bank' }]));
+  const env = {
+    PLAID_TOKENS: kv, PLAID_CLIENT_ID: 'id', PLAID_SECRET: 'secret', PLAID_ENV: 'sandbox',
+    SUPABASE_URL: 'https://db.test', SUPABASE_ANON_KEY: 'anon', SYNC_CODE: 'code', APP_SECRET: 'app'
+  };
+  globalThis.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (u.endsWith('/liabilities/get')) {
+      return ok({
+        accounts: [{ account_id: 'acct-1234567890', name: 'Test Card', type: 'credit', subtype: 'credit card', balances: { current: bank.balance, limit: 5000 } }],
+        liabilities: { credit: [{ account_id: 'acct-1234567890', minimum_payment_amount: 35, next_payment_due_date: '2027-01-01', aprs: [{ apr_type: 'purchase_apr', apr_percentage: 20 }] }] }
+      });
+    }
+    if (u.startsWith('https://db.test') && (opts.method || 'GET') === 'GET') return ok([{ payload: db.payload }]);
+    if (u.startsWith('https://db.test') && opts.method === 'POST') { db.payload = JSON.parse(opts.body)[0].payload; return new Response('', { status: 201 }); }
+    throw new Error('unexpected fetch ' + u);
+  };
+  const sync = async () => (await worker.fetch(new Request('https://w.test/sync-balances', { headers: { 'x-app-secret': 'app' } }), env)).json();
+  return { bank, db, kv, env, sync };
+}
+
+const card = { id: 'c1', name: 'Test Card', plaidAccountId: 'acct-1234567890', balance: 1000, lastPlaidBalance: 1000 };
+const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h.deleted);
+
+// 1. A plain balance drop is logged once, with a stable id. The secret is dropped.
+{
+  const t = setup({ cards: [card], history: [], plaidAppSecret: 'should-go' });
+  const r = await t.sync();
+  const e = bankEntries(t.db);
+  check('drop with nothing logged is recorded', r.ok && e.length === 1 && e[0].type === 'payment' && e[0].amount === 100, { r, e });
+  check('entry id is stable', typeof e[0].id === 'string' && e[0].id.startsWith('bank_c1_1000_900_'), e[0]?.id);
+  check('plaidAppSecret removed from payload', !('plaidAppSecret' in t.db.payload));
+  check('lastPlaidSyncAt and syncedAt set', !!t.db.payload.lastPlaidSyncAt && r.syncedAt === t.db.payload.lastPlaidSyncAt);
+  check('lock released after sync', !t.kv.m.has('sync-lock'));
+  check('creditAccountBalances returned', r.connectionDetails[0].creditAccountBalances[0].balanceFromPlaid === 900);
+
+  // Same change seen again (e.g. a stale card got written back): no second entry.
+  t.db.payload.cards[0].lastPlaidBalance = 1000;
+  await t.sync();
+  check('same change seen again is not logged twice', bankEntries(t.db).length === 1, bankEntries(t.db));
+}
+
+// 2. A sync while another holds the lock is turned away and changes nothing.
+{
+  const t = setup({ cards: [card], history: [] });
+  t.kv.m.set('sync-lock', `${Date.now() + 60000}:other-run`);
+  const r = await t.sync();
+  check('second sync while locked is refused', r.ok === false && r.busy === true, r);
+  check('refused sync wrote nothing', t.db.payload.history.length === 0);
+  t.kv.m.set('sync-lock', `${Date.now() - 1000}:stale`);
+  const r2 = await t.sync();
+  check('stale lock does not block', r2.ok === true && bankEntries(t.db).length === 1, r2);
+}
+
+// 3. Two runs that both read the same old payload (lock slipped): one entry.
+{
+  const t = setup({ cards: [card], history: [] });
+  const stale = JSON.parse(JSON.stringify(t.db.payload));
+  await t.sync();
+  const afterFirst = t.db.payload;
+  t.db.payload = JSON.parse(JSON.stringify(stale));
+  await t.sync();
+  const ids = new Set([...afterFirst.history, ...t.db.payload.history].map(h => h.id));
+  check('overlapping runs produce the same entry id', ids.size === 1, [...ids]);
+}
+
+// 4. A payment logged in the app, then posted at the bank 3 days later: skipped.
+{
+  const manual = { id: 1700000000000.5, cardId: 'c1', type: 'payment', amount: 100, note: '', date: new Date(Date.now() - 3 * DAY).toISOString() };
+  const t = setup({ cards: [card], history: [manual] });
+  t.bank.balance = 899.98; // posts 2 cents off
+  const r = await t.sync();
+  check('drop matching a logged payment is skipped', bankEntries(t.db).length === 0 && r.skippedAlreadyLogged?.length === 1, { r, h: t.db.payload.history });
+  check('balance still updated from the bank', t.db.payload.cards[0].balance === 899.98);
+  check('match remembered', JSON.parse(t.kv.m.get('bank-matched'))[String(manual.id)] > 0);
+
+  // A second, separate $100 drop is real: the logged payment was already used.
+  t.bank.balance = 799.98;
+  await t.sync();
+  check('one logged payment cannot hide a second drop', bankEntries(t.db).length === 1 && bankEntries(t.db)[0].amount === 100, bankEntries(t.db));
+}
+
+// 5. Things that must NOT be treated as already logged.
+{
+  const old = { id: 11, cardId: 'c1', type: 'payment', amount: 100, note: '', date: new Date(Date.now() - 15 * DAY).toISOString() };
+  const other = { id: 12, cardId: 'c2', type: 'payment', amount: 100, note: '', date: new Date(Date.now() - 1 * DAY).toISOString() };
+  const deleted = { id: 13, cardId: 'c1', type: 'payment', amount: 100, note: '', date: new Date(Date.now() - 1 * DAY).toISOString(), deleted: true };
+  const off = { id: 14, cardId: 'c1', type: 'payment', amount: 100.5, note: '', date: new Date(Date.now() - 1 * DAY).toISOString() };
+  const t = setup({ cards: [card, { id: 'c2', name: 'Other' }], history: [old, other, deleted, off] });
+  await t.sync();
+  check('old, other-card, deleted or 50-cent-off payments do not match', bankEntries(t.db).length === 1, t.db.payload.history);
+
+  const charge = { id: 21, cardId: 'c1', type: 'payment', amount: 100, note: '', date: new Date(Date.now() - 1 * DAY).toISOString() };
+  const t2 = setup({ cards: [card], history: [charge] });
+  t2.bank.balance = 1100;
+  await t2.sync();
+  check('a charge is never hidden by a logged payment', bankEntries(t2.db).length === 1 && bankEntries(t2.db)[0].type === 'charge', bankEntries(t2.db));
+}
+
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

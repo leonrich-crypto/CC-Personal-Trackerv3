@@ -1527,7 +1527,7 @@
     <details class="sub-detail">
       <summary>Import several from CSV</summary>
       <p class="box-sub">One per line: <code>program,balance,date</code>. Date is optional (defaults to today). Matches by program name.</p>
-      <textarea id="loyalty-csv" rows="3" placeholder="Chase Ultimate Rewards,84200,2026-08-20&#10;Amex Membership Rewards,51000"></textarea>
+      <textarea id="loyalty-csv" rows="3" placeholder="Example Rewards,10000,2027-01-31&#10;Another Program,2500"></textarea>
       <button id="loyalty-import-btn">Import CSV</button>
       <p id="loyalty-import-status" class="box-sub" style="margin-top:8px"></p>
     </details>
@@ -1666,7 +1666,6 @@
       <button id="import-btn">Import backup file</button>
       <button id="export-csv-btn">Export payment history (CSV)</button>
       <button id="undo-btn">Undo last entry</button>
-      <button id="restore-dates-btn">Restore original due dates</button>
     </div>
     <input type="file" id="import-file" accept=".json,application/json" style="display:none" />
     <p class="box-sub" id="dedupe-status" style="margin:14px 0 0" hidden></p>
@@ -1754,12 +1753,10 @@ if (DEMO_MODE) {
   })();
 }
 
-const seedCards = [
-  { id: 'amex', name: 'Amex Blue Cash Everyday', balance: 670.03, apr: 28.49, color: '#2E77BB', min: 25, dueDate: '2026-08-20', limit: 1000, categories: ['Groceries', 'Gas & transit'], cycleAnchor: '2026-08-20', cycleStreak: 0, lastHandledCycleIndex: null, promoApr: 0, promoUntil: '2027-05-26' },
-  { id: 'freedom', name: 'Chase Freedom Unlimited', balance: 847.55, apr: 27.74, color: '#00A9E0', min: 40, dueDate: '2026-09-07', limit: 1000, categories: ['Main spending', 'Cashback (general)'], cycleAnchor: '2026-09-07', cycleStreak: 0, lastHandledCycleIndex: null, promoApr: 0, promoUntil: '2026-11-10' },
-  { id: 'sapphire', name: 'Chase Sapphire Preferred', balance: 0.00, apr: 27.49, color: '#5C6BC0', min: 40, dueDate: '2026-10-13', limit: 5000, categories: ['Travel', 'Dining & restaurants'], cycleAnchor: '2026-10-13', cycleStreak: 0, lastHandledCycleIndex: null },
-  { id: 'discover', name: 'Discover', balance: 100.35, apr: 26.49, color: '#FF6000', min: 25.45, dueDate: '2026-08-17', limit: 1500, categories: ['Cashback (general)'], cycleAnchor: '2026-08-17', cycleStreak: 0, lastHandledCycleIndex: null }
-];
+// No built-in cards: a fresh install starts empty and you add your own (or
+// connect a bank). Real card names and balances must never live in this
+// public file. Sample cards for screenshots live in demo mode (?demo=1).
+const seedCards = [];
 
 let cards = JSON.parse(localStorage.getItem('cc-tracker-cards-v2') || 'null') || JSON.parse(JSON.stringify(seedCards));
 cards.forEach(c => {
@@ -1771,6 +1768,7 @@ cards.forEach(c => {
     if (c.limit === undefined) c.limit = seed.limit;
     if (!c.categories) c.categories = seed.categories;
   }
+  if (!c.color) c.color = '#4FA3FF';
   if (c.limit === undefined) c.limit = 0;
   if (!c.categories) {
     c.categories = c.category ? [c.category] : ['Other'];
@@ -4934,16 +4932,6 @@ document.getElementById('undo-btn').addEventListener('click', () => {
   renderReserves();
 });
 
-document.getElementById('restore-dates-btn').addEventListener('click', () => {
-  if (!confirm('Restore all due dates back to their original values? Balances and history stay untouched.')) return;
-  cards.forEach(c => {
-    const seed = seedCards.find(s => s.id === c.id);
-    if (seed) c.dueDate = seed.dueDate;
-  });
-  saveData();
-  render();
-});
-
 document.getElementById('reset-btn').addEventListener('click', () => {
   if (!confirm('Reset all saved data on this device? This clears balances, payment history, due dates, set-aside cash, rewards, and achievements.')) return;
   cards = JSON.parse(JSON.stringify(seedCards));
@@ -6271,7 +6259,9 @@ function setSyncConfig(cfg) {
 }
 
 function buildSyncPayload() {
-  return { cards, history, reserves, rewards, achievements, celebrated, lastOpenedAt, loyaltyPrograms, cardDeletions, plaidAppSecret: getPlaidAppSecret(), lastPlaidSyncAt };
+  return { cards, history, reserves, rewards, achievements, celebrated, lastOpenedAt, loyaltyPrograms, cardDeletions, lastPlaidSyncAt };
+  // The plaid-bridge APP_SECRET is deliberately NOT here: it stays on each
+  // device only (cc-tracker-plaid-app-secret) and never goes to Supabase.
 }
 
 function mergeArraysById(localArr, cloudArr) {
@@ -6334,7 +6324,9 @@ async function supabaseRequest(cfg, method, extraHeaders, body) {
   const headers = Object.assign({
     'apikey': cfg.key,
     'Authorization': `Bearer ${cfg.key}`,
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    // Lets the database only hand out (and accept) the row for this sync code.
+    'x-sync-code': cfg.code
   }, extraHeaders || {});
   const res = await fetch(method === 'GET' ? `${url}?sync_code=eq.${encodeURIComponent(cfg.code)}&select=payload,updated_at` : url, {
     method, headers, body: body ? JSON.stringify(body) : undefined
@@ -6436,11 +6428,6 @@ async function pushToCloud(cfg) {
       if (row.payload.lastPlaidSyncAt && (!payload.lastPlaidSyncAt || new Date(row.payload.lastPlaidSyncAt) > new Date(payload.lastPlaidSyncAt))) {
         payload.lastPlaidSyncAt = row.payload.lastPlaidSyncAt;
       }
-      if (row.payload.plaidAppSecret && (!payload.plaidAppSecret || (cloudIsNewer && row.payload.plaidAppSecret !== payload.plaidAppSecret))) {
-        payload.plaidAppSecret = row.payload.plaidAppSecret;
-        localStorage.setItem('cc-tracker-plaid-app-secret', payload.plaidAppSecret);
-        if (typeof refreshPlaidSecretSetupUI === 'function') refreshPlaidSecretSetupUI();
-      }
       // Reflect the merge back into local state too, so this device's own
       // view stays consistent with what was actually pushed.
       const cardsChanged = JSON.stringify(merged.cards) !== JSON.stringify(cards);
@@ -6509,20 +6496,8 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
     cards = cardMerge.cards;
     cardDeletions = cardMerge.cardDeletions;
 
-    // Plaid APP_SECRET: synced so it survives a cleared browser and doesn't
-    // need re-entering on every device, at the cost of living in the same
-    // Supabase row as the rest of your data (same trust boundary as your
-    // balances already sit behind -- not shipped in the public page source
-    // the way it used to be). Adopt cloud's value if we don't have one
-    // locally yet, or if cloud is newer and genuinely different.
-    if (cloudPayload.plaidAppSecret) {
-      const localSecret = getPlaidAppSecret();
-      const cloudIsNewerForSecret = applyIfNewer && (!localTs || new Date(cloudTs) > new Date(localTs));
-      if (!localSecret || (cloudIsNewerForSecret && cloudPayload.plaidAppSecret !== localSecret)) {
-        localStorage.setItem('cc-tracker-plaid-app-secret', cloudPayload.plaidAppSecret);
-        if (typeof refreshPlaidSecretSetupUI === 'function') refreshPlaidSecretSetupUI();
-      }
-    }
+    // Plaid APP_SECRET is device-only now. An old cloud row may still carry
+    // plaidAppSecret; it is ignored here and dropped on this device's next push.
 
     // Everything else is a log of individually-identified entries — merge by id
     // instead of overwriting, so an entry added on one device is never silently
@@ -6631,9 +6606,6 @@ document.getElementById('plaid-app-secret-save-btn').addEventListener('click', (
   input.value = '';
   refreshPlaidSecretSetupUI();
   syncPlaidConnectedFlagWithReality();
-  // Push it to Supabase too, so it survives a cleared browser and doesn't
-  // need re-entering on other devices.
-  saveData();
 });
 
 function setPlaidStatus(text, isError) {
@@ -6779,6 +6751,11 @@ document.getElementById('plaid-sync-btn').addEventListener('click', async () => 
           return `${d.institution}: ${d.creditAccountsFound} credit card(s) found out of ${d.totalAccountsOnItem} account(s) on this connection\n  Account types seen: ${d.accountTypesSeen.join(', ') || '(none)'}${balLines ? '\n' + balLines : ''}`;
         }).join('\n\n');
       }
+    } else if (data.busy) {
+      // Another sync (the daily one, or another device) is running right now.
+      setPlaidStatus('A sync is already running. Your latest balances will show up in a moment.');
+      const cfg = getSyncConfig();
+      if (cfg) setTimeout(() => { checkForNewerCloudData(cfg).catch(() => {}); refreshLastPlaidSyncDisplay(); }, 30000);
     } else {
       setPlaidStatus('Sync failed: ' + (data.reason || data.error || 'unknown error'), true);
     }
