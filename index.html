@@ -680,6 +680,10 @@
     .tile .t-label { grid-column: 1; grid-row: 1; margin: 0; }
     .tile .t-sub { grid-column: 1; grid-row: 2; margin: 2px 0 0; white-space: normal; }
     .tile .t-value { grid-column: 2; grid-row: 1 / span 2; font-size: 22px; }
+    /* One grouped block instead of three separate cards */
+    #overview-tiles { gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+    #overview-tiles .tile { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 13px 16px; }
+    #overview-tiles .tile + .tile { border-top: 1px solid var(--border); }
   }
   /* Card editors must fit inside the card. overflow: clip stops the browser
      from scrolling the card sideways when an input gets focus. */
@@ -993,9 +997,14 @@
     .bank-row[data-state="login"] .bank-row-actions, .bank-row[data-state="error"] .bank-row-actions { width: 100%; padding-left: 20px; gap: 8px; }
   }
 
+  /* Upcoming payments, promo warnings and pace belong to Overview, not every tab. */
+  body:not(:has([data-tab-panel="overview"].active)) :is(#upcoming-banner, #promo-warning-banner, #pace-box) { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .fab { transition: none !important; } }
+
   /* ================= App feel on phones ================= */
   .tab-ico { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tab-btn[data-tab="more"] .tab-ico { fill: currentColor; stroke: none; }
+  #hdr-log-btn { display: none; }
   .hdr-ico { display: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .fab, .sheet-backdrop, .ptr, .sheet-grab { display: none; }
   .cards-dots { display: none; }
@@ -1019,7 +1028,9 @@
     .header-row h1 { font-size: 22px !important; margin: 0 !important; }
     .header-row .subtitle { display: none; }
     .header-row > div:last-child { width: auto !important; flex: 0 0 auto !important; }
-    .header-row #theme-toggle, .header-row #save-btn { flex: 0 0 auto !important; width: 42px !important; height: 42px; min-height: 42px; padding: 0 !important; display: inline-grid; place-items: center; border-radius: 12px; margin: 0 !important; }
+    .header-row #hdr-log-btn { display: inline-grid; margin-right: 8px !important; }
+    body:not(:has([data-tab-panel="overview"].active)) #hdr-log-btn { display: none !important; }
+    .header-row #hdr-log-btn, .header-row #theme-toggle, .header-row #save-btn { flex: 0 0 auto !important; width: 42px !important; height: 42px; min-height: 42px; padding: 0 !important; display: inline-grid; place-items: center; border-radius: 12px; margin: 0 !important; }
     .header-row .btn-label { display: none; }
     .header-row .hdr-ico { display: block; }
     #save-status { position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 62px); font-size: 12px !important; }
@@ -1034,6 +1045,8 @@
 
     /* Floating + and the log form as a bottom sheet */
     .fab { display: grid; place-items: center; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; width: 56px; height: 56px; border-radius: 18px; border: 0; background: var(--text-primary); color: var(--bg); box-shadow: 0 10px 28px rgba(0,0,0,0.35); cursor: pointer; }
+    .fab { transition: transform 0.22s ease, opacity 0.22s ease; }
+    body.fab-away .fab { transform: translateY(140px); opacity: 0; pointer-events: none; }
     .fab svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
     body:not(:has([data-tab-panel="overview"].active)) .fab { display: none; }
     body.log-sheet-open .fab { display: none; }
@@ -1252,7 +1265,7 @@
       <p class="subtitle" style="margin-bottom:0">Track balances, log payments, and see your debt-free date get closer.</p>
     </div>
     <div style="text-align:right">
-      <button id="theme-toggle" type="button" style="white-space:nowrap;margin-right:8px" aria-label="Switch theme">Dark mode</button><button class="primary" id="save-btn" style="white-space:nowrap" aria-label="Save and sync"><svg class="hdr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg><span class="btn-label">Save</span></button>
+      <button id="hdr-log-btn" type="button" aria-label="Log a payment or charge"><svg class="hdr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="theme-toggle" type="button" style="white-space:nowrap;margin-right:8px" aria-label="Switch theme">Dark mode</button><button class="primary" id="save-btn" style="white-space:nowrap" aria-label="Save and sync"><svg class="hdr-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg><span class="btn-label">Save</span></button>
       <p id="save-status" style="font-size:14px;color:var(--text-muted);margin:6px 0 0"></p>
     </div>
   </div>
@@ -1364,7 +1377,9 @@
   <div id="cards-list" class="cards-grid"></div>
   <div class="cards-dots" id="cards-dots" aria-hidden="true"></div>
 
-  <div class="form-box debt-split">
+  <details class="more-detail" id="overview-more">
+    <summary>More detail <span>Where your debt sits, statement vs. current balance, and what each card costs you</span></summary>
+  <div class="form-box debt-split" style="margin-top:14px">
     <p>Where your debt sits</p>
     <div class="split-row">
       <div class="split-donut">
@@ -1375,8 +1390,6 @@
     </div>
   </div>
 
-  <details class="more-detail" id="overview-more">
-    <summary>More detail <span>Statement vs. current balance, and what each card costs you</span></summary>
   <div id="statement-compare-box" style="display:none">
     <div style="display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 10px;font-size:15px;color:var(--text-secondary);font-weight:500">
       <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#9A9AAE;display:inline-block"></span>Statement balance</span>
@@ -3642,6 +3655,7 @@ function getTrendRange() {
 }
 document.getElementById('overview-more').addEventListener('toggle', () => {
   try { if (statementCompareChart) statementCompareChart.resize(); } catch (e) {}
+  try { if (barChart) barChart.resize(); } catch (e) {}
 });
 document.getElementById('trend-range').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-range]');
@@ -7191,6 +7205,20 @@ function updateCardDots() {
   Array.from(dots.children).forEach((d, i) => d.classList.toggle('on', i === active));
 }
 document.getElementById('cards-list').addEventListener('scroll', () => requestAnimationFrame(updateCardDots), { passive: true });
+// At the top of the page the + sits in the header. Once you scroll, the floating
+// + takes over: it steps aside while you scroll down (so it doesn't cover buttons)
+// and comes back when you scroll up.
+{
+  let lastY = window.scrollY;
+  if (lastY < 120) document.body.classList.add('fab-away');
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (y < 120) document.body.classList.add('fab-away');          // header + is on screen
+    else if (y < lastY - 6) document.body.classList.remove('fab-away');
+    else if (y > lastY + 6) document.body.classList.add('fab-away');
+    if (Math.abs(y - lastY) > 6) lastY = y;
+  }, { passive: true });
+}
 window.addEventListener('resize', updateCardDots);
 {
   const baseRenderCards = renderCards;
@@ -7211,6 +7239,7 @@ function closeLogSheet() {
   render();
 }
 document.getElementById('log-fab').addEventListener('click', openLogSheet);
+document.getElementById('hdr-log-btn').addEventListener('click', openLogSheet);
 document.getElementById('sheet-backdrop').addEventListener('click', closeLogSheet);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLogSheet(); });
 document.getElementById('add-btn').addEventListener('click', () => {
