@@ -67,6 +67,7 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   check('lastPlaidSyncAt and syncedAt set', !!t.db.payload.lastPlaidSyncAt && r.syncedAt === t.db.payload.lastPlaidSyncAt);
   check('lock released after sync', !t.kv.m.has('sync-lock'));
   check('creditAccountBalances returned', r.connectionDetails[0].creditAccountBalances[0].balanceFromPlaid === 900);
+  check('details name the connection', r.connectionDetails[0].item_id === 'item1');
 
   // Same change seen again (e.g. a stale card got written back): no second entry.
   t.db.payload.cards[0].lastPlaidBalance = 1000;
@@ -153,6 +154,18 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   const lj = await lr.clone().json();
   check('loyalty update works and allows any site', lj.ok && lr.headers.get('Access-Control-Allow-Origin') === '*', lj);
   check('loyalty update drops the secret', !('plaidAppSecret' in t.db.payload));
+}
+
+// 7. A bank that needs a new sign-in is reported with its connection id and code.
+{
+  const t = setup({ cards: [card], history: [] });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => String(url).endsWith('/liabilities/get')
+    ? new Response(JSON.stringify({ error_code: 'ITEM_LOGIN_REQUIRED', error_message: 'login required' }), { status: 400 })
+    : realFetch(url, opts);
+  const r = await t.sync();
+  const e = (r.connectionErrors || [])[0] || {};
+  check('login error names the connection and code', e.item_id === 'item1' && e.code === 'ITEM_LOGIN_REQUIRED', r.connectionErrors);
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

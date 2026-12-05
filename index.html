@@ -952,6 +952,47 @@
   .mood-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mood); margin-left: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--mood) 25%, transparent); }
   @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
 
+  /* ================= Bank connection ================= */
+  .bank-actions-row { gap: 8px; }
+  .form-box p.bank-status, .bank-status { font-weight: 500; font-size: 15px; line-height: 1.45; color: var(--text-secondary); margin: 12px 0 0; }
+  .bank-status:empty { display: none; }
+  .form-box p.bank-status[data-tone="warn"] { color: var(--text-primary); }
+  .form-box p.bank-status[data-tone="error"] { color: var(--danger); }
+  .form-box p.bank-last-sync, .bank-last-sync { font-size: 14px; font-weight: 400; color: var(--text-muted); margin: 4px 0 0; }
+  .bank-last-sync:empty { display: none; }
+  .bank-list, .bank-report { max-width: 640px; }
+  .bank-list { margin: 14px 0 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+  .bank-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; min-height: 56px; box-sizing: border-box; }
+  .bank-row + .bank-row { border-top: 1px solid var(--border); }
+  .bank-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-muted); }
+  .bank-row[data-state="ok"] .bank-dot { background: var(--success); }
+  .bank-row[data-state="login"] .bank-dot { background: var(--warning); }
+  .bank-row[data-state="error"] .bank-dot { background: var(--danger); }
+  .bank-main { flex: 1; min-width: 0; }
+  .bank-main b { display: block; font-size: 16px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bank-main small { display: block; font-size: 14px; line-height: 1.35; color: var(--text-secondary); margin-top: 2px; }
+  .bank-row[data-state="login"] .bank-main small { color: var(--warning); }
+  .bank-row[data-state="error"] .bank-main small { color: var(--danger); }
+  .bank-row-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+  .bank-signin { font-size: 15px; padding: 6px 14px; }
+  .bank-remove { font-size: 14px; color: var(--text-muted); padding: 6px 8px; }
+  .bank-remove[data-confirming="true"] { color: var(--danger); }
+  .form-box p.bank-empty, .bank-empty { font-weight: 400; font-size: 15px; color: var(--text-muted); margin: 0; padding: 14px; }
+  .bank-report { margin: 12px 0 0; }
+  .bank-report > summary { cursor: pointer; font-size: 15px; color: var(--text-secondary); padding: 8px 0; list-style-position: inside; }
+  .bank-report-group { padding: 6px 0 4px; }
+  .bank-report-group + .bank-report-group { border-top: 1px solid var(--border); }
+  .form-box p.bank-report-bank, .bank-report-bank { font-size: 14px; font-weight: 600; color: var(--text-muted); margin: 4px 0; }
+  .bank-report-row { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; padding: 3px 0; color: var(--text-primary); }
+  .bank-report-row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bank-report-row span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .form-box p.bank-report-at, .bank-report-at { font-size: 13px; font-weight: 400; color: var(--text-muted); margin: 8px 0 0; }
+  @media (max-width: 560px) {
+    .bank-row[data-state="login"], .bank-row[data-state="error"] { flex-wrap: wrap; align-items: flex-start; row-gap: 8px; }
+    .bank-row[data-state="login"] .bank-dot, .bank-row[data-state="error"] .bank-dot { margin-top: 7px; }
+    .bank-row[data-state="login"] .bank-row-actions, .bank-row[data-state="error"] .bank-row-actions { width: 100%; padding-left: 20px; gap: 8px; }
+  }
+
   /* ================= App feel on phones ================= */
   .tab-ico { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tab-btn[data-tab="more"] .tab-ico { fill: currentColor; stroke: none; }
@@ -1535,7 +1576,7 @@
       <summary>Update balances with a bookmarklet (desktop Chrome)</summary>
       <p class="box-sub">Two separate bookmarks, so you can't mix them up. Sign in to your bank or rewards site yourself, click a bookmark, then click the number on the page. It only runs when you click, and nothing is stored.</p>
     <p id="bookmarklet-secret-missing" style="font-size:15px;color:var(--danger);margin:0 0 12px;display:none">
-      Enter your APP_SECRET in the "Connect your bank" box (More tab) first — the bookmarklet reuses that same secret.
+      Enter your APP_SECRET in the "Bank connection" box (More tab) first — the bookmarklet reuses that same secret.
     </p>
     <div class="row">
       <button class="primary" id="bookmarklet-generate-btn">Generate bookmarklets</button>
@@ -1557,7 +1598,7 @@
 
   <div class="more-grid">
     <div class="form-box" id="activity-box">
-      <p>Plaid recent activity</p>
+      <p>Recent activity</p>
       <div id="history-list" class="txn-list"></div>
     </div>
   <div class="form-box" id="add-card-box">
@@ -1595,26 +1636,28 @@
   </div>
 
   <div class="form-box" id="plaid-box">
-    <p>Connect your bank (beta)</p>
-    <p class="box-sub">Pull balances, statement amounts and due dates from your bank through Plaid, so you don't have to enter them by hand.</p>
+    <p>Bank connection</p>
+    <p class="box-sub">Balances, statement amounts and due dates come straight from your banks, so you don’t type them in.</p>
     <div id="plaid-secret-setup">
       <div class="row">
-        <input id="plaid-app-secret-input" type="password" placeholder="Your plaid-bridge Worker's APP_SECRET" style="flex:1" />
+        <input id="plaid-app-secret-input" type="password" placeholder="plaid-bridge APP_SECRET" aria-label="plaid-bridge APP_SECRET" style="flex:1" />
         <button id="plaid-app-secret-save-btn">Save</button>
       </div>
-      <p class="box-sub" style="margin:4px 0 12px;font-size:14px">Saved only in this browser. It is never written to this file or synced to Supabase, so enter it again on each new device or browser.</p>
+      <p class="box-sub" style="margin:4px 0 12px;font-size:14px">Kept only on this device and never synced. Enter it once on each phone or browser.</p>
     </div>
-    <div class="row">
-      <button class="primary" id="plaid-connect-btn">Connect your bank</button>
-      <button id="plaid-sync-btn" style="display:none">Sync balances now</button>
-      <button id="plaid-refresh-connections-btn" style="display:none">Show connected banks</button>
+    <div class="row bank-actions-row">
+      <button class="primary" id="plaid-sync-btn" style="display:none">Sync now</button>
+      <button id="plaid-connect-btn">Connect your bank</button>
     </div>
-    <p id="plaid-status" style="font-size:15px;color:var(--text-secondary);margin:10px 0 0"></p>
-    <p id="plaid-last-sync" style="font-size:14px;color:var(--text-muted);margin:4px 0 0"></p>
-    <div id="plaid-sync-details" style="font-size:14px;color:var(--text-muted);margin:8px 0 0;font-family:monospace;white-space:pre-wrap;display:none;background:var(--surface-2);border-radius:8px;padding:10px"></div>
-    <div id="plaid-connections-list" style="margin:10px 0 0;display:flex;flex-direction:column;gap:6px"></div>
-    <p id="plaid-disconnect-wrap" style="margin:12px 0 0;display:none">
-      <button class="reset-link" id="plaid-disconnect-btn" style="color:var(--danger)">Disconnect ALL banks &amp; delete stored access</button>
+    <p id="plaid-status" class="bank-status" role="status" aria-live="polite"></p>
+    <p id="plaid-last-sync" class="bank-last-sync"></p>
+    <div id="plaid-connections-list" class="bank-list" hidden></div>
+    <details id="plaid-sync-details" class="bank-report" hidden>
+      <summary>What your banks reported</summary>
+      <div id="plaid-report-body"></div>
+    </details>
+    <p id="plaid-disconnect-wrap" style="margin:14px 0 0;display:none">
+      <button class="reset-link" id="plaid-disconnect-btn" style="color:var(--danger)">Disconnect all banks</button>
     </p>
   </div>
 
@@ -6593,9 +6636,8 @@ function refreshPlaidSecretSetupUI() {
   const hasSecret = !!getPlaidAppSecret();
   const connectBtn = document.getElementById('plaid-connect-btn');
   const syncBtn = document.getElementById('plaid-sync-btn');
-  const refreshBtn = document.getElementById('plaid-refresh-connections-btn');
   setupBox.style.display = hasSecret ? 'none' : 'block';
-  [connectBtn, syncBtn, refreshBtn].forEach(btn => { btn.disabled = !hasSecret; });
+  [connectBtn, syncBtn].forEach(btn => { btn.disabled = !hasSecret; });
 }
 
 document.getElementById('plaid-app-secret-save-btn').addEventListener('click', () => {
@@ -6608,20 +6650,22 @@ document.getElementById('plaid-app-secret-save-btn').addEventListener('click', (
   syncPlaidConnectedFlagWithReality();
 });
 
-function setPlaidStatus(text, isError) {
+// tone: true or 'error' = red, 'warn' = amber, anything else = quiet.
+function setPlaidStatus(text, tone) {
   const el = document.getElementById('plaid-status');
   el.textContent = text;
-  el.style.color = isError ? 'var(--danger)' : 'var(--text-secondary)';
+  el.dataset.tone = tone === 'warn' ? 'warn' : tone ? 'error' : '';
 }
 
 function refreshPlaidButtonState() {
   const connected = localStorage.getItem('cc-tracker-plaid-connected') === 'true';
-  document.getElementById('plaid-connect-btn').textContent = connected ? 'Connect another bank' : 'Connect your bank';
+  const connectBtn = document.getElementById('plaid-connect-btn');
+  connectBtn.textContent = connected ? 'Add a bank' : 'Connect your bank';
+  connectBtn.classList.toggle('primary', !connected);
   document.getElementById('plaid-sync-btn').style.display = connected ? 'inline-block' : 'none';
-  document.getElementById('plaid-refresh-connections-btn').style.display = connected ? 'inline-block' : 'none';
-  document.getElementById('plaid-refresh-connections-btn').textContent = 'Show connected banks';
-  document.getElementById('plaid-connections-list').innerHTML = '';
   document.getElementById('plaid-disconnect-wrap').style.display = connected ? 'block' : 'none';
+  if (connected) loadBankList();
+  else { const list = document.getElementById('plaid-connections-list'); list.hidden = true; list.innerHTML = ''; }
   refreshLastPlaidSyncDisplay();
 }
 
@@ -6632,7 +6676,7 @@ function refreshLastPlaidSyncDisplay() {
   const el = document.getElementById('plaid-last-sync');
   if (!el) return;
   el.textContent = lastPlaidSyncAt
-    ? `Last pulled from Plaid: ${timeAgo(lastPlaidSyncAt)}`
+    ? `Last synced with your banks ${timeAgo(lastPlaidSyncAt)}`
     : '';
 }
 
@@ -6666,7 +6710,7 @@ document.getElementById('plaid-connect-btn').addEventListener('click', async () 
   if (!getPlaidAppSecret()) { alert('Enter your APP_SECRET above first.'); return; }
   const btn = document.getElementById('plaid-connect-btn');
   btn.disabled = true;
-  setPlaidStatus('Connecting to Plaid…');
+  setPlaidStatus('Opening your bank’s sign-in…');
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/create-link-token`, { headers: plaidFetchHeaders() });
     const data = await res.json();
@@ -6690,7 +6734,8 @@ document.getElementById('plaid-connect-btn').addEventListener('click', async () 
           if (exchangeRes.ok && exchangeData.ok) {
             localStorage.setItem('cc-tracker-plaid-connected', 'true');
             refreshPlaidButtonState();
-            setPlaidStatus('Connected! Tap "Sync balances now" to pull in your real data.');
+            setPlaidStatus('Connected. Syncing your cards…');
+            document.getElementById('plaid-sync-btn').click();
           } else {
             setPlaidStatus('Connected to your bank, but saving the connection failed: ' + (exchangeData.error || 'unknown error'), true);
           }
@@ -6716,41 +6761,18 @@ document.getElementById('plaid-sync-btn').addEventListener('click', async () => 
   if (!getPlaidAppSecret()) { alert('Enter your APP_SECRET above first.'); return; }
   const btn = document.getElementById('plaid-sync-btn');
   btn.disabled = true;
-  setPlaidStatus('Pulling your latest balances…');
-  document.getElementById('plaid-sync-details').style.display = 'none';
+  setPlaidStatus('Getting your latest balances…');
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/sync-balances`, { headers: plaidFetchHeaders() });
     const data = await res.json();
     if (data.ok) {
-      const connSummary = data.connectionsUsed != null ? ` from ${data.connectionsUsed} connected bank(s)` : '';
-      let errNote = '';
-      let needsReconnect = false;
-      if (data.connectionErrors && data.connectionErrors.length) {
-        needsReconnect = data.connectionErrors.some(e => /login|ITEM_LOGIN_REQUIRED|update mode/i.test(e.error || ''));
-        errNote = ' ⚠️ ' + data.connectionErrors.map(e => `${e.institution}: ${e.error}`).join(' | ')
-          + (needsReconnect ? ' — use the "Reconnect" button below under "Show connected banks."' : '');
-      }
-      setPlaidStatus(`Synced ${data.cardsUpdated} card(s)${connSummary}. Pulling into this device…${errNote}`, !!errNote);
+      rememberBankSync(data);
       const cfg = getSyncConfig();
-      if (cfg) {
-        await checkForNewerCloudData(cfg);
-        setPlaidStatus(`Synced ${data.cardsUpdated} card(s)${connSummary} — up to date.${errNote}`, !!errNote);
-      } else {
-        setPlaidStatus(`Synced ${data.cardsUpdated} card(s)${connSummary}. Set up "Sync across devices" above with the same sync code to see it here.${errNote}`, !!errNote);
-      }
+      if (cfg) await checkForNewerCloudData(cfg);
+      setPlaidStatus(...bankSyncSummary(data, !!cfg));
       refreshLastPlaidSyncDisplay();
-      if (data.connectionDetails && data.connectionDetails.length) {
-        const detailsBox = document.getElementById('plaid-sync-details');
-        detailsBox.style.display = 'block';
-        const asOfLine = data.syncedAt ? `As of this pull: ${new Date(data.syncedAt).toLocaleString('en-US')}\n\n` : '';
-        detailsBox.textContent = asOfLine + data.connectionDetails.map(d => {
-          const balLines = (d.creditAccountBalances || []).map(b => {
-            const plaidTs = b.plaidLastUpdated ? ` (Plaid last updated this account: ${new Date(b.plaidLastUpdated).toLocaleString('en-US')})` : '';
-            return `    ${b.name}: Plaid says balance = ${b.balanceFromPlaid != null ? '$' + b.balanceFromPlaid.toFixed(2) : 'null'}${plaidTs}`;
-          }).join('\n');
-          return `${d.institution}: ${d.creditAccountsFound} credit card(s) found out of ${d.totalAccountsOnItem} account(s) on this connection\n  Account types seen: ${d.accountTypesSeen.join(', ') || '(none)'}${balLines ? '\n' + balLines : ''}`;
-        }).join('\n\n');
-      }
+      renderBankReport(data);
+      loadBankList();
     } else if (data.busy) {
       // Another sync (the daily one, or another device) is running right now.
       setPlaidStatus('A sync is already running. Your latest balances will show up in a moment.');
@@ -6802,11 +6824,11 @@ document.getElementById('plaid-disconnect-btn').addEventListener('click', async 
   const btn = document.getElementById('plaid-disconnect-btn');
   if (btn.dataset.confirming !== 'true') {
     btn.dataset.confirming = 'true';
-    btn.textContent = 'Click again to confirm — this revokes access on Plaid\u2019s side too, for EVERY bank';
+    btn.textContent = 'Tap again to disconnect every bank';
     setTimeout(() => {
       if (btn.dataset.confirming === 'true') {
         btn.dataset.confirming = 'false';
-        btn.textContent = 'Disconnect ALL banks & delete stored access';
+        btn.textContent = 'Disconnect all banks';
       }
     }, 4000);
     return;
@@ -6820,8 +6842,7 @@ document.getElementById('plaid-disconnect-btn').addEventListener('click', async 
     if (data.ok) {
       localStorage.removeItem('cc-tracker-plaid-connected');
       refreshPlaidButtonState();
-      document.getElementById('plaid-connections-list').innerHTML = '';
-      setPlaidStatus('Disconnected. Your access has been revoked and deleted.');
+      setPlaidStatus('All banks disconnected. Their access is revoked and deleted.');
     } else {
       setPlaidStatus('Disconnect failed: ' + (data.error || data.reason || 'unknown error'), true);
     }
@@ -6829,124 +6850,150 @@ document.getElementById('plaid-disconnect-btn').addEventListener('click', async 
     setPlaidStatus('Could not reach the disconnect service: ' + err.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Disconnect ALL banks & delete stored access';
+    btn.textContent = 'Disconnect all banks';
   }
 });
 
-async function renderPlaidConnectionsList() {
+// ===== Bank list: one row per connected bank, with what the last sync said =====
+// Only names, card counts and error codes are kept on the device -- never balances.
+const BANK_RESULT_KEY = 'cc-tracker-plaid-last-result';
+const isLoginProblem = e => e && (e.code === 'ITEM_LOGIN_REQUIRED' || /ITEM_LOGIN_REQUIRED|login details|update mode/i.test(e.error || ''));
+function rememberBankSync(data) {
+  const slim = {
+    at: data.syncedAt || new Date().toISOString(),
+    ok: (data.connectionDetails || []).map(d => ({ item_id: d.item_id || null, institution: d.institution, cards: d.creditAccountsFound || 0 })),
+    errors: (data.connectionErrors || []).map(e => ({ item_id: e.item_id || null, institution: e.institution, login: isLoginProblem(e), error: String(e.error || '').slice(0, 140) }))
+  };
+  try { localStorage.setItem(BANK_RESULT_KEY, JSON.stringify(slim)); } catch (e) {}
+}
+function lastBankSync() {
+  try { return JSON.parse(localStorage.getItem(BANK_RESULT_KEY) || 'null'); } catch (e) { return null; }
+}
+function bankSyncSummary(data, pulledHere) {
+  const errs = data.connectionErrors || [];
+  const login = errs.filter(isLoginProblem).length;
+  const other = errs.length - login;
+  const n = data.cardsUpdated || 0;
+  let text = `Synced ${n} card${n === 1 ? '' : 's'}.`;
+  if (login) text += ` ${login} bank${login === 1 ? ' needs' : 's need'} you to sign in again.`;
+  if (other) text += ` ${other} bank${other === 1 ? '' : 's'} couldn’t sync, see below.`;
+  if (!pulledHere) text += ' Turn on Sync across devices with the same sync code to see it here.';
+  return [text, errs.length ? 'warn' : ''];
+}
+// What the last sync said about one connection. Matches by connection id; with an
+// older plaid-bridge (names only) it falls back to the bank name if that name is unique.
+function bankRowState(conn, connections, result) {
+  if (!result) return { kind: 'unknown' };
+  const sameName = connections.filter(c => c.institution_name === conn.institution_name).length > 1;
+  const pick = list => list.find(x => x.item_id && x.item_id === conn.item_id)
+    || (!sameName && list.find(x => !x.item_id && x.institution === conn.institution_name));
+  const err = pick(result.errors || []);
+  if (err) return { kind: err.login ? 'login' : 'error', error: err.error };
+  const ok = pick(result.ok || []);
+  if (ok) return { kind: 'ok', cards: ok.cards };
+  return { kind: 'unknown' };
+}
+function setHtmlIfChanged(el, html) { if (el.innerHTML !== html) el.innerHTML = html; }
+async function loadBankList() {
   const box = document.getElementById('plaid-connections-list');
-  box.innerHTML = '<p style="font-size:15px;color:var(--text-muted)">Loading connected banks…</p>';
+  if (!box || (typeof DEMO_MODE !== 'undefined' && DEMO_MODE) || !getPlaidAppSecret()) return;
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/connections`, { headers: plaidFetchHeaders() });
     const data = await res.json();
-    if (!data.ok || !data.connections) {
-      box.innerHTML = '<p style="font-size:15px;color:var(--danger)">Could not load connections.</p>';
-      return;
-    }
-    if (data.connections.length === 0) {
-      box.innerHTML = '<p style="font-size:15px;color:var(--text-muted)">No banks connected.</p>';
-      return;
-    }
-    box.innerHTML = data.connections.map(c => `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-2);border-radius:8px;padding:8px 12px">
-        <span style="font-size:16px">${esc(c.institution_name)}</span>
-        <span style="display:flex;gap:10px">
-          <button class="reset-link" data-reconnect-item="${esc(c.item_id)}" style="font-size:15px">Reconnect</button>
-          <button class="reset-link" data-disconnect-item="${esc(c.item_id)}" style="color:var(--danger);font-size:15px">Disconnect this one</button>
-        </span>
-      </div>
-    `).join('');
-    box.querySelectorAll('[data-reconnect-item]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
-        const itemId = btn.getAttribute('data-reconnect-item');
-        setPlaidStatus('Opening reconnect…');
-        try {
-          const res = await fetch(`${PLAID_BRIDGE_URL}/create-update-link-token?item_id=${encodeURIComponent(itemId)}`, { headers: plaidFetchHeaders() });
-          const data = await res.json();
-          if (!data.ok || !data.link_token) {
-            setPlaidStatus('Could not start reconnect: ' + (data.error || 'unknown error'), true);
-            btn.disabled = false;
-            return;
-          }
-          const handler = Plaid.create({
-            token: data.link_token,
-            onSuccess: () => {
-              // Update mode reuses the same access_token/item_id -- nothing
-              // needs to be re-exchanged or re-saved here, the connection
-              // this Worker already has stored is now valid again.
-              setPlaidStatus('Reconnected! Tap "Sync balances now" to pull in fresh data.');
-              btn.disabled = false;
-            },
-            onExit: (err) => {
-              btn.disabled = false;
-              if (err) setPlaidStatus('Reconnect cancelled or failed: ' + (err.error_message || err.error_code || 'unknown'), true);
-              else setPlaidStatus('');
-            }
-          });
-          handler.open();
-        } catch (err) {
-          setPlaidStatus('Could not reach the connection service: ' + err.message, true);
-          btn.disabled = false;
-        }
-      });
-    });
-    box.querySelectorAll('[data-disconnect-item]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        if (btn.dataset.confirming !== 'true') {
-          btn.dataset.confirming = 'true';
-          const original = btn.textContent;
-          btn.textContent = 'Click again to confirm';
-          setTimeout(() => {
-            if (btn.dataset.confirming === 'true') {
-              btn.dataset.confirming = 'false';
-              btn.textContent = original;
-            }
-          }, 4000);
-          return;
-        }
-        btn.dataset.confirming = 'false';
-        btn.disabled = true;
-        const itemId = btn.getAttribute('data-disconnect-item');
-        setPlaidStatus('Disconnecting that bank…');
-        try {
-          const res = await fetch(`${PLAID_BRIDGE_URL}/disconnect?item_id=${encodeURIComponent(itemId)}`, { headers: plaidFetchHeaders() });
-          const data = await res.json();
-          if (data.ok) {
-            setPlaidStatus(`Disconnected. ${data.remainingCount} bank(s) still connected.`);
-            if (data.remainingCount === 0) {
-              localStorage.removeItem('cc-tracker-plaid-connected');
-              refreshPlaidButtonState();
-            }
-            await renderPlaidConnectionsList();
-          } else {
-            setPlaidStatus('Disconnect failed: ' + (data.error || 'unknown error'), true);
-            btn.disabled = false;
-          }
-        } catch (err) {
-          setPlaidStatus('Could not reach the disconnect service: ' + err.message, true);
-          btn.disabled = false;
-        }
-      });
-    });
+    if (!data.ok || !Array.isArray(data.connections)) throw new Error(data.error || 'no list');
+    renderBankList(data.connections);
   } catch (err) {
-    box.innerHTML = `<p style="font-size:15px;color:var(--danger)">Could not reach the connection service: ${esc(err.message)}</p>`;
+    box.hidden = false;
+    setHtmlIfChanged(box, '<p class="bank-empty">Couldn’t load your banks. Check your connection and try again.</p>');
   }
 }
-
-document.getElementById('plaid-refresh-connections-btn').addEventListener('click', () => {
-  if (!getPlaidAppSecret()) { alert('Enter your APP_SECRET above first.'); return; }
-  const btn = document.getElementById('plaid-refresh-connections-btn');
+function renderBankList(connections) {
   const box = document.getElementById('plaid-connections-list');
-  const isCurrentlyShown = box.innerHTML.trim().length > 0;
-  if (isCurrentlyShown) {
-    box.innerHTML = '';
-    btn.textContent = 'Show connected banks';
-  } else {
-    btn.textContent = 'Hide connected banks';
-    renderPlaidConnectionsList();
+  box.hidden = false;
+  if (!connections.length) { setHtmlIfChanged(box, '<p class="bank-empty">No banks connected.</p>'); return; }
+  const result = lastBankSync();
+  const rows = connections.map(c => {
+    const st = bankRowState(c, connections, result);
+    const twice = connections.filter(x => x.institution_name === c.institution_name).length > 1;
+    let sub;
+    if (st.kind === 'ok') sub = `${st.cards} card${st.cards === 1 ? '' : 's'}, up to date`;
+    else if (st.kind === 'login') sub = twice ? 'Connected twice. Sign in again, or remove this one.' : 'Sign in again to keep syncing';
+    else if (st.kind === 'error') sub = `Couldn’t sync: ${st.error || 'unknown problem'}`;
+    else sub = 'Connected';
+    return `<div class="bank-row" data-state="${st.kind}">
+      <span class="bank-dot" aria-hidden="true"></span>
+      <div class="bank-main"><b>${esc(c.institution_name)}</b><small>${esc(sub)}</small></div>
+      <div class="bank-row-actions">
+        ${st.kind === 'login' || st.kind === 'error' ? `<button type="button" class="primary bank-signin" data-reconnect-item="${esc(c.item_id)}">Sign in</button>` : ''}
+        <button type="button" class="reset-link bank-remove" data-disconnect-item="${esc(c.item_id)}" aria-label="Remove ${esc(c.institution_name)}">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+  setHtmlIfChanged(box, rows);
+  box.querySelectorAll('[data-reconnect-item]').forEach(btn => btn.onclick = () => reconnectBank(btn));
+  box.querySelectorAll('[data-disconnect-item]').forEach(btn => btn.onclick = () => removeBank(btn));
+}
+async function reconnectBank(btn) {
+  btn.disabled = true;
+  const itemId = btn.getAttribute('data-reconnect-item');
+  setPlaidStatus('Opening your bank’s sign-in…');
+  try {
+    const res = await fetch(`${PLAID_BRIDGE_URL}/create-update-link-token?item_id=${encodeURIComponent(itemId)}`, { headers: plaidFetchHeaders() });
+    const data = await res.json();
+    if (!data.ok || !data.link_token) { setPlaidStatus('Couldn’t open sign-in: ' + (data.error || 'unknown error'), true); btn.disabled = false; return; }
+    Plaid.create({
+      token: data.link_token,
+      // Update mode keeps the same connection, so nothing new is saved here.
+      onSuccess: () => {
+        setPlaidStatus('Signed in again. Syncing…');
+        btn.disabled = false;
+        document.getElementById('plaid-sync-btn').click();
+      },
+      onExit: (err) => {
+        btn.disabled = false;
+        setPlaidStatus(err ? 'Sign-in didn’t finish: ' + (err.error_message || err.error_code || 'unknown') : '', !!err);
+      }
+    }).open();
+  } catch (err) {
+    setPlaidStatus('Couldn’t reach the bank service: ' + err.message, true);
+    btn.disabled = false;
   }
-});
+}
+async function removeBank(btn) {
+  if (btn.dataset.confirming !== 'true') {
+    btn.dataset.confirming = 'true';
+    btn.textContent = 'Tap again to remove';
+    setTimeout(() => { if (btn.dataset.confirming === 'true') { btn.dataset.confirming = 'false'; btn.textContent = 'Remove'; } }, 4000);
+    return;
+  }
+  btn.dataset.confirming = 'false';
+  btn.disabled = true;
+  setPlaidStatus('Removing that bank…');
+  try {
+    const res = await fetch(`${PLAID_BRIDGE_URL}/disconnect?item_id=${encodeURIComponent(btn.getAttribute('data-disconnect-item'))}`, { headers: plaidFetchHeaders() });
+    const data = await res.json();
+    if (!data.ok) { setPlaidStatus('Couldn’t remove it: ' + (data.error || 'unknown error'), true); btn.disabled = false; return; }
+    setPlaidStatus(`Removed. ${data.remainingCount} bank${data.remainingCount === 1 ? '' : 's'} still connected.`);
+    if (data.remainingCount === 0) { localStorage.removeItem('cc-tracker-plaid-connected'); refreshPlaidButtonState(); }
+    else loadBankList();
+  } catch (err) {
+    setPlaidStatus('Couldn’t reach the bank service: ' + err.message, true);
+    btn.disabled = false;
+  }
+}
+// Card-by-card balances from the last sync, folded away. Shown only for this session.
+function renderBankReport(data) {
+  const box = document.getElementById('plaid-sync-details');
+  const body = document.getElementById('plaid-report-body');
+  const banks = (data.connectionDetails || []).filter(d => (d.creditAccountBalances || []).length);
+  if (!banks.length) { box.hidden = true; return; }
+  body.innerHTML = banks.map(d => `
+    <div class="bank-report-group">
+      <p class="bank-report-bank">${esc(d.institution)}</p>
+      ${d.creditAccountBalances.map(b => `<div class="bank-report-row"><span>${esc(b.name)}</span><span>${b.balanceFromPlaid != null ? fmt(b.balanceFromPlaid) : 'No balance'}</span></div>`).join('')}
+    </div>`).join('') + (data.syncedAt ? `<p class="bank-report-at">As of ${new Date(data.syncedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>` : '');
+  box.hidden = false;
+}
 
 document.getElementById('sync-connect-btn').addEventListener('click', async () => {
   const url = document.getElementById('sync-url').value.trim();

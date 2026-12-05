@@ -310,6 +310,7 @@ async function runSyncBalances(env) {
         };
       });
       connectionDetails.push({
+        item_id: conn.item_id,
         institution: conn.institution_name,
         totalAccountsOnItem: allAccounts.length,
         creditAccountsFound: creditCount,
@@ -336,7 +337,9 @@ async function runSyncBalances(env) {
         });
       });
     } catch (err) {
-      connectionErrors.push({ institution: conn.institution_name, error: err.message });
+      // item_id lets the app put a "Sign in" button on the right bank, even
+      // when the same bank is connected twice. code is Plaid's error_code.
+      connectionErrors.push({ item_id: conn.item_id, institution: conn.institution_name, code: err.plaid?.error_code || null, error: err.message });
     }
   }
 
