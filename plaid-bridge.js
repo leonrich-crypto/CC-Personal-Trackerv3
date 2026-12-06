@@ -131,7 +131,10 @@ async function createLinkTokenWithFallback(env, base, setups) {
   let lastErr;
   for (const setup of setups) {
     try {
-      return await plaidFetch(env, '/link/token/create', { ...base, ...setup });
+      const data = await plaidFetch(env, '/link/token/create', { ...base, ...setup });
+      // Which setup Plaid accepted, so the app can say what the bank was asked for.
+      data._setup = [setup.additional_consented_products || setup.products ? 'transactions' : null, setup.update?.account_selection_enabled ? 'accounts' : null].filter(Boolean).join('+') || 'sign-in';
+      return data;
     } catch (err) {
       lastErr = err;
       if (err.status && err.status >= 500) throw err;
@@ -184,12 +187,14 @@ async function handleCreateUpdateLinkToken(env, itemId, share) {
   };
   // share: ask this bank to also share transactions, and let you tick
   // checking and savings accounts (Plaid update mode).
+  // Asking for transactions comes first; picking accounts alone is the last resort.
   const setups = share
     ? [{ additional_consented_products: ['transactions'], update: { account_selection_enabled: true } },
+       { additional_consented_products: ['transactions'] },
        { update: { account_selection_enabled: true } }]
     : [{}];
   const data = await createLinkTokenWithFallback(env, base, setups);
-  return json({ ok: true, link_token: data.link_token });
+  return json({ ok: true, link_token: data.link_token, asks: data._setup });
 }
 
 async function handleExchangePublicToken(env, publicToken) {

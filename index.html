@@ -7985,6 +7985,7 @@ function renderBankList(connections) {
       </div>
     </div>`;
   }).join('');
+  reportShareResult(connections);
   const shareNote = connections.some(c => c.transactions !== 'ok' && c.transactions !== 'pending')
     ? '<p class="bank-empty" style="margin-top:8px">Tap Share transactions to also bring in checking, savings and what you spend. Your bank asks you to approve it once.</p>' : '';
   setHtmlIfChanged(box, rows + shareNote);
@@ -7992,6 +7993,19 @@ function renderBankList(connections) {
   box.querySelectorAll('[data-share-item]').forEach(btn => btn.onclick = () => reconnectBank(btn, true));
 
   box.querySelectorAll('[data-disconnect-item]').forEach(btn => btn.onclick = () => removeBank(btn));
+}
+// After a share, say plainly if the bank still hasn't agreed to share transactions.
+let shareCheckPending = null;
+function reportShareResult(connections) {
+  if (!shareCheckPending) return;
+  const c = connections.find(x => x.item_id === shareCheckPending);
+  shareCheckPending = null;
+  if (!c) return;
+  if (c.transactions === 'ok' || c.transactions === 'pending') {
+    setPlaidStatus(`${c.institution_name} is sharing transactions now.`);
+  } else {
+    setPlaidStatus(`${c.institution_name} still hasn’t agreed to share transactions. Tap Share transactions again and, on ${c.institution_name}’s own screen, make sure transactions or account activity is switched on.`, true);
+  }
 }
 async function reconnectBank(btn, share) {
   btn.disabled = true;
@@ -8007,6 +8021,7 @@ async function reconnectBank(btn, share) {
       onSuccess: () => {
         setPlaidStatus(share ? 'Done. Bringing in your accounts and transactions…' : 'Signed in again. Syncing…');
         btn.disabled = false;
+        if (share) shareCheckPending = itemId;
         document.getElementById('plaid-sync-btn').click();
       },
       onExit: (err) => {
