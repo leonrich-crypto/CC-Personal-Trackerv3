@@ -1491,6 +1491,58 @@
   .nw-cat .v { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; }
   .nw-txns { margin-top: 14px; }
   .nw-pending { font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--surface-2); padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
+
+  /* Rewards tab */
+  .rw-total { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 0; }
+  .rw-total .nw-big { font-size: 40px; color: var(--text-primary); }
+  .rw-total-lbl { font-size: 14px; color: var(--text-muted); }
+  .rw-hero .nw-split .s { white-space: nowrap; }
+  .rw-months { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .rw-months-title { font-size: 13px; color: var(--text-muted); margin: 0 0 8px; }
+  .rw-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 112px; }
+  .rw-bars .m { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .rw-bars .amt { font-size: 11px; color: var(--text-muted); height: 15px; font-variant-numeric: tabular-nums; }
+  .rw-bars .col { flex: 1; width: 100%; max-width: 30px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border); }
+  .rw-bars .col i { display: block; width: 100%; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--accent) 45%, transparent); transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .rw-bars .m.now .col i { background: var(--accent); }
+  .rw-bars .m.now .amt { color: var(--text-primary); font-weight: 700; }
+  .rw-bars .lbl { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+  details.rw-fold { padding: 0; }
+  details.rw-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; font-weight: 600; font-size: 16px; color: var(--text-primary); }
+  details.rw-fold > summary::-webkit-details-marker { display: none; }
+  details.rw-fold > summary::after { content: '+'; font-size: 22px; color: var(--text-muted); font-weight: 400; }
+  details.rw-fold[open] > summary::after { content: '\2212'; }
+  details.rw-fold .rw-form { padding: 0 16px 16px; }
+  .rw-grid { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+  @media (min-width: 900px) { .rw-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .rw-list .sa-item.rw-card-row, .rw-card-row { display: flex !important; align-items: center; gap: 12px; padding: 11px 0; border: 0; border-top: 1px solid var(--border); background: none; border-radius: 0; margin: 0; }
+  .rw-list .rw-card-row:first-child { border-top: 0; }
+  .rw-chip { flex: none; width: 34px; height: 24px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); }
+  .rw-card-row .n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .rw-card-row .n b { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
+  .rw-card-row .n > span:not(.rw-meter) { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
+  .rw-meter { display: block; height: 5px; border-radius: 3px; background: var(--surface-2); margin-top: 7px; overflow: hidden; }
+  .rw-meter i { display: block; height: 100%; border-radius: 3px; }
+  .rw-card-row .amt { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .rw-best { display: flex; flex-direction: column; margin-top: 4px; }
+  .rw-best-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+  .rw-best-row:first-child { border-top: 0; }
+  .rw-best-row .k { font-size: 14px; color: var(--text-secondary); }
+  .rw-best-row .v { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  #loyalty-list .loyalty-row.rw-prog { background: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; margin: 0; padding: 11px 0; }
+  #loyalty-list .loyalty-row.rw-prog:first-child { border-top: 0; }
+  .rw-prog { display: flex !important; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); }
+  .rw-prog:first-child { border-top: 0; }
+  .rw-prog-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: color-mix(in srgb, #B69CFF 20%, transparent); color: #B69CFF; }
+  .rw-prog .n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .rw-prog .n b { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rw-prog .n span { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
+  .rw-prog .n span.rw-stale { color: var(--warning); }
+  .rw-prog .v { text-align: right; display: flex; flex-direction: column; }
+  .rw-prog .v b { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .rw-prog .v span { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  #loyalty-box details { margin-top: 10px; }
+  #rw-activity .box-foot { margin: 10px 0 0; }
 </style>
 </head>
 <body>
@@ -1839,16 +1891,19 @@
 
   <div class="tab-panel" data-tab-panel="rewards">
 
-  <div class="tiles rewards-tiles">
-    <div class="tile"><p class="t-label">Cashback</p><p class="t-value" id="rewards-cashback-total">$0.00</p><p class="t-sub">Earned minus redeemed</p></div>
-    <div class="tile"><p class="t-label">Points</p><p class="t-value" id="rewards-points-total">0</p><p class="t-sub">Earned minus redeemed</p></div>
-  </div>
+  <section class="nw-card rw-hero" id="rw-hero" aria-labelledby="rw-hero-title">
+    <div class="nw-head"><h3 id="rw-hero-title">Your rewards</h3><button type="button" class="nw-link" id="rw-log-open">+ Log rewards</button></div>
+    <div class="rw-total"><span class="nw-big" id="rw-total-value">$0.00</span><span class="rw-total-lbl">total value</span></div>
+    <div class="nw-split">
+      <div><span class="k">Cash back</span><span class="v good" id="rewards-cashback-total">$0.00</span></div>
+      <div><span class="k">Card points</span><span class="v" id="rewards-points-total">0</span><span class="s" id="rw-points-value"></span></div>
+      <div><span class="k">Miles and points</span><span class="v" id="rw-programs-value">$0.00</span><span class="s" id="rw-programs-count"></span></div>
+    </div>
+    <div class="rw-months" id="rw-months" role="img" aria-label="Rewards earned each month"></div>
+  </section>
 
-  <div class="form-box" id="rewards-box">
-    <p>Cashback and points</p>
-    <p class="box-sub">Tracked separately from your debt.</p>
-    <details class="inline-fold" id="rewards-log-fold">
-    <summary>Log cashback or points</summary>
+  <details class="nw-card rw-fold" id="rewards-log-fold">
+    <summary>Log cash back or points</summary>
     <div class="rw-form">
       <select id="rewards-card-select" aria-label="Card"></select>
       <select id="rewards-action-select" aria-label="Earned or redeemed">
@@ -1857,50 +1912,41 @@
       </select>
       <select id="rewards-type-select" aria-label="Reward type">
         <option value="points">Points</option>
-        <option value="cashback">Cashback $</option>
+        <option value="cashback">Cash back $</option>
       </select>
       <input id="rewards-amount" type="number" step="0.01" placeholder="Amount" aria-label="Amount" />
       <input id="rewards-note" type="text" placeholder="Note (optional)" aria-label="Note" />
-      <button class="primary" id="rewards-btn">Log entry</button>
+      <button class="primary" id="rewards-btn">Log rewards</button>
     </div>
-    </details>
-    <div class="rewards-charts-row">
-      <div class="chart-box"><canvas id="rewards-cashback-chart" role="img" aria-label="Bar chart of net cashback earned per card"></canvas></div>
-      <div class="chart-box"><canvas id="rewards-points-chart" role="img" aria-label="Bar chart of net points earned per card"></canvas></div>
-    </div>
-    <div class="sa-split">
-      <div>
-        <p class="sa-step">By card</p>
-        <div id="rewards-per-card-list" class="sa-list"></div>
-      </div>
-      <div>
-        <p class="sa-step">Recent activity</p>
-        <div id="rewards-history-list" class="txn-list"></div>
-      </div>
-    </div>
-    <p class="footer-note box-foot"><button class="reset-link" id="rewards-reset-btn">Clear rewards history</button></p>
-  </div>
+  </details>
 
-  <div class="form-box" id="loyalty-box">
-    <p>Point and mile balances</p>
-    <p class="box-sub">Type balances in yourself, or update them with the bookmarklet below. No bank logins are stored.</p>
-    <div id="loyalty-list"></div>
-    <details class="inline-fold">
-    <summary>Add a program</summary>
-    <div class="ly-form">
-      <input id="loyalty-name" type="text" placeholder="Program name" aria-label="Program name" />
-      <input id="loyalty-balance" type="number" step="1" placeholder="Balance" aria-label="Balance" />
-      <input id="loyalty-value" type="number" step="0.01" placeholder="Cents per point (optional)" aria-label="Cents per point" />
-      <button class="primary" id="loyalty-add-btn">Save program</button>
-    </div>
-    </details>
-    <details class="sub-detail">
-      <summary>Import several from CSV</summary>
-      <p class="box-sub">One per line: <code>program,balance,date</code>. Date is optional (defaults to today). Matches by program name.</p>
-      <textarea id="loyalty-csv" rows="3" placeholder="Example Rewards,10000,2027-01-31&#10;Another Program,2500"></textarea>
-      <button id="loyalty-import-btn">Import CSV</button>
-      <p id="loyalty-import-status" class="box-sub" style="margin-top:8px"></p>
-    </details>
+  <div class="rw-grid">
+    <section class="nw-card" id="rw-cards" aria-labelledby="rw-cards-title">
+      <div class="nw-head"><h3 id="rw-cards-title">By card</h3></div>
+      <div id="rewards-per-card-list" class="rw-list"></div>
+    </section>
+
+    <section class="nw-card" id="rw-best" aria-labelledby="rw-best-title" hidden></section>
+
+    <section class="nw-card" id="loyalty-box" aria-labelledby="loyalty-title">
+      <div class="nw-head"><h3 id="loyalty-title">Miles and points</h3></div>
+      <div id="loyalty-list"></div>
+      <details class="inline-fold">
+        <summary>Add a program</summary>
+        <div class="ly-form">
+          <input id="loyalty-name" type="text" placeholder="Program name" aria-label="Program name" />
+          <input id="loyalty-balance" type="number" step="1" placeholder="Balance" aria-label="Balance" />
+          <input id="loyalty-value" type="number" step="0.01" placeholder="Cents per point (optional)" aria-label="Cents per point" />
+          <button class="primary" id="loyalty-add-btn">Save program</button>
+        </div>
+      </details>
+      <details class="sub-detail">
+        <summary>Import several from CSV</summary>
+        <p class="box-sub">One per line: <code>program,balance,date</code>. Date is optional (defaults to today). Matches by program name.</p>
+        <textarea id="loyalty-csv" rows="3" placeholder="Example Rewards,10000,2027-01-31&#10;Another Program,2500"></textarea>
+        <button id="loyalty-import-btn">Import CSV</button>
+        <p id="loyalty-import-status" class="box-sub" style="margin-top:8px"></p>
+      </details>
     <details class="sub-detail" id="loyalty-bookmarklet-box">
       <summary>Update balances with a bookmarklet (desktop Chrome)</summary>
       <p class="box-sub">Two separate bookmarks, so you can't mix them up. Sign in to your bank or rewards site yourself, click a bookmark, then click the number on the page. It only runs when you click, and nothing is stored.</p>
@@ -1919,6 +1965,13 @@
       <p style="font-size:14px;color:var(--text-muted);margin:8px 0 0">If dragging doesn't work, right-click your bookmarks bar → "Add page" → paste the link's URL manually.</p>
     </div>
     </details>
+    </section>
+
+    <section class="nw-card" id="rw-activity" aria-labelledby="rw-activity-title">
+      <div class="nw-head"><h3 id="rw-activity-title">Recent activity</h3></div>
+      <div id="rewards-history-list" class="txn-list"></div>
+      <p class="footer-note box-foot"><button class="reset-link" id="rewards-reset-btn">Clear rewards history</button></p>
+    </section>
   </div>
 
   </div>
@@ -5857,7 +5910,7 @@ const clampTxnList = (list) => pageList(list);
   renderRewards = function () {
     const r = baseRenderRewards.apply(this, arguments);
     clampTxnList(document.getElementById('rewards-history-list'));
-    pageList(document.getElementById('rewards-per-card-list'), { rowSel: '.sa-item', perPage: 4, maxRows: 100, prev: 'Prev', next: 'Next' });
+    pageList(document.getElementById('rewards-per-card-list'), { rowSel: '.sa-item', perPage: 5, maxRows: 100, prev: 'Prev', next: 'Next' });
     return r;
   };
 }
@@ -6058,7 +6111,7 @@ function renderAffordability() {
   `;
 }
 
-let rewardsCashbackChart = null;
+let rewardsCashbackChart = null; // no longer drawn; kept so older code that checks it still works
 let rewardsPointsChart = null;
 
 function deleteRewardEntry(id) {
@@ -6069,52 +6122,112 @@ function deleteRewardEntry(id) {
   renderRewards();
 }
 
+// Card points are counted at 1¢ each for the total; miles and points programs use their own value when set.
+const CARD_POINT_CENTS = 1;
+function rewardValue(r) { return r.type === 'cashback' ? r.amount : r.amount * CARD_POINT_CENTS / 100; }
+function programValue(p) { return (p.balance || 0) * (p.valueCents != null && p.valueCents !== '' ? Number(p.valueCents) : CARD_POINT_CENTS) / 100; }
+const fmtPts = n => Math.round(n).toLocaleString('en-US');
+
 function renderRewards() {
   const nonDeleted = rewards.filter(r => !r.deleted);
   const cashbackTotal = nonDeleted.filter(r => r.type === 'cashback').reduce((s, r) => s + r.amount, 0);
   const pointsTotal = nonDeleted.filter(r => r.type === 'points').reduce((s, r) => s + r.amount, 0);
+  const programs = loyaltyPrograms.filter(p => !p.deleted);
+  const programsValue = programs.reduce((s, p) => s + programValue(p), 0);
+  const pointsValue = pointsTotal * CARD_POINT_CENTS / 100;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('rw-total-value', fmt(cashbackTotal + pointsValue + programsValue));
+  set('rewards-cashback-total', fmt(cashbackTotal));
+  set('rewards-points-total', fmtPts(pointsTotal));
+  set('rw-points-value', pointsTotal ? `≈ ${fmt(pointsValue)}` : '');
+  set('rw-programs-value', fmt(programsValue));
+  set('rw-programs-count', programs.length ? `${programs.length} program${programs.length === 1 ? '' : 's'}` : '');
   const cashEl = document.getElementById('rewards-cashback-total');
-  const ptsEl = document.getElementById('rewards-points-total');
-  cashEl.textContent = fmt(cashbackTotal);
-  cashEl.style.color = cashbackTotal < 0 ? 'var(--danger)' : 'var(--success)';
-  ptsEl.textContent = Math.round(pointsTotal).toLocaleString('en-US');
-  ptsEl.style.color = pointsTotal < 0 ? 'var(--danger)' : 'var(--text-primary)';
+  if (cashEl) cashEl.className = 'v ' + (cashbackTotal < 0 ? 'bad' : 'good');
 
+  // Earned each month (value of cash back and points earned, not redeemed), last 6 months.
+  const monthsBox = document.getElementById('rw-months');
+  if (monthsBox) {
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const dm = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({ y: dm.getFullYear(), m: dm.getMonth(), label: dm.toLocaleDateString('en-US', { month: 'short' }), v: 0 });
+    }
+    nonDeleted.filter(r => r.amount > 0).forEach(r => {
+      const dt = new Date(r.date);
+      const b = months.find(x => x.y === dt.getFullYear() && x.m === dt.getMonth());
+      if (b) b.v += rewardValue(r);
+    });
+    const max = Math.max(...months.map(x => x.v));
+    if (max <= 0.005) { setHtmlIfChanged(monthsBox, ''); monthsBox.hidden = true; }
+    else {
+      monthsBox.hidden = false;
+      setHtmlIfChanged(monthsBox, `<p class="rw-months-title">Earned each month</p><div class="rw-bars">${months.map((x, i) => `
+        <div class="m${i === months.length - 1 ? ' now' : ''}" title="${x.label}: ${fmt(x.v)}">
+          <span class="amt">${x.v > 0.005 ? '$' + Math.round(x.v) : ''}</span>
+          <div class="col"><i style="height:${x.v > 0.005 ? Math.max(6, x.v / max * 100).toFixed(1) : 0}%"></i></div>
+          <span class="lbl">${x.label}</span>
+        </div>`).join('')}</div>`);
+    }
+  }
+
+  // By card: what each card has earned, newest month first in the sub line.
   const byCard = {};
   nonDeleted.forEach(r => {
-    if (!byCard[r.cardId]) byCard[r.cardId] = { cashback: 0, points: 0 };
-    if (r.type === 'cashback') byCard[r.cardId].cashback += r.amount;
-    else byCard[r.cardId].points += r.amount;
+    if (!byCard[r.cardId]) byCard[r.cardId] = { cashback: 0, points: 0, value: 0, last: 0 };
+    const b = byCard[r.cardId];
+    if (r.type === 'cashback') b.cashback += r.amount; else b.points += r.amount;
+    b.value += rewardValue(r);
+    b.last = Math.max(b.last, new Date(r.date).getTime() || 0);
   });
-
-
   const perCardBox = document.getElementById('rewards-per-card-list');
-  const cardIds = Object.keys(byCard);
-  if (cardIds.length === 0) {
-    perCardBox.innerHTML = '<p class="sa-empty">Nothing logged yet.</p>';
+  const ids = Object.keys(byCard).filter(id => cards.some(c => c.id === id)).sort((x, y) => byCard[y].value - byCard[x].value);
+  if (!ids.length) {
+    perCardBox.innerHTML = '<p class="sa-empty">Nothing logged yet. Tap + Log rewards when you earn cash back or points.</p>';
   } else {
-    perCardBox.innerHTML = cardIds.map(id => {
+    const maxV = Math.max(1, ...ids.map(id => Math.abs(byCard[id].value)));
+    perCardBox.innerHTML = ids.map(id => {
       const card = cards.find(c => c.id === id);
-      if (!card) return '';
+      const b = byCard[id];
       const parts = [];
-      if (byCard[id].cashback !== 0) parts.push(fmt(byCard[id].cashback) + ' cashback');
-      if (byCard[id].points !== 0) parts.push(Math.round(byCard[id].points).toLocaleString('en-US') + ' points');
-      return `
-        <div class="sa-item">
-          <span class="sa-name"><i style="background:${card.color}"></i>${esc(card.name)}</span>
-          <span class="sa-amt">${parts.join(', ') || '$0.00'}</span>
-        </div>
-      `;
+      if (Math.abs(b.cashback) > 0.005) parts.push(`${fmt(b.cashback)} cash back`);
+      if (Math.abs(b.points) >= 1) parts.push(`${fmtPts(b.points)} pts`);
+      return `<div class="sa-item rw-card-row">
+        <span class="rw-chip" style="background:${esc(card.color || 'var(--accent)')}" aria-hidden="true"></span>
+        <span class="n"><b>${esc(card.name)}</b><span>${parts.join(' · ') || 'Nothing left after redeeming'}</span>
+          <span class="rw-meter"><i style="width:${Math.max(3, Math.abs(b.value) / maxV * 100).toFixed(1)}%;background:${esc(card.color || 'var(--accent)')}"></i></span></span>
+        <span class="amt">${fmt(b.value)}</span>
+      </div>`;
     }).join('');
+  }
+
+  // Best card for each spending category (from each card's categories).
+  const best = document.getElementById('rw-best');
+  if (best) {
+    const map = {};
+    cards.filter(c => !c.deleted && !c.archived).forEach(c => (c.categories || []).forEach(cat => {
+      if (!cat) return;
+      (map[cat] = map[cat] || []).push(c);
+    }));
+    const cats = Object.keys(map).sort((x, y) => x.localeCompare(y));
+    if (!cats.length) { best.hidden = true; }
+    else {
+      best.hidden = false;
+      setHtmlIfChanged(best, `<div class="nw-head"><h3 id="rw-best-title">Best card for…</h3></div>
+        <div class="rw-best">${cats.map(cat => `<div class="rw-best-row"><span class="k">${esc(cat)}</span><span class="v">${map[cat].map(c => `<span class="sa-tag"><i style="background:${esc(c.color || 'var(--accent)')}"></i>${esc(c.name)}</span>`).join('')}</span></div>`).join('')}</div>
+        <p class="nw-foot">From the categories on each card. Change them in Card details on Overview.</p>`);
+    }
   }
 
   const select = document.getElementById('rewards-card-select');
   if (select) {
-    select.innerHTML = cards.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    const opts = cards.filter(c => !c.deleted).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    if (select.innerHTML !== opts) { const v = select.value; select.innerHTML = opts; if (v) select.value = v; }
   }
 
   const historyList = document.getElementById('rewards-history-list');
-  const sorted = [...rewards].filter(r => !r.deleted && !r.archived).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
+  const sorted = [...rewards].filter(r => !r.deleted && !r.archived).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 25);
   if (sorted.length === 0) {
     historyList.innerHTML = '<p class="sa-empty">No rewards logged yet.</p>';
   } else {
@@ -6122,12 +6235,12 @@ function renderRewards() {
       const card = cards.find(c => c.id === r.cardId);
       const isNegative = r.amount < 0;
       const absAmt = Math.abs(r.amount);
-      const amtText = r.type === 'cashback' ? fmt(absAmt) : Math.round(absAmt).toLocaleString('en-US') + ' pts';
+      const amtText = r.type === 'cashback' ? fmt(absAmt) : fmtPts(absAmt) + ' pts';
       return `<div class="txn-row">${txnRowHtml({
         dir: isNegative ? 'out' : 'in',
         title: esc(r.note || (isNegative ? 'Redeemed' : 'Earned')),
         meta: txnDate(r.date),
-        amount: (isNegative ? '\u2212' : '+') + amtText,
+        amount: (isNegative ? '−' : '+') + amtText,
         amountClass: isNegative ? '' : 'good',
         cardId: card ? card.id : null,
         deleteAttr: `data-reward-id="${r.id}"`
@@ -6140,14 +6253,14 @@ function renderRewards() {
           return;
         }
         btn.dataset.confirming = 'true';
-        btn.textContent = '\u2713';
-        btn.title = 'Click again to confirm';
+        btn.textContent = '✓';
+        btn.title = 'Tap again to confirm';
         btn.style.borderColor = 'var(--danger)';
         btn.style.color = 'var(--danger)';
         setTimeout(() => {
           if (btn.dataset.confirming === 'true' && document.body.contains(btn)) {
             btn.dataset.confirming = 'false';
-            btn.textContent = '\u00D7';
+            btn.textContent = '×';
             btn.style.borderColor = '';
             btn.style.color = '';
           }
@@ -6157,75 +6270,6 @@ function renderRewards() {
   }
 
   renderLoyaltyPrograms();
-
-  if (!window.Chart) return;
-  const cardsWithCashback = cards.filter(c => byCard[c.id] && byCard[c.id].cashback !== 0);
-  const cashCtx = document.getElementById('rewards-cashback-chart');
-  if (rewardsCashbackChart) rewardsCashbackChart.destroy();
-  if (cardsWithCashback.length > 0) {
-    rewardsCashbackChart = new Chart(cashCtx, {
-      type: 'bar',
-      data: {
-        labels: cardsWithCashback.map(c => c.name),
-        datasets: [{
-          data: cardsWithCashback.map(c => Math.round(byCard[c.id].cashback * 100) / 100),
-          backgroundColor: cardsWithCashback.map(c => c.color),
-          hoverBackgroundColor: cardsWithCashback.map(c => lightenColor(c.color, 30)),
-          borderRadius: 6, maxBarThickness: 60
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        animation: { duration: 400, easing: 'easeOutQuad' },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: CH.tipBg, borderColor: CH.tipBorder, borderWidth: 1,
-            titleColor: CH.tipTitle, bodyColor: CH.tipBody, padding: 10, boxPadding: 4, displayColors: false,
-            callbacks: { label: (ctx) => fmt(ctx.parsed.y) }
-          }
-        },
-        scales: {
-          y: { ticks: { callback: v => '$' + v.toLocaleString(), color: CH.tick, padding: 8 }, grid: { color: (c) => c.tick.value === 0 ? CH.zero : CH.grid } },
-          x: { ticks: { color: CH.tick, autoSkip: false, maxRotation: 20 }, grid: { display: false } }
-        }
-      }
-    });
-  }
-
-  const cardsWithPoints = cards.filter(c => byCard[c.id] && byCard[c.id].points !== 0);
-  const ptsCtx = document.getElementById('rewards-points-chart');
-  if (rewardsPointsChart) rewardsPointsChart.destroy();
-  if (cardsWithPoints.length > 0) {
-    rewardsPointsChart = new Chart(ptsCtx, {
-      type: 'bar',
-      data: {
-        labels: cardsWithPoints.map(c => c.name),
-        datasets: [{
-          data: cardsWithPoints.map(c => Math.round(byCard[c.id].points)),
-          backgroundColor: cardsWithPoints.map(c => c.color),
-          hoverBackgroundColor: cardsWithPoints.map(c => lightenColor(c.color, 30)),
-          borderRadius: 6, maxBarThickness: 60
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        animation: { duration: 400, easing: 'easeOutQuad' },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: CH.tipBg, borderColor: CH.tipBorder, borderWidth: 1,
-            titleColor: CH.tipTitle, bodyColor: CH.tipBody, padding: 10, boxPadding: 4, displayColors: false,
-            callbacks: { label: (ctx) => ctx.parsed.y.toLocaleString('en-US') + ' pts' }
-          }
-        },
-        scales: {
-          y: { ticks: { callback: v => v.toLocaleString(), color: CH.tick, padding: 8 }, grid: { color: (c) => c.tick.value === 0 ? CH.zero : CH.grid } },
-          x: { ticks: { color: CH.tick, autoSkip: false, maxRotation: 20 }, grid: { display: false } }
-        }
-      }
-    });
-  }
 }
 
 // --- Loyalty / point-mile balance tracking (manual + CSV + bookmarklet) ---
@@ -6237,54 +6281,52 @@ function daysSinceIso(iso) {
 function renderLoyaltyPrograms() {
   const list = document.getElementById('loyalty-list');
   if (!list) return;
-  const active = [...loyaltyPrograms].filter(p => !p.deleted).sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+  const active = [...loyaltyPrograms].filter(p => !p.deleted).sort((a, b) => programValue(b) - programValue(a));
   if (active.length === 0) {
-    list.innerHTML = '<p style="font-size:16px;color:var(--text-muted)">No point/mile balances added yet.</p>';
-  } else {
-    list.innerHTML = active.map(p => {
-      const days = daysSinceIso(p.lastUpdated);
-      const stale = days >= 60;
-      const updatedText = p.lastUpdated ? (days === 0 ? 'today' : days === 1 ? '1 day ago' : days + ' days ago') : 'never updated';
-      const dollarValue = (p.valueCents != null) ? (p.balance || 0) * p.valueCents / 100 : null;
-      return `
-        <div class="loyalty-row">
-          <div>
-            <div class="ly-name">${esc(p.name)}</div>
-            <div class="ly-meta ${stale ? 'stale' : ''}">updated ${updatedText}${stale ? ' (stale)' : ''}</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <div>
-              <div class="ly-amt">${Math.round(p.balance || 0).toLocaleString('en-US')} pts</div>
-              ${dollarValue != null ? `<div class="ly-meta" style="text-align:right">\u2248 ${fmt(dollarValue)}</div>` : ''}
-            </div>
-            <button class="hist-delete-btn" data-loyalty-id="${p.id}" aria-label="Remove this program" title="Delete this program">&times;</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-    list.querySelectorAll('.hist-delete-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.confirming === 'true') {
-          const p = loyaltyPrograms.find(x => String(x.id) === btn.getAttribute('data-loyalty-id'));
-          if (p) { p.deleted = true; saveData(); renderLoyaltyPrograms(); }
-          return;
-        }
-        btn.dataset.confirming = 'true';
-        btn.textContent = '\u2713';
-        btn.title = 'Click again to confirm';
-        btn.style.borderColor = 'var(--danger)';
-        btn.style.color = 'var(--danger)';
-        setTimeout(() => {
-          if (btn.dataset.confirming === 'true' && document.body.contains(btn)) {
-            btn.dataset.confirming = 'false';
-            btn.textContent = '\u00D7';
-            btn.style.borderColor = '';
-            btn.style.color = '';
-          }
-        }, 3000);
-      });
-    });
+    list.innerHTML = '<p class="sa-empty">No miles or points programs yet. Add one below.</p>';
+    return;
   }
+  list.innerHTML = active.map(p => {
+    const days = daysSinceIso(p.lastUpdated);
+    const stale = days >= 60;
+    const updatedText = p.lastUpdated ? (days === 0 ? 'Updated today' : days === 1 ? 'Updated yesterday' : `Updated ${days} days ago`) : 'Never updated';
+    const hasValue = p.valueCents != null && p.valueCents !== '';
+    return `
+      <div class="loyalty-row rw-prog">
+        <span class="rw-prog-ic" aria-hidden="true">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <div class="n">
+          <b>${esc(p.name)}</b>
+          <span class="${stale ? 'rw-stale' : ''}">${updatedText}${stale ? ' · time to update' : ''}</span>
+        </div>
+        <div class="v">
+          <b>${fmtPts(p.balance || 0)}</b>
+          <span>≈ ${fmt(programValue(p))}${hasValue ? '' : ' at 1¢'}</span>
+        </div>
+        <button class="hist-delete-btn" data-loyalty-id="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove this program">&times;</button>
+      </div>`;
+  }).join('');
+  list.querySelectorAll('.hist-delete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.confirming === 'true') {
+        const p = loyaltyPrograms.find(x => String(x.id) === btn.getAttribute('data-loyalty-id'));
+        if (p) { p.deleted = true; saveData(); renderRewards(); }
+        return;
+      }
+      btn.dataset.confirming = 'true';
+      btn.textContent = '✓';
+      btn.title = 'Tap again to confirm';
+      btn.style.borderColor = 'var(--danger)';
+      btn.style.color = 'var(--danger)';
+      setTimeout(() => {
+        if (btn.dataset.confirming === 'true' && document.body.contains(btn)) {
+          btn.dataset.confirming = 'false';
+          btn.textContent = '×';
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }
+      }, 3000);
+    });
+  });
 }
 
 function renderDeletedCards() {
@@ -6869,6 +6911,12 @@ document.getElementById('add-card-btn').addEventListener('click', () => {
   render();
 });
 
+document.getElementById('rw-log-open').addEventListener('click', () => {
+  const f = document.getElementById('rewards-log-fold');
+  f.open = true;
+  f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => document.getElementById('rewards-amount').focus({ preventScroll: true }), 350);
+});
 document.getElementById('rewards-btn').addEventListener('click', () => {
   const cardId = document.getElementById('rewards-card-select').value;
   const type = document.getElementById('rewards-type-select').value;
@@ -6929,7 +6977,7 @@ document.getElementById('loyalty-add-btn').addEventListener('click', () => {
   balanceInput.value = '';
   valueInput.value = '';
   saveData();
-  renderLoyaltyPrograms();
+  renderRewards();
 });
 
 document.getElementById('loyalty-import-btn').addEventListener('click', () => {
@@ -6963,7 +7011,7 @@ document.getElementById('loyalty-import-btn').addEventListener('click', () => {
   if (added || updated) {
     textarea.value = '';
     saveData();
-    renderLoyaltyPrograms();
+    renderRewards();
   }
 });
 
@@ -8746,7 +8794,7 @@ function animateIn() {
     '[data-tab-panel].active > .tiles > *', '[data-tab-panel].active .dash-grid > .block', '[data-tab-panel].active .insights > *',
     '[data-tab-panel].active > .form-box', '[data-tab-panel].active > .block', '[data-tab-panel].active .plan-grid > *',
     '[data-tab-panel].active .more-grid > *', '[data-tab-panel].active .cards-grid > .card-col',
-    '[data-tab-panel].active > .rewards-tiles > *', '[data-tab-panel].active > .chart-box', '[data-tab-panel].active > details'
+    '[data-tab-panel].active > .rewards-tiles > *', '[data-tab-panel].active > .chart-box', '[data-tab-panel].active > details', '[data-tab-panel].active > .nw-card', '[data-tab-panel].active .rw-grid > .nw-card:not([hidden])'
   ].join(',');
   const vh = window.innerHeight;
   const blocks = Array.from(document.querySelectorAll(sel)).filter(el => {
