@@ -40,7 +40,7 @@ function setup(payload, accounts) {
     const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (u.endsWith('/liabilities/get') && accounts) {
       return ok({
-        accounts: accounts.map(a => ({ account_id: a.id, name: a.name || 'Test Card', mask: a.mask, type: 'credit', subtype: 'credit card', balances: { current: a.balance, limit: 5000 } })),
+        accounts: accounts.map(a => ({ account_id: a.id, name: a.name === undefined ? 'Test Card' : a.name, official_name: a.official, mask: a.mask, type: 'credit', subtype: 'credit card', balances: { current: a.balance, limit: 5000 } })),
         liabilities: { credit: accounts.map(a => ({ account_id: a.id, minimum_payment_amount: 35, next_payment_due_date: '2027-01-01', aprs: [] })) }
       });
     }
@@ -182,6 +182,7 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   const r = await t.sync();
   const cs = t.db.payload.cards;
   check('reconnect does not add a copy', r.ok && cs.length === 1, cs.map(c => c.id));
+  check('account list in KV filled in by the sync', JSON.parse(t.kv.m.get('account-aliases') || '{}').newacct9xyz === 'plaid_oldacct1', t.kv.m.get('account-aliases'));
   check('reconnect updates the original card and keeps its name', cs[0].id === 'plaid_oldacct1' && cs[0].name === 'My Card' && cs[0].balance === 450, cs[0]);
   check('new account id remembered on the card', (cs[0].plaidAltIds || []).includes('newacct9xyz'), cs[0].plaidAltIds);
   check('reconnect drop logged once on the original card', bankEntries(t.db).length === 1 && bankEntries(t.db)[0].cardId === 'plaid_oldacct1', bankEntries(t.db));
@@ -206,6 +207,42 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   const t = setup({ cards: [a, b2], history: [] }, [{ id: 'cccccccc1', mask: '2222', balance: 3 }]);
   await t.sync();
   check('ambiguous last 4 digits make a new card, not a wrong match', t.db.payload.cards.length === 3 && t.db.payload.cards[0].balance === 1 && t.db.payload.cards[1].balance === 2);
+}
+
+// 12. Card names: a generic bank label never becomes the card name when better is known.
+{
+  const t = setup({ cards: [], history: [] }, [
+    { id: 'n1aaaaaaaa', name: 'Ultimate Rewards®', official: 'Freedom Card', mask: '1234', balance: 10 },
+    { id: 'n2bbbbbbbb', name: 'Ultimate Rewards®', mask: '5678', balance: 20 },
+    { id: 'n3cccccccc', name: 'Travel Card', mask: '9999', balance: 30 }]);
+  const r = await t.sync();
+  const names = t.db.payload.cards.map(c => c.name);
+  check('generic label uses the product name', names.includes('Freedom Card'), names);
+  check('generic label without a product name gets the last 4 digits', names.includes('Ultimate Rewards® ••5678'), names);
+  check('a specific bank name is kept', names.includes('Travel Card'), names);
+  check('bank report uses the same names', r.connectionDetails[0].creditAccountBalances.map(x => x.name).includes('Freedom Card'), r.connectionDetails[0].creditAccountBalances);
+}
+// 13. A card named with a generic label gets the better name later; a name you typed never changes.
+{
+  const g = { id: 'plaid_g1', name: 'Ultimate Rewards®', plaidAccountId: 'g1xxxxxxxx', balance: 1, lastPlaidBalance: 1 };
+  const mine = { id: 'plaid_m1', name: 'My Freedom', plaidAccountId: 'm1xxxxxxxx', balance: 1, lastPlaidBalance: 1 };
+  const t = setup({ cards: [g, mine], history: [] }, [
+    { id: 'g1xxxxxxxx', name: 'Ultimate Rewards®', official: 'Freedom Flex Card', mask: '1111', balance: 1 },
+    { id: 'm1xxxxxxxx', name: 'Ultimate Rewards®', official: 'Sapphire Card', mask: '2222', balance: 1 }]);
+  await t.sync();
+  const byId = Object.fromEntries(t.db.payload.cards.map(c => [c.id, c.name]));
+  check('generic card name upgraded', byId.plaid_g1 === 'Freedom Flex Card', byId);
+  check('your own card name is never changed', byId.plaid_m1 === 'My Freedom', byId);
+}
+// 14. The account list kept in KV wins even if a device wrote back an old copy of a card.
+{
+  const orig = { id: 'plaid_orig0001', name: 'Mine', plaidAccountId: 'oldaccount1', balance: 100, lastPlaidBalance: 100 };
+  const t = setup({ cards: [orig], history: [], cardDeletions: [{ id: 'plaid_newaccou', deleted: true, updatedAt: '2026-12-06T00:00:00Z' }] },
+    [{ id: 'newaccount1', balance: 90 }]);
+  t.kv.m.set('account-aliases', JSON.stringify({ newaccount1: 'plaid_orig0001' }));
+  const r = await t.sync();
+  const cs = t.db.payload.cards;
+  check('KV account list routes the new account to the original card', r.ok && cs.length === 1 && cs[0].balance === 90 && (cs[0].plaidAltIds || []).includes('newaccount1'), { cs, r });
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

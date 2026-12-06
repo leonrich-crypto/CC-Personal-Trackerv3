@@ -245,6 +245,24 @@ async function handleDisconnect(env, itemId) {
 // overlap. Two runs that read the same old balance would both log the change.
 // KV has no compare-and-set, so write a unique token and read it back; the
 // stable entry ids below are the backstop if two runs still slip through. ---
+// Banks sometimes label every card the same way (Chase: "Ultimate Rewards®").
+// Use the card's own name when it is specific; otherwise the product name, or
+// the label plus the last 4 digits so cards can be told apart.
+const GENERIC_CARD_NAME = /^(credit card|card|rewards|rewards card|ultimate rewards)\s*[®™]?$/i;
+function isGenericCardName(n) { return !n || GENERIC_CARD_NAME.test(String(n).trim()); }
+function cardNameFor(account, institution) {
+  const raw = (account?.name || '').trim();
+  const official = (account?.official_name || '').trim();
+  if (raw && !isGenericCardName(raw)) return raw;
+  if (official && !isGenericCardName(official)) return official;
+  const base = raw || official || `${institution || 'Bank'} card`;
+  return account?.mask ? `${base} ••${account.mask}` : base;
+}
+
+// Which card each bank account belongs to, kept here so a device sending an old
+// copy of its cards can't undo it. { [plaidAccountId]: cardId }
+const ALIAS_KEY = 'account-aliases';
+
 const LOCK_KEY = 'sync-lock';
 const LOCK_MS = 2 * 60 * 1000;
 
@@ -300,7 +318,7 @@ async function runSyncBalances(env) {
       const creditAccountBalances = (liabilities.liabilities?.credit || []).map(l => {
         const acc = allAccounts.find(a => a.account_id === l.account_id);
         return {
-          name: acc?.name || acc?.official_name || '(unnamed)',
+          name: cardNameFor(acc, conn.institution_name),
           balanceFromPlaid: acc?.balances?.current ?? null,
           // Plaid only populates this for some account types (mainly
           // investments) -- for most credit/depository accounts it comes
@@ -322,9 +340,7 @@ async function runSyncBalances(env) {
         // Prefer official_name when the account's own nickname is missing or
         // is just a generic label like "Credit Card" -- official_name is
         // usually the actual product name.
-        const rawName = account?.name || '';
-        const isGeneric = !rawName || /^credit card$/i.test(rawName.trim());
-        const name = (isGeneric && account?.official_name) ? account.official_name : (rawName || `${conn.institution_name} card`);
+        const name = cardNameFor(account, conn.institution_name);
         plaidCards.push({
           plaidAccountId: l.account_id,
           // Last 4 digits and bank name stay the same when a bank is connected
@@ -374,6 +390,9 @@ async function runSyncBalances(env) {
 
   // Payments logged in the app that already explained a bank balance drop, so
   // one payment can't hide two real ones. { [historyId]: timeMatched }, kept 30 days.
+  let aliases = {};
+  try { aliases = JSON.parse((await env.PLAID_TOKENS.get(ALIAS_KEY)) || '{}') || {}; } catch (e) { aliases = {}; }
+  let aliasesChanged = false;
   let matched = {};
   try { matched = JSON.parse((await env.PLAID_TOKENS.get(MATCH_KEY)) || '{}') || {}; } catch (e) { matched = {}; }
   for (const id of Object.keys(matched)) if (now - matched[id] > 30 * DAY_MS) delete matched[id];
@@ -391,6 +410,11 @@ async function runSyncBalances(env) {
     const live = c => !c.deleted && !isCardDeleted(c.id);
     // 1) The card already linked to this account (or linked to it before, under an old id).
     let card = cards.find(c => live(c) && (c.plaidAccountId === pc.plaidAccountId || (c.plaidAltIds || []).includes(pc.plaidAccountId)));
+    // 1b) An account this Worker already tied to a card (survives a device writing back an old copy).
+    if (!card && aliases[pc.plaidAccountId]) {
+      card = cards.find(c => live(c) && c.id === aliases[pc.plaidAccountId]) || null;
+      if (card) card.plaidAltIds = [...new Set([...(card.plaidAltIds || []), pc.plaidAccountId])];
+    }
     // 2) The same card seen through another connection to the same bank: Plaid gives the
     //    account a new id, but the last 4 digits and the bank match. Remember the new id.
     if (!card && pc.mask && pc.institution) {
@@ -398,6 +422,8 @@ async function runSyncBalances(env) {
       if (same.length === 1) {
         card = same[0];
         card.plaidAltIds = [...new Set([...(card.plaidAltIds || []), pc.plaidAccountId])];
+        aliases[pc.plaidAccountId] = card.id;
+        aliasesChanged = true;
       }
     }
     if (!card && isCardDeleted(deterministicId)) {
@@ -426,6 +452,8 @@ async function runSyncBalances(env) {
       };
       cards.push(card);
     }
+    // Remember which card this account belongs to (see ALIAS_KEY).
+    if (aliases[pc.plaidAccountId] !== card.id) { aliases[pc.plaidAccountId] = card.id; aliasesChanged = true; }
     if (card.aprNeedsReview) cardsNeedingAprReview.push(card.name);
 
     // Log a history entry for whatever changed since the last sync, so a
@@ -467,6 +495,8 @@ async function runSyncBalances(env) {
       card.balance = pc.balance;
       card.lastPlaidBalance = pc.balance;
     }
+    // Upgrade a generic bank label (never a name you typed) to the better one.
+    if (isGenericCardName(String(card.name || '').replace(/\s*••\d+$/, '')) && pc.name && pc.name !== card.name && !isGenericCardName(pc.name)) card.name = pc.name;
     if (pc.mask) card.plaidMask = pc.mask;
     if (pc.institution) card.plaidInstitution = pc.institution;
     if (pc.limit != null) card.limit = pc.limit;
@@ -483,6 +513,7 @@ async function runSyncBalances(env) {
   if (pushError) return pushError;
   // Only remember matches once the history they explain is saved.
   if (matchedChanged) await env.PLAID_TOKENS.put(MATCH_KEY, JSON.stringify(matched));
+  if (aliasesChanged) await env.PLAID_TOKENS.put(ALIAS_KEY, JSON.stringify(aliases));
 
   return json({
     ok: true,
