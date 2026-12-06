@@ -503,6 +503,19 @@ async function runSyncBalances(env) {
     if (pc.statementBalance != null) card.statementBalance = pc.statementBalance;
     if (pc.min != null) card.min = pc.min;
     if (pc.dueDate) card.dueDate = pc.dueDate;
+    // Fill in the rate from the bank when the app has none (or a plain 0%
+    // with no promo set up). A rate you typed yourself is never replaced.
+    if (pc.apr != null) {
+      card.plaidApr = pc.apr;
+      const noRate = card.apr === null || card.apr === undefined || card.apr === '' || card.aprNeedsReview ||
+        (Number(card.apr) === 0 && card.promoApr == null && !card.promoUntil);
+      if (noRate && pc.apr > 0) {
+        card.apr = pc.apr;
+        delete card.aprNeedsReview;
+        const i = cardsNeedingAprReview.indexOf(card.name);
+        if (i >= 0) cardsNeedingAprReview.splice(i, 1);
+      }
+    }
     updatedCount++;
   });
 

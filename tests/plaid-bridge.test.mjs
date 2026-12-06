@@ -245,6 +245,23 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   check('KV account list routes the new account to the original card', r.ok && cs.length === 1 && cs[0].balance === 90 && (cs[0].plaidAltIds || []).includes('newaccount1'), { cs, r });
 }
 
+// 15. The bank's rate (20% in the fake bank) fills in a missing one, never one you typed.
+{
+  const aprAfter = async (extra) => {
+    const t = setup({ cards: [{ ...card, ...extra }], history: [] });
+    const r = await t.sync();
+    return { c: t.db.payload.cards[0], r };
+  };
+  let x = await aprAfter({ apr: 0 });
+  check('0% with no promo is filled from the bank', x.c.apr === 20 && x.c.plaidApr === 20, x.c);
+  x = await aprAfter({ apr: null, aprNeedsReview: true });
+  check('missing rate is filled and no longer needs review', x.c.apr === 20 && !('aprNeedsReview' in x.c) && !x.r.cardsNeedingAprReview?.includes('Test Card'), x);
+  x = await aprAfter({ apr: 25.5 });
+  check('a rate you typed is kept', x.c.apr === 25.5 && x.c.plaidApr === 20, x.c);
+  x = await aprAfter({ apr: 0, promoApr: 0, promoUntil: '2027-04-01' });
+  check('0% with a promo set up is kept', x.c.apr === 0, x.c);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 
 process.exit(failed ? 1 : 0);
