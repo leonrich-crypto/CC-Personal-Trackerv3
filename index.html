@@ -1415,6 +1415,8 @@
   :root { --display: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
   :root[data-theme="dark"] :is(.tile, .afford-box, .install-banner) { border-color: transparent; }
   .tile { border-radius: 18px; }
+
+  .bank-secret-note { margin: 0 0 8px !important; font-size: 14px !important; color: var(--warning) !important; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -1877,6 +1879,7 @@
     <p>Bank connection</p>
     <p class="box-sub">Balances, statement amounts and due dates come straight from your banks, so you don’t type them in.</p>
     <div id="plaid-secret-setup">
+      <p class="bank-secret-note" id="plaid-secret-note" hidden>The app secret on this device no longer matches. Paste the new one.</p>
       <div class="row">
         <input id="plaid-app-secret-input" type="password" placeholder="plaid-bridge APP_SECRET" aria-label="plaid-bridge APP_SECRET" style="flex:1" />
         <button id="plaid-app-secret-save-btn">Save</button>
@@ -1896,6 +1899,9 @@
     </details>
     <p id="plaid-disconnect-wrap" style="margin:14px 0 0;display:none">
       <button class="reset-link" id="plaid-disconnect-btn" style="color:var(--danger)">Disconnect all banks</button>
+    </p>
+    <p id="plaid-secret-change-wrap" style="margin:6px 0 0;display:none">
+      <button class="reset-link" id="plaid-secret-change-btn" type="button">Change app secret</button>
     </p>
   </div>
 
@@ -7075,14 +7081,36 @@ function plaidFetchHeaders(extra) {
   return { 'x-app-secret': getPlaidAppSecret(), ...(extra || {}) };
 }
 
+// Set when a Worker answers 401 (the secret changed in Cloudflare) or Leon taps "Change app secret".
+var plaidSecretRejected = false, plaidSecretChanging = false;
 function refreshPlaidSecretSetupUI() {
   const setupBox = document.getElementById('plaid-secret-setup');
   const hasSecret = !!getPlaidAppSecret();
   const connectBtn = document.getElementById('plaid-connect-btn');
   const syncBtn = document.getElementById('plaid-sync-btn');
-  setupBox.style.display = hasSecret ? 'none' : 'block';
+  setupBox.style.display = (!hasSecret || plaidSecretRejected || plaidSecretChanging) ? 'block' : 'none';
+  const note = document.getElementById('plaid-secret-note');
+  if (note) note.hidden = !plaidSecretRejected;
+  const changeWrap = document.getElementById('plaid-secret-change-wrap');
+  if (changeWrap) changeWrap.style.display = hasSecret && !plaidSecretRejected && !plaidSecretChanging ? 'block' : 'none';
   [connectBtn, syncBtn].forEach(btn => { btn.disabled = !hasSecret; });
 }
+function isPlaidUnauthorized(res, data) {
+  return (res && res.status === 401) || /unauthori[sz]ed/i.test((data && data.error) || '');
+}
+function markPlaidSecretRejected() {
+  plaidSecretRejected = true;
+  refreshPlaidSecretSetupUI();
+  setPlaidStatus('');
+  const list = document.getElementById('plaid-connections-list');
+  if (list) { list.hidden = true; list.innerHTML = ''; }
+}
+document.getElementById('plaid-secret-change-btn').addEventListener('click', () => {
+  plaidSecretChanging = true;
+  refreshPlaidSecretSetupUI();
+  const input = document.getElementById('plaid-app-secret-input');
+  if (input) input.focus();
+});
 
 document.getElementById('plaid-app-secret-save-btn').addEventListener('click', () => {
   const input = document.getElementById('plaid-app-secret-input');
@@ -7090,8 +7118,11 @@ document.getElementById('plaid-app-secret-save-btn').addEventListener('click', (
   if (!value) { alert('Enter your APP_SECRET first.'); return; }
   localStorage.setItem('cc-tracker-plaid-app-secret', value);
   input.value = '';
+  plaidSecretRejected = false; plaidSecretChanging = false;
   refreshPlaidSecretSetupUI();
+  setPlaidStatus('Saved. Checking your banks…');
   syncPlaidConnectedFlagWithReality();
+  if (localStorage.getItem('cc-tracker-plaid-connected') === 'true') loadBankList();
 });
 
 // tone: true or 'error' = red, 'warn' = amber, anything else = quiet.
@@ -7133,7 +7164,8 @@ async function syncPlaidConnectedFlagWithReality() {
   if (!getPlaidAppSecret()) return; // nothing to check yet -- no secret entered
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/connections`, { headers: plaidFetchHeaders() });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (isPlaidUnauthorized(res, data)) { markPlaidSecretRejected(); return; }
     if (data.ok) {
       const reallyConnected = (data.connections || []).length > 0;
       const currentFlag = localStorage.getItem('cc-tracker-plaid-connected') === 'true';
@@ -7208,7 +7240,8 @@ document.getElementById('plaid-sync-btn').addEventListener('click', async () => 
   setPlaidStatus('Getting your latest balances…');
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/sync-balances`, { headers: plaidFetchHeaders() });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (isPlaidUnauthorized(res, data)) { markPlaidSecretRejected(); return; }
     if (data.ok) {
       rememberBankSync(data);
       const cfg = getSyncConfig();
@@ -7343,8 +7376,10 @@ async function loadBankList() {
   if (!box || (typeof DEMO_MODE !== 'undefined' && DEMO_MODE) || !getPlaidAppSecret()) return;
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/connections`, { headers: plaidFetchHeaders() });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (isPlaidUnauthorized(res, data)) { markPlaidSecretRejected(); return; }
     if (!data.ok || !Array.isArray(data.connections)) throw new Error(data.error || 'no list');
+    if (/Checking your banks/.test(document.getElementById('plaid-status').textContent)) setPlaidStatus('');
     renderBankList(data.connections);
   } catch (err) {
     box.hidden = false;
