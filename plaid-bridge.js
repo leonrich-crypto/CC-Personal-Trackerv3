@@ -118,14 +118,35 @@ async function pushPayload(sb, payload, updatedAt) {
 }
 
 // --- Route: create a link token so the frontend can launch Plaid Link ---
+// Transactions in `products` lets Link offer checking and savings as well as
+// cards; liabilities (card balances, due dates, APRs) is added wherever the bank
+// has it. If Plaid refuses a setup, try the next, ending with cards only.
+const LINK_SETUPS = [
+  { products: ['transactions'], required_if_supported_products: ['liabilities'], transactions: { days_requested: 90 } },
+  { products: ['liabilities', 'transactions'], transactions: { days_requested: 90 } },
+  { products: ['liabilities'], additional_consented_products: ['transactions'] },
+  { products: ['liabilities'] }
+];
+async function createLinkTokenWithFallback(env, base, setups) {
+  let lastErr;
+  for (const setup of setups) {
+    try {
+      return await plaidFetch(env, '/link/token/create', { ...base, ...setup });
+    } catch (err) {
+      lastErr = err;
+      if (err.status && err.status >= 500) throw err;
+    }
+  }
+  throw lastErr;
+}
+
 async function handleCreateLinkToken(env) {
-  const data = await plaidFetch(env, '/link/token/create', {
+  const data = await createLinkTokenWithFallback(env, {
     user: { client_user_id: 'cc-tracker-user' },
     client_name: 'Credit Card Payoff Tracker',
-    products: ['liabilities'],
     country_codes: ['US'],
     language: 'en'
-  });
+  }, LINK_SETUPS);
   return json({ link_token: data.link_token });
 }
 
@@ -148,19 +169,26 @@ async function saveConnections(env, connections) {
 // add a brand new connection instead of repairing the existing one. Update
 // mode reuses the same access_token and item_id, so this Worker's stored
 // connection doesn't need to change once the person re-authenticates. ---
-async function handleCreateUpdateLinkToken(env, itemId) {
+async function handleCreateUpdateLinkToken(env, itemId, share) {
   if (!itemId) return json({ ok: false, error: 'Missing item_id.' }, 400);
   const connections = await getConnections(env);
   const conn = connections.find(c => c.item_id === itemId);
   if (!conn) return json({ ok: false, error: 'No connection found with that item_id.' }, 404);
 
-  const data = await plaidFetch(env, '/link/token/create', {
+  const base = {
     user: { client_user_id: 'cc-tracker-user' },
     client_name: 'Credit Card Payoff Tracker',
     country_codes: ['US'],
     language: 'en',
     access_token: conn.access_token
-  });
+  };
+  // share: ask this bank to also share transactions, and let you tick
+  // checking and savings accounts (Plaid update mode).
+  const setups = share
+    ? [{ additional_consented_products: ['transactions'], update: { account_selection_enabled: true } },
+       { update: { account_selection_enabled: true } }]
+    : [{}];
+  const data = await createLinkTokenWithFallback(env, base, setups);
   return json({ ok: true, link_token: data.link_token });
 }
 
@@ -201,9 +229,16 @@ async function handleExchangePublicToken(env, publicToken) {
 // which banks are connected so you can disconnect just one. ---
 async function handleListConnections(env) {
   const connections = await getConnections(env);
+  let status = {};
+  try { status = JSON.parse((await env.PLAID_TOKENS.get(STATUS_KEY)) || '{}') || {}; } catch (e) { status = {}; }
   return json({
     ok: true,
-    connections: connections.map(c => ({ item_id: c.item_id, institution_name: c.institution_name }))
+    connections: connections.map(c => ({
+      item_id: c.item_id, institution_name: c.institution_name,
+      // 'ok' | 'pending' | 'needs-consent' | 'unavailable' | undefined (not synced yet)
+      transactions: status[c.item_id]?.transactions,
+      bankAccounts: status[c.item_id]?.bankAccounts
+    }))
   });
 }
 
@@ -263,6 +298,113 @@ function cardNameFor(account, institution) {
 // copy of its cards can't undo it. { [plaidAccountId]: cardId }
 const ALIAS_KEY = 'account-aliases';
 
+// ---- Checking/savings balances and real transactions ----
+// The full transaction list lives in KV (TXN_KEY) so a device writing back an
+// old copy of the payload can't lose any; the payload gets a copy each sync.
+// Each bank's place in its transaction feed is kept in TXN_CURSOR_KEY and only
+// saved after the payload is written, so a failed sync re-reads, never skips.
+const STATUS_KEY = 'bank-status';
+const TXN_KEY = 'bank-transactions';
+const TXN_CURSOR_KEY = 'transaction-cursors';
+const TXN_KEEP_DAYS = 120;
+const TXN_MAX_IN_PAYLOAD = 800;
+const NO_CARDS_CODES = ['PRODUCTS_NOT_SUPPORTED', 'NO_LIABILITY_ACCOUNTS', 'PRODUCT_NOT_ENABLED', 'INVALID_PRODUCT'];
+const TXN_CONSENT_CODES = ['ADDITIONAL_CONSENT_REQUIRED', 'INVALID_PRODUCT', 'PRODUCTS_NOT_SUPPORTED', 'PRODUCT_NOT_ENABLED', 'NO_ACCOUNTS', 'INSUFFICIENT_CREDENTIALS'];
+
+async function loadBankExtras(env) {
+  const read = async (k) => { try { return JSON.parse((await env.PLAID_TOKENS.get(k)) || '{}') || {}; } catch (e) { return {}; } };
+  return { txns: await read(TXN_KEY), cursors: await read(TXN_CURSOR_KEY), status: await read(STATUS_KEY), accounts: [], touched: false, added: 0 };
+}
+
+async function saveBankExtras(env, extras, now, itemIds) {
+  if (!extras.touched) return;
+  const cutoff = new Date(now - TXN_KEEP_DAYS * DAY_MS).toISOString().slice(0, 10);
+  // Drop what is old, and anything from a bank that has been disconnected.
+  for (const id of Object.keys(extras.txns)) if ((extras.txns[id].date || '') < cutoff || !itemIds.includes(extras.txns[id].itemId)) delete extras.txns[id];
+  for (const k of Object.keys(extras.cursors)) if (!itemIds.includes(k)) delete extras.cursors[k];
+  for (const k of Object.keys(extras.status)) if (!itemIds.includes(k)) delete extras.status[k];
+  await env.PLAID_TOKENS.put(TXN_KEY, JSON.stringify(extras.txns));
+  await env.PLAID_TOKENS.put(TXN_CURSOR_KEY, JSON.stringify(extras.cursors));
+  await env.PLAID_TOKENS.put(STATUS_KEY, JSON.stringify(extras.status));
+}
+
+function bankTransactionList(txns, now, itemIds) {
+  const cutoff = new Date(now - TXN_KEEP_DAYS * DAY_MS).toISOString().slice(0, 10);
+  return Object.values(txns).filter(t => (t.date || '') >= cutoff && (!itemIds || itemIds.includes(t.itemId)))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(a.id).localeCompare(String(b.id)))
+    .slice(0, TXN_MAX_IN_PAYLOAD);
+}
+
+// Only what the app needs. amount follows Plaid: positive = money out
+// (a purchase), negative = money in (a payment, refund or deposit).
+function compactTransaction(t, conn) {
+  return {
+    id: t.transaction_id,
+    accountId: t.account_id,
+    itemId: conn.item_id,
+    date: t.authorized_date || t.date,
+    postedDate: t.date,
+    amount: cents(Number(t.amount) || 0),
+    name: t.merchant_name || t.name || 'Transaction',
+    category: t.personal_finance_category?.primary || null,
+    detail: t.personal_finance_category?.detailed || null,
+    pending: !!t.pending,
+    channel: t.payment_channel || null
+  };
+}
+
+async function syncBankExtras(env, conn, extras) {
+  const st = { ...(extras.status[conn.item_id] || {}), checkedAt: new Date().toISOString() };
+  delete st.error;
+  extras.touched = true;
+
+  // Checking and savings: cached balances from /accounts/get (no extra charge).
+  const acc = await plaidFetch(env, '/accounts/get', { access_token: conn.access_token });
+  const dep = (acc.accounts || []).filter(a => a.type === 'depository');
+  dep.forEach(a => extras.accounts.push({
+    id: a.account_id, itemId: conn.item_id, institution: conn.institution_name || null,
+    name: (a.name || a.official_name || 'Account').trim(), mask: a.mask || null,
+    subtype: a.subtype || null,
+    current: a.balances?.current ?? null, available: a.balances?.available ?? null
+  }));
+  st.bankAccounts = dep.length;
+
+  // Transactions: page through everything new since the saved cursor.
+  const start = extras.cursors[conn.item_id] || null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let cursor = start;
+    const added = [], modified = [], removed = [];
+    try {
+      for (let page = 0; page < 25; page++) {
+        const body = { access_token: conn.access_token, count: 500 };
+        if (cursor) body.cursor = cursor;
+        const r = await plaidFetch(env, '/transactions/sync', body);
+        added.push(...(r.added || []));
+        modified.push(...(r.modified || []));
+        removed.push(...(r.removed || []));
+        cursor = r.next_cursor || cursor;
+        if (!r.has_more) break;
+      }
+    } catch (err) {
+      const code = err.plaid?.error_code || null;
+      if (code === 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION' && attempt === 0) continue;
+      st.transactions = code === 'PRODUCT_NOT_READY' ? 'pending' : TXN_CONSENT_CODES.includes(code) ? 'needs-consent' : 'error';
+      st.transactionsCode = code;
+      extras.status[conn.item_id] = st;
+      return;
+    }
+    for (const t of [...added, ...modified]) extras.txns[t.transaction_id] = compactTransaction(t, conn);
+    for (const t of removed) delete extras.txns[t.transaction_id];
+    extras.added += added.length;
+    if (cursor) extras.cursors[conn.item_id] = cursor;
+    // An empty first page with no cursor yet means Plaid is still pulling history.
+    st.transactions = cursor ? 'ok' : 'pending';
+    delete st.transactionsCode;
+    break;
+  }
+  extras.status[conn.item_id] = st;
+}
+
 const LOCK_KEY = 'sync-lock';
 const LOCK_MS = 2 * 60 * 1000;
 
@@ -308,6 +450,7 @@ async function runSyncBalances(env) {
   if (connections.length === 0) return json({ ok: false, reason: 'No bank connected yet.' });
 
   const plaidCards = [];
+  const extras = await loadBankExtras(env);
   const connectionErrors = [];
   const connectionDetails = [];
   for (const conn of connections) {
@@ -353,13 +496,22 @@ async function runSyncBalances(env) {
           statementBalance: l.last_statement_balance ?? null,
           min: l.minimum_payment_amount ?? null,
           dueDate: l.next_payment_due_date || null,
-          apr: (l.aprs || []).find(a => a.apr_type === 'purchase_apr')?.apr_percentage ?? null
+          apr: (l.aprs || []).find(a => a.apr_type === 'purchase_apr')?.apr_percentage ?? null,
+          lastStatementDate: l.last_statement_issue_date || null
         });
       });
     } catch (err) {
       // item_id lets the app put a "Sign in" button on the right bank, even
       // when the same bank is connected twice. code is Plaid's error_code.
-      connectionErrors.push({ item_id: conn.item_id, institution: conn.institution_name, code: err.plaid?.error_code || null, error: err.message });
+      const code = err.plaid?.error_code || null;
+      if (!NO_CARDS_CODES.includes(code)) connectionErrors.push({ item_id: conn.item_id, institution: conn.institution_name, code, error: err.message });
+    }
+    // Checking/savings balances and transactions. A bank that hasn't agreed
+    // to share them is noted and skipped; it never fails the card sync.
+    try {
+      await syncBankExtras(env, conn, extras);
+    } catch (err) {
+      extras.status[conn.item_id] = { ...(extras.status[conn.item_id] || {}), error: err.plaid?.error_code || err.message };
     }
   }
 
@@ -503,6 +655,7 @@ async function runSyncBalances(env) {
     if (pc.statementBalance != null) card.statementBalance = pc.statementBalance;
     if (pc.min != null) card.min = pc.min;
     if (pc.dueDate) card.dueDate = pc.dueDate;
+    if (pc.lastStatementDate) card.lastStatementDate = pc.lastStatementDate;
     // Fill in the rate from the bank when the app has none (or a plain 0%
     // with no promo set up). A rate you typed yourself is never replaced.
     if (pc.apr != null) {
@@ -522,8 +675,14 @@ async function runSyncBalances(env) {
   payload.cards = cards;
   payload.history = history;
   payload.lastPlaidSyncAt = syncStartedAt;
+  if (extras.touched) {
+    payload.bankAccounts = extras.accounts;
+    payload.bankTransactions = bankTransactionList(extras.txns, now, connections.map(c => c.item_id));
+    payload.bankDataAt = syncStartedAt;
+  }
   const pushError = await pushPayload(sb, payload, syncStartedAt);
   if (pushError) return pushError;
+  await saveBankExtras(env, extras, now, connections.map(c => c.item_id));
   // Only remember matches once the history they explain is saved.
   if (matchedChanged) await env.PLAID_TOKENS.put(MATCH_KEY, JSON.stringify(matched));
   if (aliasesChanged) await env.PLAID_TOKENS.put(ALIAS_KEY, JSON.stringify(aliases));
@@ -537,6 +696,9 @@ async function runSyncBalances(env) {
     skippedAlreadyLogged: skippedAsLogged.length ? skippedAsLogged : undefined,
     cardsNeedingAprReview: cardsNeedingAprReview.length ? cardsNeedingAprReview : undefined,
     connectionErrors: connectionErrors.length ? connectionErrors : undefined,
+    bankStatus: extras.status,
+    bankAccountsFound: extras.accounts.length,
+    transactionsAdded: extras.added || undefined,
     connectionDetails
   });
 }
@@ -638,7 +800,7 @@ async function route(request, env, url) {
     }
     if (url.pathname === '/create-update-link-token') {
       const itemId = url.searchParams.get('item_id');
-      return await handleCreateUpdateLinkToken(env, itemId);
+      return await handleCreateUpdateLinkToken(env, itemId, url.searchParams.get('share') === '1');
     }
     if (url.pathname === '/exchange-public-token') {
       const body = await request.json();

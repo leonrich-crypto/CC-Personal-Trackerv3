@@ -26,7 +26,7 @@ function makeKV() {
 }
 
 // One fake bank with one fake card. `bank.balance` is what Plaid reports.
-function setup(payload, accounts) {
+function setup(payload, accounts, bankFake) {
   const bank = { balance: 900 };
   const db = { payload: JSON.parse(JSON.stringify(payload)) };
   const kv = makeKV();
@@ -38,6 +38,11 @@ function setup(payload, accounts) {
   globalThis.fetch = async (url, opts = {}) => {
     const u = String(url);
     const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (bankFake && u.endsWith('/accounts/get')) return ok(bankFake.accounts());
+    if (bankFake && u.endsWith('/transactions/sync')) {
+      const r = bankFake.sync(JSON.parse(opts.body));
+      return r.error ? new Response(JSON.stringify(r.error), { status: 400 }) : ok(r);
+    }
     if (u.endsWith('/liabilities/get') && accounts) {
       return ok({
         accounts: accounts.map(a => ({ account_id: a.id, name: a.name === undefined ? 'Test Card' : a.name, official_name: a.official, mask: a.mask, type: 'credit', subtype: 'credit card', balances: { current: a.balance, limit: 5000 } })),
@@ -47,7 +52,7 @@ function setup(payload, accounts) {
     if (u.endsWith('/liabilities/get')) {
       return ok({
         accounts: [{ account_id: 'acct-1234567890', name: 'Test Card', type: 'credit', subtype: 'credit card', balances: { current: bank.balance, limit: 5000 } }],
-        liabilities: { credit: [{ account_id: 'acct-1234567890', minimum_payment_amount: 35, next_payment_due_date: '2027-01-01', aprs: [{ apr_type: 'purchase_apr', apr_percentage: 20 }] }] }
+        liabilities: { credit: [{ account_id: 'acct-1234567890', minimum_payment_amount: 35, next_payment_due_date: '2027-01-01', aprs: [{ apr_type: 'purchase_apr', apr_percentage: 20 }], last_statement_issue_date: '2026-11-20' }] }
       });
     }
     if (u.startsWith('https://db.test') && (opts.headers || {})['x-sync-code'] !== 'code') return new Response('missing x-sync-code', { status: 401 });
@@ -260,6 +265,56 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   check('a rate you typed is kept', x.c.apr === 25.5 && x.c.plaidApr === 20, x.c);
   x = await aprAfter({ apr: 0, promoApr: 0, promoUntil: '2027-04-01' });
   check('0% with a promo set up is kept', x.c.apr === 0, x.c);
+}
+
+// 16. Checking/savings balances and transactions from the bank.
+{
+  const tx = (id, amount, extra) => ({ transaction_id: id, account_id: 'chk-1', amount, date: '2026-12-01', authorized_date: '2026-11-30', name: 'RAW ' + id, merchant_name: 'Shop ' + id, pending: false, personal_finance_category: { primary: 'FOOD_AND_DRINK', detailed: 'FOOD_AND_DRINK_GROCERIES' }, ...extra });
+  const pages = [];
+  const seen = [];
+  const fake = {
+    accounts: () => ({ accounts: [
+      { account_id: 'acct-1234567890', type: 'credit', subtype: 'credit card', balances: { current: 900 } },
+      { account_id: 'chk-1', type: 'depository', subtype: 'checking', name: 'Everyday Checking', mask: '0001', balances: { current: 1500.5, available: 1400 } }] }),
+    sync: (body) => { seen.push(body.cursor || null); return pages.shift(); }
+  };
+  const t = setup({ cards: [card], history: [] }, null, fake);
+  pages.push({ added: [tx('t1', 42.1)], modified: [], removed: [], next_cursor: 'c1', has_more: true },
+             { added: [tx('t2', -500, { personal_finance_category: { primary: 'LOAN_PAYMENTS' } })], modified: [], removed: [], next_cursor: 'c2', has_more: false });
+  let r = await t.sync();
+  const p = t.db.payload;
+  check('checking account saved with balance', r.ok && p.bankAccounts.length === 1 && p.bankAccounts[0].current === 1500.5 && p.bankAccounts[0].subtype === 'checking', p.bankAccounts);
+  check('all pages of transactions saved', p.bankTransactions.length === 2 && p.bankTransactions.some(x => x.id === 't1' && x.name === 'Shop t1' && x.amount === 42.1 && x.date === '2026-11-30' && x.category === 'FOOD_AND_DRINK'), p.bankTransactions);
+  check('cursor saved after the payload', JSON.parse(t.kv.m.get('transaction-cursors')).item1 === 'c2');
+  check('bank marked as sharing transactions', JSON.parse(t.kv.m.get('bank-status')).item1.transactions === 'ok' && r.bankStatus.item1.bankAccounts === 1);
+  check('statement date saved on the card', p.cards[0].lastStatementDate === '2026-11-20', p.cards[0]);
+
+  // Next sync starts from the saved cursor; changes and removals apply.
+  pages.push({ added: [], modified: [tx('t1', 45)], removed: [{ transaction_id: 't2' }], next_cursor: 'c3', has_more: false });
+  t.db.payload.bankTransactions = []; // a device wrote back an old copy
+  r = await t.sync();
+  const q = t.db.payload.bankTransactions;
+  check('second sync uses the saved cursor', seen[seen.length - 1] === 'c2', seen);
+  check('changed and removed transactions applied; old copy healed', q.length === 1 && q[0].amount === 45, q);
+
+  // Mid-paging change at the bank: start again from the saved cursor once.
+  pages.push({ added: [tx('t3', 5)], modified: [], removed: [], next_cursor: 'cx', has_more: true },
+             { error: { error_code: 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION' } },
+             { added: [tx('t3', 5)], modified: [], removed: [], next_cursor: 'c4', has_more: false });
+  r = await t.sync();
+  check('restarts paging after a mid-sync change', r.ok && t.db.payload.bankTransactions.length === 2 && JSON.parse(t.kv.m.get('transaction-cursors')).item1 === 'c4', t.db.payload.bankTransactions);
+}
+// 17. A bank that hasn't agreed to share transactions: noted, cards still sync.
+{
+  const fake = { accounts: () => ({ accounts: [] }), sync: () => ({ error: { error_code: 'ADDITIONAL_CONSENT_REQUIRED' } }) };
+  const t = setup({ cards: [card], history: [] }, null, fake);
+  const r = await t.sync();
+  check('cards still sync when transactions need consent', r.ok && t.db.payload.cards[0].balance === 900, r);
+  check('bank marked as needing consent', r.bankStatus.item1.transactions === 'needs-consent' && !t.kv.m.get('transaction-cursors')?.includes('item1'), r.bankStatus);
+  // A disconnected bank's transactions are dropped.
+  t.kv.m.set('bank-transactions', JSON.stringify({ old: { id: 'old', itemId: 'gone', date: '2026-12-01', amount: 1 } }));
+  await t.sync();
+  check('transactions from a disconnected bank are dropped', !(t.db.payload.bankTransactions || []).some(x => x.id === 'old') && !t.kv.m.get('bank-transactions').includes('"old"'));
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

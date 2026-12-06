@@ -1467,6 +1467,30 @@
     .recap-panel { width: 100%; max-height: none; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   }
   @media (prefers-reduced-motion: reduce) { .recap, .recap-panel { animation: none; } }
+
+  /* Cash and spending (from the bank) */
+  .nw-total { font-size: 17px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .nw-rows { margin-top: 8px; }
+  .nw-acct { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .nw-acct:first-child { border-top: 0; }
+  .nw-acct .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+  .nw-acct .ic.chk { background: color-mix(in srgb, #4FA3FF 18%, transparent); color: #4FA3FF; }
+  .nw-acct .ic.sav { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .nw-acct .n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .nw-acct .n b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nw-acct .n b small { color: var(--text-muted); font-weight: 500; font-size: 13px; }
+  .nw-acct .n > span { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
+  .nw-acct .amt { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .nw-foot { font-size: 12px; color: var(--text-muted); margin: 8px 0 0; }
+  .nw-spend-top { margin: 2px 0 4px; }
+  .nw-cats { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+  .nw-cat { display: grid; grid-template-columns: 112px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+  .nw-cat .k { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nw-cat .bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+  .nw-cat .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+  .nw-cat .v { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 72px; text-align: right; }
+  .nw-txns { margin-top: 14px; }
+  .nw-pending { font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--surface-2); padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
 </style>
 </head>
 <body>
@@ -1594,6 +1618,8 @@
 
   <div class="nw-grid">
   <section class="nw-card" id="nw-credit" aria-labelledby="nw-credit-title"></section>
+  <section class="nw-card" id="nw-cash" aria-labelledby="nw-cash-title" hidden></section>
+  <section class="nw-card" id="nw-spend" aria-labelledby="nw-spend-title" hidden></section>
   <section class="nw-card" id="nw-flow" aria-labelledby="nw-flow-title"></section>
   <section class="nw-card" id="nw-cards" aria-labelledby="nw-cards-title"></section>
   <section class="nw-card nw-tip" id="nw-tip"></section>
@@ -2096,6 +2122,44 @@ if (DEMO_MODE) {
     mem['cc-tracker-history-v2'] = JSON.stringify(demoHistory);
     mem['cc-tracker-reserves-v2'] = JSON.stringify([{ id: 1, amount: 500, date: addDays(-6).toISOString(), note: 'Set aside from paycheck' }]);
     mem['cc-tracker-achievements-v2'] = JSON.stringify([{ id: 'first-payment', date: addDays(-60).toISOString() }, { id: 'paid-100', date: addDays(-60).toISOString() }]);
+    // Sample bank accounts and transactions (made up). Card purchases use the cards' bank ids.
+    demoCards[0].plaidAccountId = 'demo-acct-everyday';
+    demoCards[1].plaidAccountId = 'demo-acct-travel';
+    mem['cc-tracker-cards-v2'] = JSON.stringify(demoCards);
+    const tx = [
+      // days ago, account, amount (+ out / - in), name, category
+      [1, 'demo-acct-everyday', 64.18, 'Green Basket Market', 'FOOD_AND_DRINK'], [1, 'demo-chk', 4.75, 'Corner Coffee', 'FOOD_AND_DRINK'],
+      [2, 'demo-acct-travel', 23.4, 'Metro Rides', 'TRANSPORTATION'], [3, 'demo-acct-everyday', 41.02, 'Fuel Stop', 'TRANSPORTATION'],
+      [3, 'demo-chk', 15.99, 'StreamBox', 'ENTERTAINMENT'], [4, 'demo-acct-travel', 38.6, 'Noodle House', 'FOOD_AND_DRINK'],
+      [5, 'demo-chk', -1450, 'Payroll deposit', 'INCOME'], [5, 'demo-chk', 250, 'Card payment', 'LOAN_PAYMENTS'],
+      [6, 'demo-acct-everyday', 89.99, 'Home Goods Co', 'HOME_IMPROVEMENT'], [7, 'demo-acct-everyday', 52.3, 'Green Basket Market', 'FOOD_AND_DRINK'],
+      [8, 'demo-chk', 1100, 'Rent', 'RENT_AND_UTILITIES'], [9, 'demo-acct-travel', 129, 'City Hotel', 'TRAVEL'],
+      [10, 'demo-chk', 62.5, 'Power and Light', 'RENT_AND_UTILITIES'], [11, 'demo-acct-everyday', 27.15, 'Pharmacy Plus', 'MEDICAL'],
+      [12, 'demo-acct-travel', 18.25, 'Taco Spot', 'FOOD_AND_DRINK'], [13, 'demo-acct-everyday', 74.9, 'Outlet Store', 'GENERAL_MERCHANDISE'],
+      [15, 'demo-chk', 300, 'Transfer to savings', 'TRANSFER_OUT'], [16, 'demo-acct-everyday', 33.8, 'Green Basket Market', 'FOOD_AND_DRINK'],
+      [18, 'demo-acct-travel', 45, 'Gym Monthly', 'PERSONAL_CARE'], [19, 'demo-chk', -1450, 'Payroll deposit', 'INCOME'],
+      [21, 'demo-acct-everyday', 58.4, 'Fuel Stop', 'TRANSPORTATION'], [24, 'demo-acct-travel', 212.3, 'Air Lines', 'TRAVEL'],
+      [27, 'demo-acct-everyday', 96.12, 'Green Basket Market', 'FOOD_AND_DRINK'], [30, 'demo-chk', 1100, 'Rent', 'RENT_AND_UTILITIES'],
+      [33, 'demo-acct-everyday', 120.5, 'Outlet Store', 'GENERAL_MERCHANDISE'], [36, 'demo-acct-travel', 64, 'Bistro Nine', 'FOOD_AND_DRINK'],
+      [40, 'demo-acct-everyday', 47.25, 'Fuel Stop', 'TRANSPORTATION'], [45, 'demo-chk', 15.99, 'StreamBox', 'ENTERTAINMENT']
+    ];
+    mem['cc-tracker-bank-data'] = JSON.stringify({
+      at: addDays(0).toISOString(),
+      accounts: [
+        { id: 'demo-chk', itemId: 'demo-item', institution: 'Sample Bank', name: 'Everyday Checking', mask: '0001', subtype: 'checking', current: 2140.32, available: 2090.32 },
+        { id: 'demo-sav', itemId: 'demo-item', institution: 'Sample Bank', name: 'High Yield Savings', mask: '0002', subtype: 'savings', current: 3800, available: 3800 }
+      ],
+      transactions: tx.map((t, i) => ({ id: 'demo-tx-' + i, accountId: t[1], itemId: 'demo-item', date: iso(addDays(-t[0])), amount: t[2], name: t[3], category: t[4], pending: t[0] < 2 }))
+    });
+    mem['cc-tracker-rewards-v2'] = JSON.stringify([
+      [70, 1, 'points', 4200, 'Flights bonus'], [55, 0, 'cashback', 18.4, 'Statement credit'], [40, 1, 'points', 1850, 'Dining'],
+      [32, 3, 'cashback', 12.75, 'Monthly cash back'], [25, 0, 'cashback', 22.1, 'Groceries'], [20, 1, 'points', -3000, 'Redeemed for travel'],
+      [12, 1, 'points', 960, 'Dining'], [6, 0, 'cashback', 9.35, 'Gas'], [2, 3, 'cashback', 6.5, 'Monthly cash back']
+    ].map((r, i) => ({ id: 2000 + i, cardId: demoCards[r[1]].id, type: r[2], amount: r[3], note: r[4], date: addDays(-r[0]).toISOString() })));
+    mem['cc-tracker-loyalty-v2'] = JSON.stringify([
+      { id: 3001, name: 'Sky Miles Club', balance: 24600, valueCents: 1.2, cardId: null, lastUpdated: addDays(-3).toISOString(), deleted: false },
+      { id: 3002, name: 'Hotel Rewards', balance: 51200, valueCents: 0.5, cardId: null, lastUpdated: addDays(-74).toISOString(), deleted: false }
+    ]);
     window.addEventListener('DOMContentLoaded', () => {
       const sub = document.querySelector('.subtitle');
       if (sub) sub.textContent = 'Demo data — sample cards and balances, not real accounts.';
@@ -2181,6 +2245,16 @@ let lastOpenedAt = new Date().toISOString();
 // last synced with Supabase) -- lets the diagnostic panel and the Plaid box
 // show "as of" info instead of leaving you guessing how fresh the numbers are.
 let lastPlaidSyncAt = localStorage.getItem('cc-tracker-last-plaid-sync-at') || null;
+// Checking/savings balances and transactions written by plaid-bridge. The Worker is the only
+// writer, so the copy with the newest bankDataAt wins; this device keeps it so its own pushes
+// don't drop it. { accounts: [], transactions: [], at: ISO }
+let bankData = (() => { try { return JSON.parse(localStorage.getItem('cc-tracker-bank-data') || 'null'); } catch (e) { return null; } })() || { accounts: [], transactions: [], at: null };
+function adoptBankData(p) {
+  if (!p || !p.bankDataAt || (bankData.at && new Date(p.bankDataAt) <= new Date(bankData.at))) return false;
+  bankData = { accounts: Array.isArray(p.bankAccounts) ? p.bankAccounts : [], transactions: Array.isArray(p.bankTransactions) ? p.bankTransactions : [], at: p.bankDataAt };
+  try { localStorage.setItem('cc-tracker-bank-data', JSON.stringify(bankData)); } catch (e) {}
+  return true;
+}
 if (celebratedRaw === null) {
   celebrated = cards.filter(c => c.balance <= 0.01).map(c => c.id);
 }
@@ -4247,6 +4321,126 @@ function renderNwFlow() {
     <div class="nw-legend"><span><b class="p"></b>Paid ${fmt(totPaid)}</span><span><b class="c"></b>Charged ${fmt(totCharged)}</span></div>`);
 }
 
+// ---- Bank accounts and real transactions (from plaid-bridge, see bankData) ----
+const TXN_CATEGORY_NAMES = {
+  FOOD_AND_DRINK: 'Food and drink', GENERAL_MERCHANDISE: 'Shopping', TRANSPORTATION: 'Getting around',
+  TRAVEL: 'Travel', RENT_AND_UTILITIES: 'Rent and bills', ENTERTAINMENT: 'Fun', PERSONAL_CARE: 'Personal care',
+  MEDICAL: 'Health', HOME_IMPROVEMENT: 'Home', GENERAL_SERVICES: 'Services', GOVERNMENT_AND_NON_PROFIT: 'Taxes and giving',
+  BANK_FEES: 'Bank fees', INCOME: 'Income', TRANSFER_IN: 'Money in', TRANSFER_OUT: 'Transfers', LOAN_PAYMENTS: 'Card and loan payments'
+};
+const NOT_SPENDING = ['INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS'];
+function txnCategoryName(c) { return TXN_CATEGORY_NAMES[c] || 'Other'; }
+// A purchase: money out that isn't a transfer, a card payment or a paycheck.
+function isSpending(t) { return t && t.amount > 0 && !NOT_SPENDING.includes(t.category); }
+function txnDay(t) { return new Date((t.date || '').slice(0, 10) + 'T12:00:00'); }
+function bankAccountFor(accountId) {
+  const card = cards.find(c => !c.deleted && (c.plaidAccountId === accountId || (c.plaidAltIds || []).includes(accountId)));
+  if (card) return { kind: 'card', name: card.name, color: card.color, cardId: card.id };
+  const a = (bankData.accounts || []).find(x => x.id === accountId);
+  if (a) return { kind: 'bank', name: a.name + (a.mask ? ` ••${a.mask}` : ''), subtype: a.subtype };
+  return { kind: 'other', name: 'Bank account' };
+}
+function spendingBetween(from, to) {
+  return (bankData.transactions || []).filter(t => isSpending(t) && txnDay(t) >= from && txnDay(t) < to);
+}
+function byCategory(list) {
+  const m = {};
+  list.forEach(t => { const k = txnCategoryName(t.category); m[k] = (m[k] || 0) + t.amount; });
+  return Object.entries(m).sort((a, b) => b[1] - a[1]);
+}
+
+function renderNwCash() {
+  const box = document.getElementById('nw-cash');
+  if (!box) return;
+  const accts = (bankData.accounts || []).filter(a => a.current != null || a.available != null);
+  if (!accts.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const bal = a => a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0);
+  const checking = accts.filter(a => a.subtype !== 'savings' && a.subtype !== 'cd' && a.subtype !== 'money market');
+  const total = accts.reduce((s, a) => s + bal(a), 0);
+  const inChecking = checking.reduce((s, a) => s + bal(a), 0);
+  const due = getUpcomingCards().reduce((s, c) => s + ((c.min || 0) > 0.005 ? c.min : 0), 0);
+  let verdict = '';
+  if (checking.length && due > 0.005) {
+    verdict = inChecking >= due
+      ? `Checking covers the <b>${fmt(due)}</b> due in the next 14 days, with <b class="tone-good">${fmt(inChecking - due)}</b> left.`
+      : `Checking is <b class="tone-bad">${fmt(due - inChecking)}</b> short of the ${fmt(due)} due in the next 14 days.`;
+  } else if (checking.length) {
+    verdict = 'Nothing is due in the next 14 days.';
+  }
+  const rows = accts.sort((a, b) => bal(b) - bal(a)).map(a => `
+    <div class="nw-row nw-acct">
+      <span class="ic ${a.subtype === 'savings' ? 'sav' : 'chk'}" aria-hidden="true">${a.subtype === 'savings' ? '$' : '≡'}</span>
+      <span class="n"><b>${esc(a.name)}</b><span>${[a.institution, a.subtype ? a.subtype.charAt(0).toUpperCase() + a.subtype.slice(1) : '', a.mask ? '••' + a.mask : ''].filter(Boolean).map(esc).join(' · ')}</span></span>
+      <span class="amt">${fmt(bal(a))}</span>
+    </div>`).join('');
+  setHtmlIfChanged(box, `
+    <div class="nw-head"><h3 id="nw-cash-title">Cash</h3><span class="nw-total">${fmt(total)}</span></div>
+    ${verdict ? `<p class="nw-muted">${verdict}</p>` : ''}
+    <div class="nw-rows">${rows}</div>
+    <p class="nw-foot">From your bank ${bankData.at ? timeAgo(bankData.at) : ''}</p>`);
+}
+
+function renderNwSpend() {
+  const box = document.getElementById('nw-spend');
+  if (!box) return;
+  const txns = bankData.transactions || [];
+  if (!txns.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const lastStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastSameDay = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate() + 1, new Date(now.getFullYear(), now.getMonth(), 0).getDate() + 1));
+  const thisMonth = spendingBetween(monthStart, tomorrow);
+  const spent = thisMonth.reduce((s, t) => s + t.amount, 0);
+  const before = spendingBetween(lastStart, lastSameDay).reduce((s, t) => s + t.amount, 0);
+  const diff = spent - before;
+  const vs = before > 0.005
+    ? (Math.abs(diff) < 1 ? `About the same as this time last month.` : diff < 0
+      ? `<b class="tone-good">${fmt(-diff)} less</b> than this time last month.`
+      : `<b class="tone-bad">${fmt(diff)} more</b> than this time last month.`)
+    : '';
+  const cats = byCategory(thisMonth);
+  const top = cats.slice(0, 5);
+  const max = Math.max(1, ...top.map(c => c[1]));
+  const bars = top.map(([name, amt]) => `
+    <div class="nw-cat"><span class="k">${esc(name)}</span><span class="bar"><i style="width:${Math.max(3, amt / max * 100).toFixed(1)}%"></i></span><span class="v">${fmt(amt)}</span></div>`).join('');
+  const recent = [...txns].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 25);
+  const listHtml = recent.map(t => {
+    const acct = bankAccountFor(t.accountId);
+    const out = t.amount > 0;
+    return `<div class="txn-row">${txnRowHtml({
+      dir: out ? 'up' : 'in',
+      title: esc(t.name) + (t.pending ? ' <span class="nw-pending">Pending</span>' : ''),
+      meta: `${txnDate(txnDay(t))} · ${esc(txnCategoryName(t.category))}${acct.kind === 'card' ? '' : ' · ' + esc(acct.name)}`,
+      amount: (out ? '−' : '+') + fmt(Math.abs(t.amount)),
+      amountClass: out ? '' : 'good',
+      cardId: acct.cardId || null
+    })}</div>`;
+  }).join('');
+  const monthName = now.toLocaleDateString('en-US', { month: 'long' });
+  const head = `
+    <div class="nw-head"><h3 id="nw-spend-title">Spending in ${monthName}</h3></div>
+    <div class="nw-spend-top"><span class="nw-big">${fmt(spent)}</span></div>
+    ${vs ? `<p class="nw-muted">${vs}</p>` : ''}
+    ${bars ? `<div class="nw-cats">${bars}</div>` : '<p class="nw-muted">No purchases yet this month.</p>'}`;
+  let headEl = box.querySelector('.nw-spend-head');
+  if (!headEl) {
+    box.innerHTML = `<div class="nw-spend-head"></div>
+      <details class="inline-fold nw-txns" id="nw-txns-fold"><summary>Recent transactions</summary><div class="txn-list" id="nw-txn-list"></div></details>`;
+    headEl = box.querySelector('.nw-spend-head');
+  }
+  setHtmlIfChanged(headEl, head);
+  const list = document.getElementById('nw-txn-list');
+  const sig = recent.map(t => t.id + ':' + t.amount + ':' + (t.pending ? 1 : 0)).join('|') + cards.length;
+  if (list.dataset.sig !== sig) {
+    list.dataset.sig = sig;
+    list.innerHTML = listHtml;
+    pageList(list, { perPage: 5, maxRows: 25 });
+  }
+}
+
 function renderNwCards() {
   const box = document.getElementById('nw-cards');
   if (!box) return;
@@ -4303,7 +4497,7 @@ function renderNwGreeting() {
 }
 
 function renderNw() {
-  [renderNwGreeting, renderNwProgress, renderNwRecapLink, renderNwCredit, renderNwFlow, renderNwCards, renderNwTip].forEach(f => {
+  [renderNwGreeting, renderNwProgress, renderNwRecapLink, renderNwCredit, renderNwCash, renderNwSpend, renderNwFlow, renderNwCards, renderNwTip].forEach(f => {
     try { f(); } catch (e) { console.warn('Overview block failed', f.name, e); }
   });
 }
@@ -4409,8 +4603,11 @@ function buildRecapData(ym) {
   const usedFromReserve = reserves.filter(r => inRange(r) && r.amount < 0).reduce((s, r) => s - r.amount, 0);
   const badges = achievements.filter(a => a.date && inRange(a))
     .map(a => (ACHIEVEMENT_DEFS.find(d => d.id === a.id) || {}).name).filter(Boolean);
+  const spendList = (bankData.transactions || []).length ? spendingBetween(start, end) : null;
+  const spent = spendList ? spendList.reduce((s, t) => s + t.amount, 0) : null;
+  const topSpend = spendList ? byCategory(spendList).slice(0, 3) : [];
   return { ym, start, end, current, owedStart, owedEnd, change: owedEnd - owedStart, paid, charged, interest,
-    perCard, biggest, utilPct, limit, setAside, usedFromReserve, badges, count: entries.length };
+    perCard, biggest, utilPct, limit, setAside, usedFromReserve, badges, count: entries.length, spent, topSpend };
 }
 
 function renderRecap() {
@@ -4452,6 +4649,9 @@ function renderRecap() {
   }
   if (r.setAside > 0 || r.usedFromReserve > 0) {
     highlights.push(`<div class="recap-row"><span class="n"><b>Set aside</b><span>${r.usedFromReserve > 0 ? `${fmt(r.usedFromReserve)} of it went to your cards` : 'Saved for upcoming bills'}</span></span><span class="amt">${fmt(r.setAside)}</span></div>`);
+  }
+  if (r.spent != null && r.spent > 0.005) {
+    highlights.push(`<div class="recap-row"><span class="n"><b>Spent</b><span>${r.topSpend.map(([n, a]) => `${esc(n)} ${fmt(a)}`).join(' · ')}</span></span><span class="amt">${fmt(r.spent)}</span></div>`);
   }
   highlights.push(`<div class="recap-row"><span class="n"><b>Interest</b><span>Estimated from your card rates</span></span><span class="amt">${fmt(r.interest)}</span></div>`);
   body.innerHTML = `
@@ -7040,7 +7240,9 @@ function setSyncConfig(cfg) {
 }
 
 function buildSyncPayload() {
-  return { cards, history, reserves, rewards, achievements, celebrated, lastOpenedAt, loyaltyPrograms, cardDeletions, lastPlaidSyncAt };
+  const out = { cards, history, reserves, rewards, achievements, celebrated, lastOpenedAt, loyaltyPrograms, cardDeletions, lastPlaidSyncAt };
+  if (bankData.at) Object.assign(out, { bankAccounts: bankData.accounts, bankTransactions: bankData.transactions, bankDataAt: bankData.at });
+  return out;
   // The plaid-bridge APP_SECRET is deliberately NOT here: it stays on each
   // device only (cc-tracker-plaid-app-secret) and never goes to Supabase.
 }
@@ -7209,6 +7411,9 @@ async function pushToCloud(cfg) {
       if (row.payload.lastPlaidSyncAt && (!payload.lastPlaidSyncAt || new Date(row.payload.lastPlaidSyncAt) > new Date(payload.lastPlaidSyncAt))) {
         payload.lastPlaidSyncAt = row.payload.lastPlaidSyncAt;
       }
+      // Bank accounts and transactions: keep the newest copy (only the Worker writes them).
+      if (adoptBankData(row.payload)) renderNw();
+      if (bankData.at) Object.assign(payload, { bankAccounts: bankData.accounts, bankTransactions: bankData.transactions, bankDataAt: bankData.at });
       // Reflect the merge back into local state too, so this device's own
       // view stays consistent with what was actually pushed.
       const cardsChanged = JSON.stringify(merged.cards) !== JSON.stringify(cards);
@@ -7297,6 +7502,7 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
       localStorage.setItem('cc-tracker-last-plaid-sync-at', lastPlaidSyncAt);
     }
 
+    const bankChanged = adoptBankData(cloudPayload);
     if (JSON.stringify(mergedHistory) !== JSON.stringify(history)) changed = true;
     if (JSON.stringify(mergedReserves) !== JSON.stringify(reserves)) changed = true;
     if (JSON.stringify(mergedRewards) !== JSON.stringify(rewards)) changed = true;
@@ -7315,6 +7521,8 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
       saveData(); // persists locally and schedules pushing the merged (now-complete) set back up
       render();
       renderReserves();
+    } else if (bankChanged) {
+      renderNw();
     }
 
     localStorage.setItem('cc-tracker-last-cloud-ts', cloudTs);
@@ -7683,36 +7891,48 @@ function renderBankList(connections) {
     const st = bankRowState(c, connections, result);
     const twice = connections.filter(x => x.institution_name === c.institution_name).length > 1;
     let sub;
-    if (st.kind === 'ok') sub = `${st.cards} card${st.cards === 1 ? '' : 's'}, up to date`;
+    const extra = [];
+    if (c.bankAccounts) extra.push(`${c.bankAccounts} bank account${c.bankAccounts === 1 ? '' : 's'}`);
+    if (c.transactions === 'ok') extra.push('transactions on');
+    else if (c.transactions === 'pending') extra.push('transactions loading');
+    if (st.kind === 'ok') sub = [`${st.cards} card${st.cards === 1 ? '' : 's'}`, ...extra].join(', ') + ', up to date';
     else if (st.kind === 'login') sub = twice ? 'Connected twice. Sign in again, or remove this one.' : 'Sign in again to keep syncing';
     else if (st.kind === 'error') sub = `Couldn’t sync: ${st.error || 'unknown problem'}`;
-    else sub = 'Connected';
+    else sub = ['Connected', ...extra].join(', ');
+    // Ask once to share transactions and pick checking/savings (Plaid update mode).
+    const needsShare = c.transactions !== 'ok' && c.transactions !== 'pending';
     return `<div class="bank-row" data-state="${st.kind}">
       <span class="bank-dot" aria-hidden="true"></span>
       <div class="bank-main"><b>${esc(c.institution_name)}</b><small>${esc(sub)}</small></div>
       <div class="bank-row-actions">
-        ${st.kind === 'login' || st.kind === 'error' ? `<button type="button" class="primary bank-signin" data-reconnect-item="${esc(c.item_id)}">Sign in</button>` : ''}
+        ${st.kind === 'login' || st.kind === 'error' ? `<button type="button" class="primary bank-signin" data-reconnect-item="${esc(c.item_id)}">Sign in</button>`
+          : needsShare ? `<button type="button" class="primary bank-signin" data-share-item="${esc(c.item_id)}">Share transactions</button>`
+          : `<button type="button" class="reset-link bank-remove" data-share-item="${esc(c.item_id)}">Choose accounts</button>`}
         <button type="button" class="reset-link bank-remove" data-disconnect-item="${esc(c.item_id)}" aria-label="Remove ${esc(c.institution_name)}">Remove</button>
       </div>
     </div>`;
   }).join('');
-  setHtmlIfChanged(box, rows);
+  const shareNote = connections.some(c => c.transactions !== 'ok' && c.transactions !== 'pending')
+    ? '<p class="bank-empty" style="margin-top:8px">Tap Share transactions to also bring in checking, savings and what you spend. Your bank asks you to approve it once.</p>' : '';
+  setHtmlIfChanged(box, rows + shareNote);
   box.querySelectorAll('[data-reconnect-item]').forEach(btn => btn.onclick = () => reconnectBank(btn));
+  box.querySelectorAll('[data-share-item]').forEach(btn => btn.onclick = () => reconnectBank(btn, true));
+
   box.querySelectorAll('[data-disconnect-item]').forEach(btn => btn.onclick = () => removeBank(btn));
 }
-async function reconnectBank(btn) {
+async function reconnectBank(btn, share) {
   btn.disabled = true;
-  const itemId = btn.getAttribute('data-reconnect-item');
+  const itemId = btn.getAttribute(share ? 'data-share-item' : 'data-reconnect-item');
   setPlaidStatus('Opening your bank’s sign-in…');
   try {
-    const res = await fetch(`${PLAID_BRIDGE_URL}/create-update-link-token?item_id=${encodeURIComponent(itemId)}`, { headers: plaidFetchHeaders() });
+    const res = await fetch(`${PLAID_BRIDGE_URL}/create-update-link-token?item_id=${encodeURIComponent(itemId)}${share ? '&share=1' : ''}`, { headers: plaidFetchHeaders() });
     const data = await res.json();
     if (!data.ok || !data.link_token) { setPlaidStatus('Couldn’t open sign-in: ' + (data.error || 'unknown error'), true); btn.disabled = false; return; }
     Plaid.create({
       token: data.link_token,
       // Update mode keeps the same connection, so nothing new is saved here.
       onSuccess: () => {
-        setPlaidStatus('Signed in again. Syncing…');
+        setPlaidStatus(share ? 'Done. Bringing in your accounts and transactions…' : 'Signed in again. Syncing…');
         btn.disabled = false;
         document.getElementById('plaid-sync-btn').click();
       },
@@ -8248,10 +8468,21 @@ function buildReminderSchedule() {
 }
 
 // Pay-before-statement tip. Issuers report the statement balance to the credit bureaus, so paying a
-// high-use card down a few days before the statement closes lowers the use they see. Statement dates
-// aren't in the bank data, so the close is estimated as ~25 days before the due date (the usual gap).
+// high-use card down a few days before the statement closes lowers the use they see. A synced card
+// has its last statement date from the bank (lastStatementDate); statements close on the same day each
+// month. Without it the close is estimated as ~25 days before the due date (the usual gap).
 const STATEMENT_GAP_DAYS = 25;
 function estimateNextStatementClose(c) {
+  if (c.lastStatementDate && /^\d{4}-\d{2}-\d{2}$/.test(c.lastStatementDate)) {
+    const last = new Date(c.lastStatementDate + 'T18:00:00');
+    const now = new Date();
+    for (let k = 1; k < 40; k++) {
+      // Same day of the month, or the month's last day when it is shorter.
+      const d = new Date(last.getFullYear(), last.getMonth() + k, 1, 18);
+      d.setDate(Math.min(last.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+      if (d.getTime() >= now.getTime() + 3 * 86400000) { d.exact = true; return d; }
+    }
+  }
   if (!c.dueDate) return null;
   const close = new Date(c.dueDate + 'T18:00:00');
   close.setDate(close.getDate() - STATEMENT_GAP_DAYS);
@@ -8272,10 +8503,10 @@ function buildStatementTips() {
     const closeLabel = close.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     out.push({
       id: `stmt:${c.id}:${close.toLocaleDateString('en-CA')}`, at: at.getTime(),
-      title: `\uD83D\uDCCA ${c.name}: statement closes in about 3 days`,
+      title: `\uD83D\uDCCA ${c.name}: statement closes in ${close.exact ? '' : 'about '}3 days`,
       body: fitLines([
         `${fmt(c.balance)} is ${Math.round(util * 100)}% of your ${fmt(c.limit)} limit.`,
-        `Paying ${fmt(payTo30)} before about ${closeLabel} reports under 30%, which can help your credit score.`,
+        `Paying ${fmt(payTo30)} before ${close.exact ? '' : 'about '}${closeLabel} reports under 30%, which can help your credit score.`,
         util >= 0.10 && payTo10 > payTo30 + 0.005 ? `\u2B50 ${fmt(payTo10)} gets it under 10%.` : ''
       ].filter(Boolean)),
       url: './'
