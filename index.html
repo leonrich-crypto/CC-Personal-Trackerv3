@@ -1543,6 +1543,7 @@
   .rw-prog .v span { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
   #loyalty-box details { margin-top: 10px; }
   #rw-activity .box-foot { margin: 10px 0 0; }
+  .rw-move { margin-top: 8px; font-size: 14px; padding: 8px 10px; min-height: 40px; max-width: 100%; }
 </style>
 </head>
 <body>
@@ -6165,7 +6166,7 @@ function renderRewards() {
       monthsBox.hidden = false;
       setHtmlIfChanged(monthsBox, `<p class="rw-months-title">Earned each month</p><div class="rw-bars">${months.map((x, i) => `
         <div class="m${i === months.length - 1 ? ' now' : ''}" title="${x.label}: ${fmt(x.v)}">
-          <span class="amt">${x.v > 0.005 ? '$' + Math.round(x.v) : ''}</span>
+          <span class="amt">${x.v > 0.005 ? '$' + Math.round(x.v).toLocaleString('en-US') : ''}</span>
           <div class="col"><i style="height:${x.v > 0.005 ? Math.max(6, x.v / max * 100).toFixed(1) : 0}%"></i></div>
           <span class="lbl">${x.label}</span>
         </div>`).join('')}</div>`);
@@ -6182,20 +6183,28 @@ function renderRewards() {
     b.last = Math.max(b.last, new Date(r.date).getTime() || 0);
   });
   const perCardBox = document.getElementById('rewards-per-card-list');
-  const ids = Object.keys(byCard).filter(id => cards.some(c => c.id === id)).sort((x, y) => byCard[y].value - byCard[x].value);
+  const liveCards = cards.filter(c => !c.deleted && !c.archived);
+  const cardInfo = id => {
+    const c = cards.find(x => x.id === id);
+    if (c && !c.deleted) return { name: c.name, color: c.color, removed: false };
+    const gone = cardDeletions.find(d => d.id === id);
+    return { name: (gone && gone.name) || (c && c.name) || 'A removed card', color: (c && c.color) || '#5B6B7F', removed: true };
+  };
+  const ids = Object.keys(byCard).sort((x, y) => byCard[y].value - byCard[x].value);
   if (!ids.length) {
     perCardBox.innerHTML = '<p class="sa-empty">Nothing logged yet. Tap + Log rewards when you earn cash back or points.</p>';
   } else {
     const maxV = Math.max(1, ...ids.map(id => Math.abs(byCard[id].value)));
     perCardBox.innerHTML = ids.map(id => {
-      const card = cards.find(c => c.id === id);
+      const card = cardInfo(id);
       const b = byCard[id];
       const parts = [];
       if (Math.abs(b.cashback) > 0.005) parts.push(`${fmt(b.cashback)} cash back`);
       if (Math.abs(b.points) >= 1) parts.push(`${fmtPts(b.points)} pts`);
       return `<div class="sa-item rw-card-row">
         <span class="rw-chip" style="background:${esc(card.color || 'var(--accent)')}" aria-hidden="true"></span>
-        <span class="n"><b>${esc(card.name)}</b><span>${parts.join(' · ') || 'Nothing left after redeeming'}</span>
+        <span class="n"><b>${esc(card.name)}</b><span>${card.removed ? 'Removed card · ' : ''}${parts.join(' · ') || 'Nothing left after redeeming'}</span>
+          ${card.removed && liveCards.length ? `<select class="rw-move" data-move-from="${esc(id)}" aria-label="Move these rewards to another card"><option value="">Move to…</option>${liveCards.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>` : ''}
           <span class="rw-meter"><i style="width:${Math.max(3, Math.abs(b.value) / maxV * 100).toFixed(1)}%;background:${esc(card.color || 'var(--accent)')}"></i></span></span>
         <span class="amt">${fmt(b.value)}</span>
       </div>`;
@@ -6236,6 +6245,7 @@ function renderRewards() {
       const isNegative = r.amount < 0;
       const absAmt = Math.abs(r.amount);
       const amtText = r.type === 'cashback' ? fmt(absAmt) : fmtPts(absAmt) + ' pts';
+      // (entries on a removed card show without a card tag)
       return `<div class="txn-row">${txnRowHtml({
         dir: isNegative ? 'out' : 'in',
         title: esc(r.note || (isNegative ? 'Redeemed' : 'Earned')),
@@ -6911,6 +6921,19 @@ document.getElementById('add-card-btn').addEventListener('click', () => {
   render();
 });
 
+// Move every rewards entry from a removed card onto a current one.
+document.getElementById('rewards-per-card-list').addEventListener('change', (e) => {
+  const sel = e.target.closest('select[data-move-from]');
+  if (!sel || !sel.value) return;
+  const from = sel.dataset.moveFrom, to = sel.value;
+  const now = new Date().toISOString();
+  let moved = 0;
+  rewards.forEach(r => { if (r.cardId === from) { r.cardId = to; r.updatedAt = now; moved++; } });
+  const target = cards.find(c => c.id === to);
+  saveData();
+  renderRewards();
+  showReminder('Rewards moved', `${moved} entr${moved === 1 ? 'y' : 'ies'} now on ${target ? target.name : 'that card'}.`);
+});
 document.getElementById('rw-log-open').addEventListener('click', () => {
   const f = document.getElementById('rewards-log-fold');
   f.open = true;
@@ -7305,8 +7328,10 @@ function mergeArraysById(localArr, cloudArr) {
       map.set(item.id, item);
     } else {
       // Same entry on both sides — if either device marked it hidden/deleted, keep it hidden.
+      // An entry edited later (newer updatedAt) wins its fields; otherwise the cloud copy does.
+      const localNewer = existing.updatedAt && (!item.updatedAt || new Date(existing.updatedAt) > new Date(item.updatedAt));
       map.set(item.id, {
-        ...existing, ...item,
+        ...(localNewer ? { ...item, ...existing } : { ...existing, ...item }),
         deleted: !!(existing.deleted || item.deleted),
         archived: !!(existing.archived || item.archived)
       });
