@@ -38,7 +38,7 @@ iPhone / desktop browser
 ### Supabase
 - Project `vgjoawyjtclxewmgwvxe`, table `tracker_sync(sync_code text, payload jsonb, updated_at timestamptz)`.
 - The Supabase URL, anon key and sync code are typed in on each device (More tab → sync settings) and stored in `cc-tracker-sync-config`. They are not in the source. Keep it that way.
-- Every request sends the sync code as an `x-sync-code` header (app, plaid-bridge, cc-reminder) so row level security can limit each caller to its own row.
+- Every request sends the sync code as an `x-sync-code` header (app, plaid-bridge, cc-reminder) and row level security only returns or saves the row whose `sync_code` matches it (policies `read own row`, `add own row`, `update own row`; no deletes). A request without the header sees nothing.
 - Sync: `buildSyncPayload()` → `pushToCloud()`; `checkForNewerCloudData()` pulls and merges on open and on focus.
 - Merge rules: arrays merge with `mergeArraysById()` (union by `id`; `deleted` and `archived` flags are sticky, so a delete on one device wins everywhere). The `paycheck` object is last-write-wins by `updatedAt` (`newerPaycheck()`).
 - Never hard-delete synced records. Set `deleted: true` (plus a timestamp if useful). A hard delete comes back on the next merge.
