@@ -1,0 +1,29 @@
+# Runs the app's checks on every push and pull request.
+# Uses demo data and fake banks only: no secrets are needed or read.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Bank sync tests (fake Plaid and Supabase)
+        run: node tests/plaid-bridge.test.mjs
+      - name: Install browser
+        run: |
+          npm i --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: App smoke test (demo mode, phone and desktop)
+        run: node tests/smoke.mjs
