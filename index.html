@@ -4194,7 +4194,7 @@ function renderNwCards() {
     const promo = c.promoApr != null && c.promoApr !== '' && c.promoUntil && new Date(c.promoUntil + 'T00:00:00') >= today;
     const aprTxt = promo
       ? `<span class="tone-good">${Number(c.promoApr)}% until ${new Date(c.promoUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`
-      : (c.apr ? `${c.apr}% APR` : 'No APR set');
+      : (c.aprNeedsReview || c.apr === null || c.apr === undefined || c.apr === '' ? 'No APR set' : `${Number(c.apr)}% APR`);
     const sub = c.balance <= 0.005 ? 'Paid off' : aprTxt + (util != null ? ` · ${Math.round(util)}% used` : '');
     const tone = util == null ? '' : nwRating(util).tone;
     return `

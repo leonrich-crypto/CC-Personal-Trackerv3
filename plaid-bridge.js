@@ -327,6 +327,10 @@ async function runSyncBalances(env) {
         const name = (isGeneric && account?.official_name) ? account.official_name : (rawName || `${conn.institution_name} card`);
         plaidCards.push({
           plaidAccountId: l.account_id,
+          // Last 4 digits and bank name stay the same when a bank is connected
+          // again, even though Plaid hands out new account ids.
+          mask: account?.mask || null,
+          institution: conn.institution_name || null,
           name,
           balance: account?.balances?.current ?? null,
           limit: account?.balances?.limit ?? null,
@@ -384,11 +388,27 @@ async function runSyncBalances(env) {
     // created), so it can be checked against the deletion records even for
     // an account that's no longer present in `cards` at all.
     const deterministicId = 'plaid_' + pc.plaidAccountId.slice(0, 8);
-    if (isCardDeleted(deterministicId)) {
+    const live = c => !c.deleted && !isCardDeleted(c.id);
+    // 1) The card already linked to this account (or linked to it before, under an old id).
+    let card = cards.find(c => live(c) && (c.plaidAccountId === pc.plaidAccountId || (c.plaidAltIds || []).includes(pc.plaidAccountId)));
+    // 2) The same card seen through another connection to the same bank: Plaid gives the
+    //    account a new id, but the last 4 digits and the bank match. Remember the new id.
+    if (!card && pc.mask && pc.institution) {
+      const same = cards.filter(c => live(c) && c.plaidMask === pc.mask && c.plaidInstitution === pc.institution);
+      if (same.length === 1) {
+        card = same[0];
+        card.plaidAltIds = [...new Set([...(card.plaidAltIds || []), pc.plaidAccountId])];
+      }
+    }
+    if (!card && isCardDeleted(deterministicId)) {
       skippedDeletedCount++;
       return;
     }
-    let card = cards.find(c => c.plaidAccountId === pc.plaidAccountId);
+    // Never create a second card with an id that is already taken.
+    if (!card && cards.some(c => c.id === deterministicId)) {
+      skippedDeletedCount++;
+      return;
+    }
     if (!card) {
       // First time seeing this account -- add it as a new card. If Plaid
       // didn't report an APR, DO NOT silently default to 0% -- that would
@@ -447,6 +467,8 @@ async function runSyncBalances(env) {
       card.balance = pc.balance;
       card.lastPlaidBalance = pc.balance;
     }
+    if (pc.mask) card.plaidMask = pc.mask;
+    if (pc.institution) card.plaidInstitution = pc.institution;
     if (pc.limit != null) card.limit = pc.limit;
     if (pc.statementBalance != null) card.statementBalance = pc.statementBalance;
     if (pc.min != null) card.min = pc.min;

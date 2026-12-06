@@ -26,7 +26,7 @@ function makeKV() {
 }
 
 // One fake bank with one fake card. `bank.balance` is what Plaid reports.
-function setup(payload) {
+function setup(payload, accounts) {
   const bank = { balance: 900 };
   const db = { payload: JSON.parse(JSON.stringify(payload)) };
   const kv = makeKV();
@@ -38,6 +38,12 @@ function setup(payload) {
   globalThis.fetch = async (url, opts = {}) => {
     const u = String(url);
     const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (u.endsWith('/liabilities/get') && accounts) {
+      return ok({
+        accounts: accounts.map(a => ({ account_id: a.id, name: a.name || 'Test Card', mask: a.mask, type: 'credit', subtype: 'credit card', balances: { current: a.balance, limit: 5000 } })),
+        liabilities: { credit: accounts.map(a => ({ account_id: a.id, minimum_payment_amount: 35, next_payment_due_date: '2027-01-01', aprs: [] })) }
+      });
+    }
     if (u.endsWith('/liabilities/get')) {
       return ok({
         accounts: [{ account_id: 'acct-1234567890', name: 'Test Card', type: 'credit', subtype: 'credit card', balances: { current: bank.balance, limit: 5000 } }],
@@ -168,5 +174,40 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   check('login error names the connection and code', e.item_id === 'item1' && e.code === 'ITEM_LOGIN_REQUIRED', r.connectionErrors);
 }
 
+// 9. Reconnecting a bank: Plaid gives the same card a new account id. Match it by
+//    last 4 digits at the same bank instead of adding a copy.
+{
+  const old = { id: 'plaid_oldacct1', name: 'My Card', color: '#123456', plaidAccountId: 'oldacct1xyz', plaidMask: '1111', plaidInstitution: 'Test Bank', balance: 500, lastPlaidBalance: 500 };
+  const t = setup({ cards: [old], history: [] }, [{ id: 'newacct9xyz', mask: '1111', balance: 450 }]);
+  const r = await t.sync();
+  const cs = t.db.payload.cards;
+  check('reconnect does not add a copy', r.ok && cs.length === 1, cs.map(c => c.id));
+  check('reconnect updates the original card and keeps its name', cs[0].id === 'plaid_oldacct1' && cs[0].name === 'My Card' && cs[0].balance === 450, cs[0]);
+  check('new account id remembered on the card', (cs[0].plaidAltIds || []).includes('newacct9xyz'), cs[0].plaidAltIds);
+  check('reconnect drop logged once on the original card', bankEntries(t.db).length === 1 && bankEntries(t.db)[0].cardId === 'plaid_oldacct1', bankEntries(t.db));
+}
+
+// 10. After a copy is removed (its id tombstoned) and its account moved onto the
+//     original card, the original keeps updating; the old account id still works too.
+{
+  const orig = { id: 'plaid_oldacct1', name: 'My Card', plaidAccountId: 'newacct9xyz', plaidAltIds: ['oldacct1xyz'], balance: 500, lastPlaidBalance: 500 };
+  const t = setup({ cards: [orig], history: [], cardDeletions: [{ id: 'plaid_newacct9', deleted: true, updatedAt: '2026-12-06T00:00:00Z', name: 'Copy' }] },
+    [{ id: 'newacct9xyz', mask: '1111', balance: 480 }, { id: 'oldacct1xyz', mask: '1111', balance: 480 }]);
+  const r = await t.sync();
+  const cs = t.db.payload.cards;
+  check('tombstoned copy id does not block the original card', r.ok && cs.length === 1 && cs[0].balance === 480 && !r.cardsSkippedAsDeleted, { cs, r });
+  check('two connections to the same card log one change', bankEntries(t.db).length === 1, bankEntries(t.db));
+}
+
+// 11. Two different cards that share last 4 digits are never guessed at.
+{
+  const a = { id: 'plaid_aaaaaaaa', name: 'A', plaidAccountId: 'aaaaaaaa1', plaidMask: '2222', plaidInstitution: 'Test Bank', balance: 1, lastPlaidBalance: 1 };
+  const b2 = { id: 'plaid_bbbbbbbb', name: 'B', plaidAccountId: 'bbbbbbbb1', plaidMask: '2222', plaidInstitution: 'Test Bank', balance: 2, lastPlaidBalance: 2 };
+  const t = setup({ cards: [a, b2], history: [] }, [{ id: 'cccccccc1', mask: '2222', balance: 3 }]);
+  await t.sync();
+  check('ambiguous last 4 digits make a new card, not a wrong match', t.db.payload.cards.length === 3 && t.db.payload.cards[0].balance === 1 && t.db.payload.cards[1].balance === 2);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
+
 process.exit(failed ? 1 : 0);
