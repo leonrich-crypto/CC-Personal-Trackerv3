@@ -62,6 +62,23 @@ for (const size of sizes) {
     }
   }
 
+  // Monthly recap: opens from Overview, steps back a month, closes with Escape.
+  await page.click('.tab-btn[data-tab="overview"]:visible');
+  if (await page.isVisible('#nw-recap-link')) {
+    await page.click('#nw-recap-link');
+    await page.waitForTimeout(300);
+    if (!(await page.isVisible('#recap'))) errors.push('Recap did not open');
+    const t1 = await page.textContent('#recap-title');
+    if (await page.isEnabled('[data-recap-step="-1"]')) {
+      await page.click('[data-recap-step="-1"]');
+      if ((await page.textContent('#recap-title')) === t1) errors.push('Recap did not change month');
+    }
+    const bad = await page.$eval('#recap-body', e => /NaN|undefined|Infinity/.test(e.textContent));
+    if (bad) errors.push('Recap shows NaN/undefined');
+    await page.keyboard.press('Escape');
+    if (await page.isVisible('#recap')) errors.push('Recap did not close');
+  } else errors.push('Recap link missing on Overview');
+
   // Money functions return sane numbers on demo data.
   const checks = await page.evaluate(() => {
     try {

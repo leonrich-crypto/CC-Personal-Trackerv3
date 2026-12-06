@@ -2,7 +2,7 @@
 // - Opens offline: keeps a copy of the page, but always prefers the live version.
 // - Shows due-date reminders sent by the cc-push Worker, even when the app is closed.
 
-const CACHE = 'payoff-tracker-v4';
+const CACHE = 'payoff-tracker-v5';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
@@ -54,7 +54,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) {
-      if (c.url.startsWith(self.registration.scope)) { await c.focus(); return; }
+      if (c.url.startsWith(self.registration.scope)) { c.postMessage({ type: 'open-url', url: target }); await c.focus(); return; }
     }
     await self.clients.openWindow(target);
   })());
