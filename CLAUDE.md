@@ -94,7 +94,7 @@ Code:
 - Apostrophes inside single-quoted JS strings break the script. Use template literals or `’`.
 - Money: show with `fmt()` (two decimals). Round to cents when storing.
 - iPhone Safari quirks: push and Face ID only work from the Home Screen app; `<input type="date">` needs the CSS fix already in the file or it overflows; respect safe-area insets; keep tap targets at least 44px.
-- If `sw.js` changes what it caches, bump `CACHE` (currently `payoff-tracker-v5`).
+- If `sw.js` changes what it caches, bump `CACHE` (currently `payoff-tracker-v6`).
 
 Design and wording (what Leon has asked for again and again):
 - Look: friendly finance app in the style of NerdWallet (Leon picked it). Dark navy (`--bg #0E1621`, blocks `--surface #172230`), green accent `--accent #2FD08A` for main buttons, links and progress, rounded 18px blocks with no borders in dark mode, Inter for headings and numbers. Styles live in the CSS section "Friendly finance look" at the end of the stylesheet.
