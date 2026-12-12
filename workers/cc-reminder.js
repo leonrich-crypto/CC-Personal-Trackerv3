@@ -41,6 +41,27 @@ function getEffectiveApr(card) {
   return card.apr;
 }
 
+// What's still owed toward a card's current minimum (the app has the same
+// rule). plaid-bridge stores the bank's figure as minDue for the due date in
+// minDueFor; Chase and Capital One report $0 once it's paid, Amex keeps the
+// full minimum, so payments since the statement closed also count.
+function minDueNow(c, history) {
+  const bal = Math.max(0, Number(c.balance) || 0);
+  const usual = Math.max(0, Number(c.min) || 0);
+  const payments = (after) => history
+    .filter(h => h.cardId === c.id && h.type === 'payment' && !h.deleted && after(h))
+    .reduce((s, h) => s + (Number(h.amount) || 0), 0);
+  const paid = c.lastStatementDate ? payments(h => String(h.date || '').slice(0, 10) >= c.lastStatementDate) : null;
+  if (c.minDue != null && c.minDueFor && c.minDueFor === c.dueDate) {
+    let due = Math.max(0, Number(c.minDue) || 0);
+    due = Math.max(0, due - payments(h => h.note !== 'Auto-detected from bank sync' && String(h.date || '') > (c.minDueAt || '')));
+    if (paid != null && paid >= Math.max(due, usual) - 0.005) due = 0;
+    return Math.min(due, bal);
+  }
+  if (paid != null) return Math.min(Math.max(0, usual - paid), bal);
+  return Math.min(usual, bal);
+}
+
 async function checkAndSendReminder(env) {
   const trim = (v) => (typeof v === 'string' ? v.trim() : v);
   const SUPABASE_URL = trim(env.SUPABASE_URL);
@@ -83,10 +104,13 @@ async function checkAndSendReminder(env) {
       // right now" for this cycle) isn't something worth an email about --
       // skip it so you don't get nagged to pay $0. Only balance-and-date
       // checks were here before; now a real minimum owed is required too.
-      if (!c.dueDate || !(c.balance > 0.005) || !(c.min > 0.005)) return null;
+      // Uses what's still owed toward this bill, so a paid bill is skipped
+      // too (see minDueNow below).
+      const owedNow = minDueNow(c, payload.history || []);
+      if (!c.dueDate || !(c.balance > 0.005) || !(owedNow > 0.005)) return null;
       const due = new Date(c.dueDate + 'T00:00:00');
       const daysAway = Math.round((due - today) / (1000 * 60 * 60 * 24));
-      return TRIGGER_DAYS.includes(daysAway) ? { ...c, daysAway } : null;
+      return TRIGGER_DAYS.includes(daysAway) ? { ...c, min: owedNow, daysAway } : null;
     })
     .filter(Boolean);
 

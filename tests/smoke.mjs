@@ -93,6 +93,26 @@ for (const size of sizes) {
       if (Math.abs(parts - s.pay) > 0.01) out.push(`paycheckSplit() parts ${parts} != pay ${s.pay}`);
       if (!(s.next > s.start)) out.push('payPeriodAt(): next payday is not after the last one');
     }
+    // Minimums: a paid bill needs nothing this month but still counts later.
+    const iso = d => d.toLocaleDateString('en-CA');
+    const due = new Date(Date.now() + 10 * 864e5), stmt = new Date(Date.now() - 15 * 864e5);
+    const saved = cards.splice(0), savedHist = history.splice(0);
+    try {
+      const at = new Date().toISOString();
+      cards.push({ id: 'tA', name: 'A', balance: 2000, apr: 25, min: 35, minDue: 0, minDueFor: iso(due), minDueAt: at, dueDate: iso(due), statementBalance: 1500, lastStatementDate: iso(stmt) });
+      cards.push({ id: 'tB', name: 'B', balance: 800, apr: 20, min: 40, minDue: 40, minDueFor: iso(due), minDueAt: at, dueDate: iso(due), statementBalance: 600, lastStatementDate: iso(stmt) });
+      cards.push({ id: 'tC', name: 'C', balance: 300, apr: 28, min: 30, minDue: 30, minDueFor: iso(due), minDueAt: at, dueDate: iso(due), statementBalance: 300, lastStatementDate: iso(stmt) });
+      history.push({ id: 'th', cardId: 'tB', type: 'payment', amount: 100, date: new Date(Date.now() - 5 * 864e5).toISOString() });
+      const dn = cards.map(minDueNow).join(',');
+      if (dn !== '0,0,30') out.push(`minDueNow() = ${dn}, expected 0,0,30 (paid at the bank, paid with Amex-style full minimum, unpaid)`);
+      if (statementLeft(cards[1]) !== 500) out.push(`statementLeft() = ${statementLeft(cards[1])}, expected 500`);
+      const a = calculateAllocation(35, 'snowball');
+      if (a.error || Math.abs(a.plan.reduce((s, p) => s + p.amount, 0) - 35) > 0.01) out.push('calculateAllocation(): paid minimums should not block a $35 plan');
+      if (!(usualMonthlyMinimums() >= 105)) out.push(`usualMonthlyMinimums() = ${usualMonthlyMinimums()}, should count every card's usual minimum`);
+    } finally {
+      cards.splice(0, cards.length, ...saved);
+      history.splice(0, history.length, ...savedHist);
+    }
     return out;
     } catch (e) {
       return [`Money check threw: ${e && e.message}`];

@@ -27,7 +27,7 @@ function makeKV() {
 
 // One fake bank with one fake card. `bank.balance` is what Plaid reports.
 function setup(payload, accounts, bankFake) {
-  const bank = { balance: 900 };
+  const bank = { balance: 900, min: 35 };
   const db = { payload: JSON.parse(JSON.stringify(payload)) };
   const kv = makeKV();
   kv.m.set('connections', JSON.stringify([{ item_id: 'item1', access_token: 'fake-token', institution_name: 'Test Bank' }]));
@@ -52,7 +52,7 @@ function setup(payload, accounts, bankFake) {
     if (u.endsWith('/liabilities/get')) {
       return ok({
         accounts: [{ account_id: 'acct-1234567890', name: 'Test Card', type: 'credit', subtype: 'credit card', balances: { current: bank.balance, limit: 5000 } }],
-        liabilities: { credit: [{ account_id: 'acct-1234567890', minimum_payment_amount: 35, next_payment_due_date: '2027-01-01', aprs: [{ apr_type: 'purchase_apr', apr_percentage: 20 }], last_statement_issue_date: '2026-11-20' }] }
+        liabilities: { credit: [{ account_id: 'acct-1234567890', minimum_payment_amount: bank.min, next_payment_due_date: '2027-01-01', aprs: [{ apr_type: 'purchase_apr', apr_percentage: 20 }], last_statement_issue_date: '2026-11-20' }] }
       });
     }
     if (u.startsWith('https://db.test') && (opts.headers || {})['x-sync-code'] !== 'code') return new Response('missing x-sync-code', { status: 401 });
@@ -315,6 +315,22 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   t.kv.m.set('bank-transactions', JSON.stringify({ old: { id: 'old', itemId: 'gone', date: '2026-12-01', amount: 1 } }));
   await t.sync();
   check('transactions from a disconnected bank are dropped', !(t.db.payload.bankTransactions || []).some(x => x.id === 'old') && !t.kv.m.get('bank-transactions').includes('"old"'));
+}
+
+// 18. Minimums: a bill the bank says is paid ($0 left) keeps the card's usual minimum.
+{
+  const t = setup({ cards: [card], history: [] });
+  await t.sync();
+  let c = t.db.payload.cards[0];
+  check('minimum owed this bill comes from the bank', c.min === 35 && c.minDue === 35 && c.minDueFor === '2027-01-01' && c.minDueAt, c);
+  t.bank.min = 0;
+  await t.sync();
+  c = t.db.payload.cards[0];
+  check('a paid bill sets minDue to 0 but keeps the usual minimum', c.min === 35 && c.minDue === 0, c);
+  t.bank.min = 42;
+  await t.sync();
+  c = t.db.payload.cards[0];
+  check('a new bill updates both', c.min === 42 && c.minDue === 42, c);
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

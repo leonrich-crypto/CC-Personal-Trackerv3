@@ -658,7 +658,16 @@ async function runSyncBalances(env) {
     if (pc.institution) card.plaidInstitution = pc.institution;
     if (pc.limit != null) card.limit = pc.limit;
     if (pc.statementBalance != null) card.statementBalance = pc.statementBalance;
-    if (pc.min != null) card.min = pc.min;
+    // Banks report what's still owed toward this bill's minimum: Chase and
+    // Capital One drop it to $0 once it's paid. Keep that as minDue (for the
+    // due date it belongs to) and keep min as the card's usual minimum, so a
+    // paid bill doesn't make the plan think the card has no minimum.
+    if (pc.min != null) {
+      card.minDue = pc.min;
+      card.minDueFor = pc.dueDate || card.dueDate || null;
+      card.minDueAt = syncStartedAt;
+      if (pc.min > 0.005) card.min = pc.min;
+    }
     if (pc.dueDate) card.dueDate = pc.dueDate;
     if (pc.lastStatementDate) card.lastStatementDate = pc.lastStatementDate;
     // Fill in the rate from the bank when the app has none (or a plain 0%

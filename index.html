@@ -2538,7 +2538,7 @@ function renderCards() {
       const d = new Date(c.dueDate + 'T00:00:00');
       dueLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       const daysAway = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
-      dueSoon = daysAway >= 0 && daysAway <= 7 && (c.min || 0) > 0.005;
+      dueSoon = daysAway >= 0 && daysAway <= 7 && minDueNow(c) > 0.005;
     }
 
     const hasStatement = c.statementBalance != null && c.statementBalance > 0.005;
@@ -2565,7 +2565,7 @@ function renderCards() {
       </div>
       </div>
       <div class="meta">
-        <div class="meta-row editable min-payment-row" data-card-id="${c.id}"><span>Min payment${c.minMode === 'auto' ? ' <span style="color:var(--accent-bright);font-weight:400">(auto)</span>' : ''}</span><span style="${dueSoon ? 'color:var(--danger)' : ''}">${fmt(c.min || 0)}</span></div>
+        <div class="meta-row editable min-payment-row" data-card-id="${c.id}"><span>Min payment${c.minMode === 'auto' ? ' <span style="color:var(--accent-bright);font-weight:400">(auto)</span>' : ''}</span><span style="${dueSoon ? 'color:var(--danger)' : ''}">${fmt(c.min || 0)}${(c.min || 0) > 0.005 && c.balance > 0.005 && minDueNow(c) <= 0.005 ? ' <span style="color:var(--success);font-weight:500">· paid</span>' : ''}</span></div>
         <div class="meta-row editable due-date-row${dueSoon ? ' due-soon' : ''}" data-card-id="${c.id}"><span>Due date</span><span>${dueLabel}</span></div>
         <div class="meta-row editable credit-limit-row" data-card-id="${c.id}"><span>Credit limit</span><span${c.limit > 0 ? '' : ' class="unset"'}>${c.limit > 0 ? fmt(c.limit) : 'Set limit'}</span></div>
         <div class="meta-row editable statement-balance-row" data-card-id="${c.id}"><span>Statement balance</span><span${hasStatement ? '' : ' class="unset"'}>${hasStatement ? fmt(c.statementBalance) : 'Not set'}</span></div>
@@ -2577,7 +2577,7 @@ function renderCards() {
       </div>
       ${c.balance > 0.005 ? `
       <div class="full-payoff-actions">
-        ${c.min > 0 ? `<button class="mark-paid-btn card-pay-min-btn" data-card-id="${c.id}" title="Pay minimum: ${fmt(Math.min(c.min, c.balance))}">Pay min · ${fmt(Math.min(c.min, c.balance))}</button>` : ''}
+        ${minDueNow(c) > 0.005 ? `<button class="mark-paid-btn card-pay-min-btn" data-card-id="${c.id}" title="Pay minimum: ${fmt(minDueNow(c))}">Pay min · ${fmt(minDueNow(c))}</button>` : ''}
         ${hasStatement && c.statementBalance < c.balance - 0.005 ? `<button class="mark-paid-btn card-pay-statement-btn" data-card-id="${c.id}" title="Pay statement balance: ${fmt(Math.min(c.statementBalance, c.balance))}">Pay statement · ${fmt(Math.min(c.statementBalance, c.balance))}</button>` : ''}
         <button class="mark-paid-btn full-pay-btn" data-card-id="${c.id}">Pay in full</button>
         <button class="dismiss-btn full-dismiss-btn" data-card-id="${c.id}" title="You already paid this card off. Marks it paid without logging a new payment.">Already paid</button>
@@ -3450,22 +3450,23 @@ function renderUpcomingBanner() {
     banner.innerHTML = '';
     return;
   }
-  const dueTotal = upcoming.reduce((s, c) => s + ((c.min || 0) > 0.005 ? c.min : 0), 0);
+  const dueTotal = upcoming.reduce((s, c) => s + minDueNow(c), 0);
   const rows = upcoming.map(c => {
+    const due = minDueNow(c);
     // A genuine $0 minimum (e.g. Chase reports "no minimum payment due right
     // now" for this cycle) isn't something to "pay" or "mark as paid" -- show
     // it as a status instead of action buttons, so it doesn't read as if
     // there's a real amount owed.
-    const hasMinDue = (c.min || 0) > 0.005;
+    const hasMinDue = due > 0.005;
     const actions = hasMinDue
       ? `
-        <button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(c.min || 0)} payment to ${esc(c.name)}" aria-label="Pay the ${fmt(c.min || 0)} minimum on ${esc(c.name)}">Pay</button>
+        <button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(due)} payment to ${esc(c.name)}" aria-label="Pay the ${fmt(due)} minimum on ${esc(c.name)}">Pay</button>
         <button class="dismiss-btn" data-card-id="${c.id}" title="You already paid the minimum. Moves the due date to next cycle without logging a payment.">Already paid</button>
       `
       : `
         <div class="u-no-min">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          No minimum due
+          ${(c.min || 0) > 0.005 ? 'Minimum paid' : 'No minimum due'}
         </div>
       `;
     const d = new Date(c.dueDate + 'T00:00:00');
@@ -3476,9 +3477,9 @@ function renderUpcomingBanner() {
       <div class="u-date" aria-label="${c.dueLabel}"><span>${d.toLocaleDateString('en-US', { month: 'short' })}</span><b>${d.getDate()}</b></div>
       <div class="u-info">
         <div class="u-card"><i style="background:${c.color || 'var(--accent)'}"></i>${esc(c.name)}</div>
-        <div class="u-due">${hasMinDue ? `<span class="u-min-inline">${fmt(c.min || 0)} minimum</span> · ` : ''}${when.replace(/^Due /, hasMinDue ? '' : 'Due ')}</div>
+        <div class="u-due">${hasMinDue ? `<span class="u-min-inline">${fmt(due)} minimum</span> · ` : ''}${when.replace(/^Due /, hasMinDue ? '' : 'Due ')}</div>
       </div>
-      ${hasMinDue ? `<div class="u-min">${fmt(c.min || 0)}</div>` : ''}
+      ${hasMinDue ? `<div class="u-min">${fmt(due)}</div>` : ''}
       <div class="u-actions">${actions}</div>
     </div>
   `;
@@ -3613,7 +3614,7 @@ function dismissDueDate(cardId) {
 function markCardPaid(cardId) {
   const card = cards.find(c => c.id === cardId);
   if (!card) return;
-  const payAmount = Math.min(card.min || 0, card.balance);
+  const payAmount = minDueNow(card);
   if (payAmount <= 0) return;
   const previousDueDate = card.dueDate;
   card.balance = Math.max(0, card.balance - payAmount);
@@ -3774,8 +3775,7 @@ function achStats() {
   const cashback = rewards.filter(r => !r.deleted && r.type === 'cashback' && r.amount > 0).reduce((s, r) => s + r.amount, 0);
   const bestStreak = cards.reduce((m, c) => Math.max(m, c.cycleStreak || 0), 0);
   const now = new Date();
-  const uncovered = cards.filter(c => c.balance > 0.005 && (c.min || 0) > 0.005 && c.lastMinPaidCycle !== getCardCycleKey(c, now));
-  const minsDue = uncovered.reduce((s, c) => s + (c.min || 0), 0);
+  const minsDue = cards.reduce((s, c) => s + minDueNow(c), 0);
   const paidCards = cards.filter(c => c.balance <= 0.01).length;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const promoBeaten = cards.some(c => c.promoUntil && c.balance <= 0.01 && new Date(c.promoUntil + 'T00:00:00') >= today && (c.promoApr === 0 || c.promoApr === '0'));
@@ -4047,7 +4047,7 @@ function renderTiles() {
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const next = cards
-    .filter(c => c.balance > 0.005 && c.dueDate && (c.min || 0) > 0.005)
+    .filter(c => c.balance > 0.005 && c.dueDate && minDueNow(c) > 0.005)
     .map(c => ({ c, d: new Date(c.dueDate + 'T00:00:00') }))
     .filter(x => x.d >= today)
     .sort((a, b) => a.d - b.d)[0];
@@ -4413,7 +4413,7 @@ function renderNwCash() {
   const checking = accts.filter(a => a.subtype !== 'savings' && a.subtype !== 'cd' && a.subtype !== 'money market');
   const total = accts.reduce((s, a) => s + bal(a), 0);
   const inChecking = checking.reduce((s, a) => s + bal(a), 0);
-  const due = getUpcomingCards().reduce((s, c) => s + ((c.min || 0) > 0.005 ? c.min : 0), 0);
+  const due = getUpcomingCards().reduce((s, c) => s + minDueNow(c), 0);
   let verdict = '';
   if (checking.length && due > 0.005) {
     verdict = inChecking >= due
@@ -4986,16 +4986,15 @@ function allocateBalancedZeroApr(zeroCards, remaining, pay, budget, monthsFromNo
 }
 
 function getStatementTarget(card) {
-  const statement = Math.max(0, Math.min(Number(card.statementBalance) || 0, Number(card.balance) || 0));
-  return statement;
+  return statementLeft(card);
 }
 
 function calculateAllocation(amount, strategy) {
   const active = cards.filter(c => c.balance > 0.005);
   if (active.length === 0) return { plan: [], leftover: amount, error: 'no-debt' };
 
-  const totalMins = active.reduce((s, c) => s + Math.min(c.min || 0, c.balance), 0);
-  if (amount < totalMins) return { plan: [], leftover: 0, error: 'below-min', totalMins };
+  const totalMins = active.reduce((s, c) => s + minDueNow(c), 0);
+  if (amount < totalMins - 0.005) return { plan: [], leftover: 0, error: 'below-min', totalMins };
 
   const remaining = {}, pay = {}, minimumPaid = {}, statementExtra = {}, strategyExtra = {};
   active.forEach(c => {
@@ -5008,9 +5007,11 @@ function calculateAllocation(amount, strategy) {
 
   let budget = amount;
 
-  // Layer 1: protect every account by covering its required minimum.
+  // Layer 1: protect every account by covering what's still owed toward its
+  // minimum. A minimum already paid this bill needs nothing, so that money
+  // goes to the strategy instead.
   active.forEach(c => {
-    const m = Math.min(c.min || 0, remaining[c.id]);
+    const m = Math.min(minDueNow(c), remaining[c.id]);
     pay[c.id] += m;
     minimumPaid[c.id] += m;
     remaining[c.id] -= m;
@@ -5091,6 +5092,7 @@ function calculateAllocation(amount, strategy) {
       payoff: remaining[c.id] <= 0.005,
       earmarked: earmarkApplied[c.id] ? Math.round(earmarkApplied[c.id] * 100) / 100 : 0,
       minimumPaid: Math.round(minimumPaid[c.id] * 100) / 100,
+      minAlreadyPaid: (c.min || 0) > 0.005 && minDueNow(c) <= 0.005,
       statementBalance: Math.round(statementBalance * 100) / 100,
       statementExtra: Math.round(statementExtra[c.id] * 100) / 100,
       newerBalance: Math.round(newerBalance * 100) / 100,
@@ -5292,7 +5294,7 @@ function renderPlanner(amount) {
           <span class="prio">${i + 1}</span>
           <div>
             <div class="pname">${esc(p.name)}</div>
-            <div class="pnote">${aprLabel}${p.payoff ? ' · pays off this card' : ''}</div>
+            <div class="pnote">${aprLabel}${p.payoff ? ' · pays off this card' : p.minAlreadyPaid ? ' · minimum already paid' : ''}</div>
             ${fundingLine}
             ${balanceAfterLine}
           </div>
@@ -5456,6 +5458,80 @@ function minimumPaymentFor(c, balanceBeforeInterest, interest) {
   const floor = (c.min || 0) > 0 ? c.min : DEFAULT_MIN_PAYMENT;
   return Math.max(floor, interest + balanceBeforeInterest * 0.01);
 }
+
+// ===== Minimums: this bill vs. future months =====
+// card.min is the card's usual monthly minimum. card.minDue is what the bank
+// said is still owed toward the current bill (Chase and Capital One report $0
+// once it's paid; Amex keeps reporting the full minimum). minDueFor is the due
+// date that number belongs to, minDueAt when the bank said it.
+
+// Payments made since the card's last statement: the larger of what the app
+// logged and the payments the bank shows on the card, so one payment that's
+// in both isn't counted twice. null when the statement date isn't known.
+function paidSinceStatement(c) {
+  if (!c.lastStatementDate) return null;
+  const since = c.lastStatementDate;
+  const logged = history
+    .filter(h => h.cardId === c.id && h.type === 'payment' && !h.deleted && localDay(h.date) >= since)
+    .reduce((s, h) => s + (Number(h.amount) || 0), 0);
+  const ids = [c.plaidAccountId, ...(c.plaidAltIds || [])].filter(Boolean);
+  const atBank = ids.length ? ((bankData && bankData.transactions) || [])
+    .filter(t => ids.includes(t.accountId) && t.amount < 0 && !t.pending && (t.category === 'LOAN_PAYMENTS' || t.category === 'TRANSFER_IN') && t.date >= since)
+    .reduce((s, t) => s - t.amount, 0) : 0;
+  return Math.max(logged, atBank);
+}
+function localDay(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? String(iso || '').slice(0, 10) : d.toLocaleDateString('en-CA');
+}
+
+// What's still owed toward this bill's minimum. 0 means it's paid.
+function minDueNow(c) {
+  const bal = Math.max(0, Number(c.balance) || 0);
+  if (bal <= 0.005) return 0;
+  const usual = Math.max(0, Number(c.min) || 0);
+  if (c.lastMinPaidCycle && c.lastMinPaidCycle === getCardCycleKey(c, new Date())) return 0;
+  const paid = paidSinceStatement(c);
+  const today = new Date().toLocaleDateString('en-CA');
+  if (c.minDue != null && c.minDueFor && c.minDueFor === c.dueDate && c.dueDate >= today) {
+    let due = Math.max(0, Number(c.minDue) || 0);
+    // Payments you logged here after the bank last reported.
+    const since = c.minDueAt || '';
+    const loggedAfter = history
+      .filter(h => h.cardId === c.id && h.type === 'payment' && !h.deleted && h.note !== 'Auto-detected from bank sync' && String(h.date || '') > since)
+      .reduce((s, h) => s + (Number(h.amount) || 0), 0);
+    due = Math.max(0, due - loggedAfter);
+    // Banks like Amex keep showing the full minimum after it's paid.
+    if (paid != null && paid >= Math.max(due, usual) - 0.005) due = 0;
+    return Math.round(Math.min(due, bal) * 100) / 100;
+  }
+  if (paid != null) return Math.round(Math.min(Math.max(0, usual - paid), bal) * 100) / 100;
+  return Math.min(usual, bal);
+}
+
+// What's left of the last statement balance (pay this by the due date to
+// avoid interest): the statement minus payments made since it closed.
+function statementLeft(c) {
+  const stmt = Math.max(0, Math.min(Number(c.statementBalance) || 0, Number(c.balance) || 0));
+  const paid = paidSinceStatement(c);
+  return paid == null ? stmt : Math.max(0, Math.round((stmt - paid) * 100) / 100);
+}
+
+// A card's minimum in a plan month. Month 1 is this bill (what's still owed,
+// so a paid minimum frees that money for the plan); later months use the
+// card's usual minimum, or interest plus 1% when that's more, like banks do.
+function planMinimum(c, month, balanceBeforeInterest, interest) {
+  if (month <= 1) return minDueNow(c);
+  return minimumPaymentFor(c, balanceBeforeInterest, interest);
+}
+
+// What all cards need each month from now on, for "below your minimums" checks.
+function usualMonthlyMinimums() {
+  return cards.filter(c => c.balance > 0.005).reduce((s, c) => {
+    const interest = c.balance * (getEffectiveApr(c, 1) / 100 / 12);
+    return s + Math.min(c.balance + interest, minimumPaymentFor(c, c.balance, interest));
+  }, 0);
+}
 function cardsMissingMinimum() {
   return cards.filter(c => c.balance > 0.005 && !((c.min || 0) > 0));
 }
@@ -5472,7 +5548,7 @@ function simulateMinimumOnly() {
       if (start > 0.01) {
         const interest = start * (getEffectiveApr(c, months) / 100 / 12);
         totalInterest += interest;
-        const pay = Math.min(start + interest, minimumPaymentFor(c, start, interest));
+        const pay = Math.min(start + interest, planMinimum(c, months, start, interest));
         balances[c.id] = start + interest - pay;
       }
     });
@@ -5496,10 +5572,14 @@ function simulateAvalanche(monthlyBudget, strategy) {
 
   while (Object.values(balances).some(b => b > 0.01) && months < 600) {
     months++;
+    const start = {}, interestOf = {};
     cards.forEach(c => {
+      start[c.id] = balances[c.id];
+      interestOf[c.id] = 0;
       if (balances[c.id] > 0) {
         const interest = balances[c.id] * (getEffectiveApr(c, months) / 100 / 12);
         balances[c.id] += interest;
+        interestOf[c.id] = interest;
         totalInterest += interest;
       }
     });
@@ -5509,9 +5589,10 @@ function simulateAvalanche(monthlyBudget, strategy) {
     const paid = {};
     active.forEach(c => { paid[c.id] = 0; });
 
-    // Minimums first.
+    // Every card's minimum first (this month's bill, then the usual minimum),
+    // so the strategy only decides where the extra goes.
     active.forEach(c => {
-      const pay = Math.min(c.min || 0, balances[c.id], remainingBudget);
+      const pay = Math.min(planMinimum(c, months, start[c.id], interestOf[c.id]), balances[c.id], remainingBudget);
       balances[c.id] -= pay;
       paid[c.id] += pay;
       remainingBudget -= pay;
@@ -5537,8 +5618,7 @@ function simulateAvalanche(monthlyBudget, strategy) {
 }
 
 function computeRequiredMonthlyPayment(targetMonths, strategy) {
-  const active = cards.filter(c => c.balance > 0.005);
-  const totalMins = active.reduce((s, c) => s + (c.min || 0), 0);
+  const totalMins = Math.ceil(usualMonthlyMinimums() * 100) / 100;
   const owed = totalOwed();
 
   if (owed <= 0.01) return { possible: true, amount: 0, reason: 'paid-off' };
@@ -5568,16 +5648,20 @@ function simulateUpToMonth(monthlyBudget, monthCount, strategy) {
   const order = getStrategyOrder(cards, strategy);
   const payoffMonth = {};
   for (let month = 1; month <= monthCount; month++) {
+    const start = {}, interestOf = {};
     order.forEach(c => {
+      start[c.id] = balances[c.id];
+      interestOf[c.id] = 0;
       if (balances[c.id] > 0) {
         const interest = balances[c.id] * (getEffectiveApr(c, month) / 100 / 12);
         balances[c.id] += interest;
+        interestOf[c.id] = interest;
       }
     });
     let remaining = monthlyBudget;
     order.forEach(c => {
       if (balances[c.id] > 0) {
-        const pay = Math.min(c.min || 0, balances[c.id], remaining);
+        const pay = Math.min(planMinimum(c, month, start[c.id], interestOf[c.id]), balances[c.id], remaining);
         balances[c.id] -= pay;
         remaining -= pay;
       }
@@ -5722,8 +5806,8 @@ function renderSavings(monthlyBudget) {
     resultBox.innerHTML = '<p class="planner-warn" style="color:var(--success)">All cards are paid off, nothing left to project.</p>';
     return;
   }
-  const totalMins = active.reduce((s, c) => s + Math.min(c.min || 0, c.balance), 0);
-  if (monthlyBudget < totalMins) {
+  const totalMins = usualMonthlyMinimums();
+  if (monthlyBudget < totalMins - 0.005) {
     resultBox.innerHTML = `<p class="planner-warn">That's below the combined minimum payments (${fmt(totalMins)}). Add more to see a projection.</p>`;
     return;
   }
@@ -5781,9 +5865,8 @@ function renderWhatIf() {
     resultBox.innerHTML = '<p class="planner-warn" style="color:var(--success)">All cards are already paid off.</p>';
     return;
   }
-  const active = cards.filter(c => c.balance > 0.005);
-  const totalMins = active.reduce((s, c) => s + (c.min || 0), 0);
-  if (val < totalMins) {
+  const totalMins = usualMonthlyMinimums();
+  if (val < totalMins - 0.005) {
     resultBox.innerHTML = `<p class="planner-warn">Below your combined minimums (${fmt(totalMins)}) — drag further right to see a payoff estimate.</p>`;
     return;
   }
@@ -5797,7 +5880,7 @@ function renderWhatIf() {
   const mo = fmtDuration;
   const noMin = cardsMissingMinimum();
   const noMinNote = noMin.length
-    ? ` ${noMin.length === 1 ? esc(noMin[0].name) + ' has' : noMin.length + ' cards have'} no minimum entered, so ${noMin.length === 1 ? 'it counts' : 'they count'} as ${fmt(DEFAULT_MIN_PAYMENT)} a month here.`
+    ? ` ${noMin.length === 1 ? esc(noMin[0].name) + ' has' : noMin.length + ' cards have'} no usual minimum on file yet, so ${noMin.length === 1 ? 'it counts' : 'they count'} as ${fmt(DEFAULT_MIN_PAYMENT)} a month (or interest plus 1%, if more) after this month.`
     : '';
   resultBox.innerHTML = `
     <div class="wi-hero">
@@ -6076,8 +6159,8 @@ function renderAffordability() {
   const total = reserves.filter(r => !r.deleted).reduce((s, r) => s + r.amount, 0);
   const active = cards.filter(c => c.balance > 0.005);
   const now = new Date();
-  const uncovered = active.filter(c => c.lastMinPaidCycle !== getCardCycleKey(c, now));
-  const totalMins = uncovered.reduce((s, c) => s + (c.min || 0), 0);
+  const uncovered = active.filter(c => minDueNow(c) > 0.005);
+  const totalMins = uncovered.reduce((s, c) => s + minDueNow(c), 0);
   const n = uncovered.length;
   const cardsWord = n + ' card' + (n === 1 ? '' : 's');
 
@@ -8500,14 +8583,15 @@ function buildReminderSchedule() {
   const setAside = reserves.filter(r => !r.deleted).reduce((s, r) => s + r.amount, 0);
   const items = [];
   cards.filter(c => c.balance > 0.005 && c.dueDate).forEach(c => {
+    const dueNow = minDueNow(c);
     for (let cycle = 0; cycle < 2; cycle++) {
-      if (cycle === 0 && !((c.min || 0) > 0.005)) continue;   // like the emails: skip a genuine $0 minimum
+      if (cycle === 0 && !(dueNow > 0.005)) continue;   // this bill's minimum is paid (or there is none)
       const due = new Date(c.dueDate + 'T09:00:00');
       if (cycle) due.setMonth(due.getMonth() + cycle);
       REMINDER_DAYS.forEach(d => {
         const at = new Date(due); at.setDate(at.getDate() - d);
         if (at.getTime() < now - 3600000 || at.getTime() > horizon) return;
-        items.push({ c, cycle, d, at: at.getTime(), due, iso: due.toLocaleDateString('en-CA'), dueLabel: due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) });
+        items.push({ c, min: cycle === 0 ? dueNow : (c.min || 0), cycle, d, at: at.getTime(), due, iso: due.toLocaleDateString('en-CA'), dueLabel: due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) });
       });
     }
   });
@@ -8518,7 +8602,7 @@ function buildReminderSchedule() {
     const group = byDay[day].sort((a, b) => a.due - b.due);
     const at = Math.min(...group.map(g => g.at));
     if (group.length === 1) {
-      const { c, cycle, d, iso, dueLabel } = group[0];
+      const { c, min, cycle, d, iso, dueLabel } = group[0];
       const title = `💳 ${c.name}: due ${whenLabel(d)}`;
       let lines;
       if (cycle === 0) {
@@ -8527,12 +8611,12 @@ function buildReminderSchedule() {
         const interest = c.balance * (apr / 100 / 12);
         const util = c.limit > 0 ? Math.round(c.balance / c.limit * 100) : null;
         lines = [
-          `${fmt(c.min)} minimum due ${dueLabel}`,
+          `${fmt(min)} minimum due ${dueLabel}`,
           `${fmt(c.balance)} balance` + (promo
             ? ` · 0% promo until ${new Date(c.promoUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
             : ` · about ${fmt(interest)}/mo interest`) + (util != null ? ` · ${util}% used` : ''),
-          setAside >= c.min - 0.005 ? `✅ Your ${fmt(setAside)} set aside covers it`
-            : setAside > 0.005 ? `⚠️ ${fmt(c.min - setAside)} short in set-aside cash`
+          setAside >= min - 0.005 ? `✅ Your ${fmt(setAside)} set aside covers it`
+            : setAside > 0.005 ? `⚠️ ${fmt(min - setAside)} short in set-aside cash`
             : `💡 Nothing set aside for it yet`
         ];
         if ((c.cycleStreak || 0) > 0) lines.push(`🔥 ${c.cycleStreak} on time in a row`);
@@ -8541,8 +8625,8 @@ function buildReminderSchedule() {
       }
       return { id: `${c.id}:${iso}:${d}`, at, title, body: fitLines(lines), url: './' };
     }
-    const totalMin = group.reduce((s, g) => s + (g.cycle === 0 ? (g.c.min || 0) : 0), 0);
-    const lines = group.map(g => `${g.c.name}: ${g.cycle === 0 ? fmt(g.c.min) + ' ' : ''}due ${g.dueLabel} (${whenLabel(g.d)})`);
+    const totalMin = group.reduce((s, g) => s + (g.cycle === 0 ? g.min : 0), 0);
+    const lines = group.map(g => `${g.c.name}: ${g.cycle === 0 ? fmt(g.min) + ' ' : ''}due ${g.dueLabel} (${whenLabel(g.d)})`);
     if (totalMin > 0.005) lines.push(setAside >= totalMin - 0.005 ? `✅ ${fmt(totalMin)} total, covered by your set-aside`
       : setAside > 0.005 ? `⚠️ ${fmt(totalMin)} total, ${fmt(totalMin - setAside)} short in set-aside`
       : `💡 ${fmt(totalMin)} total, nothing set aside yet`);
@@ -8634,8 +8718,8 @@ async function previewNextReminder() {
   const list = buildReminderSchedule();
   let r = list[0];
   if (!r) {
-    const c = cards.filter(x => x.balance > 0.005 && (x.min || 0) > 0.005 && x.dueDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-    r = c ? { title: `💳 ${c.name}: payment coming up`, body: `${fmt(c.min)} minimum due ${new Date(c.dueDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` }
+    const c = cards.filter(x => x.balance > 0.005 && minDueNow(x) > 0.005 && x.dueDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+    r = c ? { title: `💳 ${c.name}: payment coming up`, body: `${fmt(minDueNow(c))} minimum due ${new Date(c.dueDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` }
           : { title: '💳 Nothing due right now', body: 'Every card is paid or has no minimum due.' };
   }
   const reg = await navigator.serviceWorker.ready;
