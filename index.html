@@ -1848,9 +1848,13 @@
   html.v2 .v2-sum .nw-head { cursor: pointer; }
   html.v2 .v2-sum:not(.open)::after { content: attr(data-sum); position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-secondary); font-variant-numeric: tabular-nums; pointer-events: none; }
   html.v2 .v2-sum::before { content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--text-muted); transition: transform .2s ease; pointer-events: none; }
-  html.v2 .v2-sum.open::before { top: 30px; transform: rotate(90deg); }
+  html.v2 .v2-sum.open::before { display: none; }
+  html.v2 .v2-sum.open .nw-head { display: flex; align-items: center; gap: 12px; }
+  html.v2 .v2-sum.open .nw-head > :first-child { margin-right: auto; }
+  html.v2 .v2-sum.open .nw-head::after { content: '›'; flex: none; width: 18px; text-align: center; font-size: 22px; line-height: 1; color: var(--text-muted); transform: rotate(-90deg); }
   html.v2 #nw-cash.v2-sum:not(.open) .nw-total { font-size: 15px !important; font-weight: 500 !important; color: var(--text-secondary) !important; }
   html.v2 #nw-cash.v2-sum .nw-head { padding-right: 22px; }
+  html.v2 #nw-cash.v2-sum.open .nw-head { padding-right: 0; }
 
   /* Planner: plan first, tools as folded rows */
   html.v2 .v2-plan-total { margin: 2px 0 0; font-family: var(--display); font-size: 30px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
@@ -4725,6 +4729,8 @@ function renderNwFlow() {
     if (h.type === 'payment') b.paid += h.amount; else if (h.type === 'charge') b.charged += h.amount;
   });
   months.forEach(x => { x.paid = Math.round(x.paid * 100) / 100; x.charged = Math.max(0, Math.round(x.charged * 100) / 100); });
+  // Drop empty months at the start (before any data), so the chart doesn't open on a blank column
+  while (months.length > 1 && months[0].paid < 0.005 && months[0].charged < 0.005) months.shift();
   const max = Math.max(1, ...months.map(x => Math.max(x.paid, x.charged)));
   const totPaid = months.reduce((s, x) => s + x.paid, 0), totCharged = months.reduce((s, x) => s + x.charged, 0);
   const h = v => v > 0.005 ? Math.max(3, v / max * 100).toFixed(1) + '%' : '0';
@@ -4738,7 +4744,7 @@ function renderNwFlow() {
     : totCharged > totPaid + 0.005 ? `You charged <b class="tone-bad">${fmt(totCharged - totPaid)}</b> more than you paid.` : 'Nothing logged yet.';
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="nw-flow-title">Paid vs charged</h3><button type="button" class="nw-link" data-go-tab="more">History ›</button></div>
-    <p class="nw-muted nw-verdict">${verdict} Last 4 months${fromBank ? ', from your card transactions' : ''}.</p>
+    <p class="nw-muted nw-verdict">${verdict} ${months.length > 1 ? `Last ${months.length} months` : 'This month'}${fromBank ? ', from your card transactions' : ''}.</p>
     <div class="nw-bars" role="img" aria-label="Payments and charges for the last 4 months">${bars}</div>
     <div class="nw-legend"><span><b class="p"></b>Paid ${fmt(totPaid)}</span><span><b class="c"></b>Charged ${fmt(totCharged)}</span></div>`);
 }
