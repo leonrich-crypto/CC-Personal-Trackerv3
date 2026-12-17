@@ -1618,7 +1618,7 @@
   html.v2 :is(.nw-card, .form-box, .upcoming-box, .block, .more-detail, .nw-allcards) { border-top: 1px solid var(--v2-line) !important; padding-top: 18px !important; padding-bottom: 18px !important; }
   html.v2 .nw-head { margin-bottom: 10px !important; }
   html.v2 :is(.nw-head h3, .upcoming-box h3, .block-head h3, .form-box > p:first-child, details.fold-box > summary) { font-size: 20px !important; font-weight: 700 !important; letter-spacing: -0.3px !important; text-transform: none !important; color: var(--text-primary) !important; }
-  html.v2 .nw-grid, html.v2 .more-grid, html.v2 .plan-grid, html.v2 .rw-grid { gap: 0 !important; }
+  html.v2 .nw-grid, html.v2 .more-grid, html.v2 .plan-grid, html.v2 .rw-grid { gap: 0 !important; margin-bottom: 0 !important; }
   html.v2 :is(.box-sub, .nw-muted.lead) { font-size: 14px !important; }
   html.v2 .tab-panel > .form-box > p:first-child + p.box-sub { display: none; }
   /* Rows inside a section: hairlines, no inner tiles */
@@ -1798,6 +1798,34 @@
   html.v2 #v2-settings.v2-push .v2-page:not([hidden]) { animation: v2in .28s cubic-bezier(.2,.8,.2,1); }
   @keyframes v2up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { html.v2 #v2-settings:not([hidden]), html.v2 #v2-settings .v2-page { animation: none !important; } }
+
+  /* ===== New look: detail polish (Dec 2026) ===== */
+  /* Line breaks: balanced headings, no orphan words in paragraphs */
+  html.v2 :is(h1, h2, h3, .cf-name, #v2-hero .date) { text-wrap: balance; }
+  html.v2 :is(p, .nw-tip .t, .box-sub, .v2-foot, .nw-muted) { text-wrap: pretty; }
+  /* Everything starts on the same left edge */
+  html.v2 .upcoming-row .u-date { width: auto !important; min-width: 34px; padding: 0 !important; align-items: flex-start !important; text-align: left !important; }
+  html.v2 .nw-recap-link { padding-left: 2px !important; padding-right: 2px !important; }
+  /* A folded row is just a row: no empty band under it */
+  html.v2 details:is(.fold-box, .nw-allcards, .more-detail):not([open]) { padding-top: 4px !important; padding-bottom: 4px !important; }
+  /* Card tags in lists: a dot and the name, no grey pill */
+  html.v2 .sa-tag { background: none !important; padding: 0 !important; border: 0 !important; color: var(--text-secondary) !important; font-weight: 500 !important; }
+  /* Icons sit on the page, not in outlined tiles */
+  html.v2 .ach-ico { border: 0 !important; background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important; border-radius: 50% !important; }
+  html.v2 .ach.got .ach-ico { background: color-mix(in srgb, var(--success) 14%, transparent) !important; }
+  html.v2 .txn-icon { border: 0 !important; background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important; }
+  /* Concentric radii: card face 16 → its pill 8; settings group 14 → segmented 9 → segment 7 */
+  html.v2 .cf .cf-pill { border-radius: 8px; }
+  /* Depth from soft layered shadows, not outlines */
+  html.v2 .cf { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.10), 0 1px 2px rgba(0,0,0,.25), 0 10px 24px -12px rgba(0,0,0,.55) !important; }
+  html.v2 #v2-settings .v2-group { box-shadow: 0 0 0 .5px color-mix(in srgb, var(--text-primary) 6%, transparent); }
+  html.v2 .list-pager button { border-color: transparent !important; background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important; }
+  /* Hairlines: half a pixel on Retina, like iOS separators */
+  @media (min-resolution: 2dppx) {
+    html.v2 :is(.nw-card, .form-box, .upcoming-box, .block, .more-detail, .nw-allcards) { border-top-width: .5px !important; }
+    html.v2 .upcoming-row + .upcoming-row { border-top-width: .5px; }
+    html.v2 { --v2-line: color-mix(in srgb, var(--text-primary) 13%, transparent); }
+  }
 </style>
 </head>
 <body>
