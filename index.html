@@ -9468,16 +9468,24 @@ function getPaidOffPct() {
   try { const t = buildTrendData().totalSeries; if (t.length) peak = Math.max(owed, ...t); } catch (e) {}
   return peak > 0.01 ? Math.round((peak - owed) / peak * 100) : 100;
 }
-// Once a month: a nudge to type in the new credit score (on the 2nd, after the recap)
+// A nudge to type in the new credit score: the 2nd of each month (after the recap), and again
+// on the 16th if that month's score still isn't in. Nothing is sent once it's updated.
 function buildScoreReminder() {
   if (!cards.length) return [];
   const now = new Date();
   const last = liveScores()[0];
-  let at = new Date(now.getFullYear(), now.getMonth(), 2, 10, 30, 0);
-  if (at <= now || (last && new Date(last.date) >= new Date(now.getFullYear(), now.getMonth(), 1))) at = new Date(now.getFullYear(), now.getMonth() + 1, 2, 10, 30, 0);
-  const ym = at.toLocaleDateString('en-CA').slice(0, 7);
   const body = last ? `Last time: ${last.score} on ${new Date(last.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. Check your card’s app and add this month’s.` : 'Check your card’s app and add your score to track it.';
-  return [{ id: `score:${ym}`, at: at.getTime(), title: '\uD83D\uDCC8 Time to update your credit score', body, url: './?score=1' }];
+  const out = [];
+  for (let k = 0; k < 2 && out.length < 2; k++) {
+    const y = now.getFullYear(), m = now.getMonth() + k;
+    const monthStart = new Date(y, m, 1);
+    if (last && new Date(last.date) >= monthStart) continue;   // already updated that month
+    [[2, 'Time to update your credit score'], [16, 'Your credit score is waiting']].forEach(([day, title]) => {
+      const at = new Date(y, m, day, 10, 30, 0);
+      if (at > now && out.length < 2) out.push({ id: `score:${at.toLocaleDateString('en-CA')}`, at: at.getTime(), title: '\uD83D\uDCC8 ' + title, body, url: './?score=1' });
+    });
+  }
+  return out;
 }
 
 function buildMonthlyRecap() {
