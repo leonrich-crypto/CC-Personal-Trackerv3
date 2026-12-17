@@ -4809,12 +4809,11 @@ function renderNwCredit() {
     </div>`);
 }
 
-function renderNwFlow() {
-  const box = document.getElementById('nw-flow');
-  if (!box) return;
+// Paid and charged per month on the cards (bank transactions first, then logged history)
+function cardFlowMonths(n) {
   const now = new Date();
   const months = [];
-  for (let i = 3; i >= 0; i--) {
+  for (let i = n - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     months.push({ y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleDateString('en-US', { month: 'short' }), paid: 0, charged: 0 });
   }
@@ -4845,6 +4844,13 @@ function renderNwFlow() {
   });
   months.forEach(x => { x.paid = Math.round(x.paid * 100) / 100; x.charged = Math.max(0, Math.round(x.charged * 100) / 100); });
   // Drop empty months at the start (before any data), so the chart doesn't open on a blank column
+  return months;
+}
+
+function renderNwFlow() {
+  const box = document.getElementById('nw-flow');
+  if (!box) return;
+  const months = cardFlowMonths(4);
   while (months.length > 1 && months[0].paid < 0.005 && months[0].charged < 0.005) months.shift();
   const max = Math.max(1, ...months.map(x => Math.max(x.paid, x.charged)));
   const totPaid = months.reduce((s, x) => s + x.paid, 0), totCharged = months.reduce((s, x) => s + x.charged, 0);
@@ -5072,19 +5078,19 @@ function v2Greeting() {
   const when = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
     + ' · ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const owed = Math.max(0, totalOwed());
-  let peak = owed;
-  try { const t = buildTrendData().totalSeries; if (t && t.length) peak = Math.max(peak, ...t); } catch (e) {}
-  const pct = peak > 0.01 ? Math.round(Math.max(0, Math.min(100, (peak - owed) / peak * 100))) : 0;
   const live = cards.filter(c => !c.deleted && !c.archived);
   const banked = live.some(c => c.plaidAccountId) || (bankData && bankData.accounts && bankData.accounts.length);
   let nudge;
   if (!live.length) nudge = 'Add a card to get started.';
   else if (owed < 0.01) nudge = 'Every card is paid off. Nice work.';
   else if (!banked) nudge = 'Let’s get banking: connect your bank in Settings.';
-  else if (pct >= 75) nudge = `${pct}% paid off. Almost there.`;
-  else if (pct >= 40) nudge = `${pct}% paid off. Keep it going.`;
-  else if (pct > 0) nudge = `${pct}% paid off. Time to pay off those cards.`;
-  else nudge = 'Time to pay off those cards.';
+  else {
+    // This month on the cards: what was used against what was paid off
+    const m = cardFlowMonths(1)[0];
+    const mon = now.toLocaleDateString('en-US', { month: 'long' });
+    nudge = `${mon}: ${fmt(m.charged)} used, ${fmt(m.paid)} paid off.`;
+    if (m.charged > m.paid + 0.5) nudge += ' Time to pay off those cards.';
+  }
   const hi = DEMO_MODE ? 'Welcome back' : 'Welcome, Richard';
   setHtmlIfChanged(h1, `<span class="v2-when">${when}</span><span class="v2-hi">${hi}</span>`);
   sub.textContent = nudge;
