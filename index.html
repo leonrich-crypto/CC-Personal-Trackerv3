@@ -1955,6 +1955,13 @@
   html.v2 .nw-lim .l i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
   html.v2 .nw-lim .l i.o { background: var(--accent); opacity: .6; }
   html.v2 .nw-lim .l i.m { background: var(--warning); }
+  html.v2 .nw-score { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0 4px; padding-top: 12px; border-top: .5px solid var(--v2-line); }
+  html.v2 .nw-score .k { display: block; font-size: 15px; color: var(--text-primary); font-weight: 600; }
+  html.v2 .nw-score .s { display: block; margin-top: 2px; font-size: 13px; color: var(--text-secondary); }
+  html.v2 .nw-score .r { display: flex; align-items: center; gap: 10px; flex: none; }
+  html.v2 .nw-score .v { font-family: var(--display); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  html.v2 .nw-score .nw-link { min-height: 44px; }
+  html.v2 .nw-score-form input { width: 6.5em; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 17px; }
   html.v2 .v2rw-crow { padding: 12px 0; }
   html.v2 .v2rw-crow + .v2rw-crow { border-top: .5px solid var(--v2-line); }
   html.v2 .v2rw-crow .t { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
@@ -2732,6 +2739,8 @@ let achievements = JSON.parse(localStorage.getItem('cc-tracker-achievements-v2')
 // straight to plaid-bridge's /loyalty-update route while you're on a loyalty
 // site yourself -- no credentials stored anywhere, no scheduled automation.
 let loyaltyPrograms = JSON.parse(localStorage.getItem('cc-tracker-loyalty-v2') || 'null') || [];
+// Credit scores typed in by hand: { id, score (300–850), date (ISO), deleted }. Synced.
+let creditScores = (() => { try { return JSON.parse(localStorage.getItem('cc-tracker-credit-scores') || 'null') || []; } catch (e) { return []; } })();
 // Tombstones for deliberately-removed cards. Kept separate from `cards`
 // itself (which always holds only live cards, so none of the dozens of
 // existing `cards.filter/find` call sites need to change) purely so the
@@ -2856,6 +2865,7 @@ function saveData() {
   localStorage.setItem('cc-tracker-rewards-v2', JSON.stringify(rewards));
   localStorage.setItem('cc-tracker-achievements-v2', JSON.stringify(achievements));
   localStorage.setItem('cc-tracker-loyalty-v2', JSON.stringify(loyaltyPrograms));
+  localStorage.setItem('cc-tracker-credit-scores', JSON.stringify(creditScores));
   localStorage.setItem('cc-tracker-card-deletions-v2', JSON.stringify(cardDeletions));
   if (lastPlaidSyncAt) localStorage.setItem('cc-tracker-last-plaid-sync-at', lastPlaidSyncAt);
   const ts = new Date().toISOString();
@@ -4797,6 +4807,32 @@ function renderNwProgress() {
     + `<span class="nw-seg" role="group" aria-label="Compare with">${sw('week', '1W')}${sw('month', '1M')}</span>`);
 }
 
+function creditScoreRating(v) {
+  if (v >= 800) return { name: 'Exceptional', tone: 'good' };
+  if (v >= 740) return { name: 'Very good', tone: 'good' };
+  if (v >= 670) return { name: 'Good', tone: 'ok' };
+  if (v >= 580) return { name: 'Fair', tone: 'warn' };
+  return { name: 'Poor', tone: 'bad' };
+}
+document.addEventListener('click', e => {
+  const box = document.getElementById('nw-month');
+  if (!box || !box.contains(e.target)) return;
+  if (e.target.closest('[data-score-edit]')) { box.dataset.scoreOpen = '1'; renderNwMonth(); const i = document.getElementById('nw-score-in'); if (i) i.focus(); }
+  else if (e.target.closest('[data-score-cancel]')) { box.dataset.scoreOpen = '0'; renderNwMonth(); }
+  else if (e.target.closest('[data-score-save]')) saveCreditScore();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'nw-score-in') { e.preventDefault(); saveCreditScore(); } });
+function saveCreditScore() {
+  const v = Math.round(parseFloat(document.getElementById('nw-score-in').value));
+  if (!(v >= 300 && v <= 850)) { showReminder('Check the score', 'Credit scores run from 300 to 850.'); return; }
+  const today = new Date().toISOString().slice(0, 10);
+  // One entry per day: a second save the same day replaces the first
+  creditScores.forEach(x => { if (!x.deleted && (x.date || '').slice(0, 10) === today) { x.deleted = true; x.deletedAt = new Date().toISOString(); } });
+  creditScores.push({ id: 'cs_' + Date.now(), score: v, date: new Date().toISOString() });
+  const box = document.getElementById('nw-month'); if (box) box.dataset.scoreOpen = '0';
+  saveData(); render();
+}
+
 // All cards combined: what was used on them this month against what was paid off
 function renderNwMonth() {
   const box = document.getElementById('nw-month');
@@ -4829,6 +4865,26 @@ function renderNwMonth() {
       <div class="l"><span><i class="o"></i>Owed now ${fmt(u.used)}, <b class="tone-${r.tone}">${pctTxt(u.pct)}</b></span><span><i class="m"></i>Used in ${mon} ${pctTxt(monthPct)}</span></div>
     </div>`;
   }
+  // Credit score, typed in by hand (from the card's app or a credit bureau)
+  const sc = creditScores.filter(x => !x.deleted && x.score > 0).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const editing = box.dataset.scoreOpen === '1';
+  // Don't redraw while the score is being typed (a redraw would drop what was typed)
+  if (editing && document.getElementById('nw-score-in')) return;
+  let scoreHtml;
+  if (sc.length && !editing) {
+    const r = creditScoreRating(sc[0].score);
+    const prev = sc[1];
+    const diff = prev ? sc[0].score - prev.score : 0;
+    const chg = prev && diff ? ` <span class="${diff > 0 ? 'tone-good' : 'tone-bad'}">${diff > 0 ? '↑' : '↓'} ${Math.abs(diff)}</span>` : '';
+    scoreHtml = `<div class="nw-score"><div><span class="k">Credit score</span><span class="s">${r.name} · updated ${new Date(sc[0].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div>
+      <div class="r"><span class="v tone-${r.tone}">${sc[0].score}</span>${chg}<button type="button" class="nw-link" data-score-edit>Update</button></div></div>`;
+  } else if (editing) {
+    scoreHtml = `<div class="nw-score nw-score-form"><label for="nw-score-in" class="k">Credit score</label>
+      <div class="r"><input id="nw-score-in" type="number" inputmode="numeric" min="300" max="850" placeholder="300–850" value="${sc.length ? sc[0].score : ''}"><button type="button" class="nw-link" data-score-save>Save</button><button type="button" class="nw-link" data-score-cancel>Cancel</button></div></div>`;
+  } else {
+    scoreHtml = `<div class="nw-score"><div><span class="k">Credit score</span><span class="s">Add it from your card’s app to track it here.</span></div><div class="r"><button type="button" class="nw-link" data-score-edit>Add</button></div></div>`;
+  }
+  limitHtml += scoreHtml;
   box.dataset.net = String(Math.round(net * 100) / 100);
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="nw-month-title">Used vs paid off</h3></div>
@@ -8026,7 +8082,7 @@ function setSyncConfig(cfg) {
 }
 
 function buildSyncPayload() {
-  const out = { cards, history, reserves, rewards, achievements, celebrated, lastOpenedAt, loyaltyPrograms, cardDeletions, lastPlaidSyncAt };
+  const out = { cards, history, reserves, rewards, achievements, celebrated, lastOpenedAt, loyaltyPrograms, creditScores, cardDeletions, lastPlaidSyncAt };
   if (bankData.at) Object.assign(out, { bankAccounts: bankData.accounts, bankTransactions: bankData.transactions, bankDataAt: bankData.at });
   return out;
   // The plaid-bridge APP_SECRET is deliberately NOT here: it stays on each
@@ -8192,6 +8248,7 @@ async function pushToCloud(cfg) {
       payload.rewards = mergeArraysById(payload.rewards, row.payload.rewards);
       payload.achievements = mergeArraysById(payload.achievements, row.payload.achievements);
       payload.loyaltyPrograms = mergeArraysById(payload.loyaltyPrograms, row.payload.loyaltyPrograms);
+      payload.creditScores = mergeArraysById(payload.creditScores, row.payload.creditScores);
       payload.celebrated = Array.from(new Set([...(payload.celebrated || []), ...(row.payload.celebrated || [])]));
       if (row.payload.lastOpenedAt && new Date(row.payload.lastOpenedAt) > new Date(payload.lastOpenedAt)) {
         payload.lastOpenedAt = row.payload.lastOpenedAt;
@@ -8212,6 +8269,7 @@ async function pushToCloud(cfg) {
       rewards = payload.rewards;
       achievements = payload.achievements;
       loyaltyPrograms = payload.loyaltyPrograms;
+      creditScores = payload.creditScores || [];
       celebrated = payload.celebrated;
       lastOpenedAt = payload.lastOpenedAt;
       lastPlaidSyncAt = payload.lastPlaidSyncAt;
@@ -8281,6 +8339,7 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
     const mergedRewards = mergeArraysById(rewards, cloudPayload.rewards);
     const mergedAchievements = mergeArraysById(achievements, cloudPayload.achievements);
     const mergedLoyaltyPrograms = mergeArraysById(loyaltyPrograms, cloudPayload.loyaltyPrograms);
+    const mergedCreditScores = mergeArraysById(creditScores, cloudPayload.creditScores);
     const mergedCelebrated = Array.from(new Set([...(celebrated || []), ...(cloudPayload.celebrated || [])]));
     if (cloudPayload.lastOpenedAt && new Date(cloudPayload.lastOpenedAt) > new Date(lastOpenedAt)) {
       lastOpenedAt = cloudPayload.lastOpenedAt;
@@ -8297,6 +8356,7 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
     if (mergedAchievements.length !== achievements.length) changed = true;
     if (mergedCelebrated.length !== celebrated.length) changed = true;
     if (JSON.stringify(mergedLoyaltyPrograms) !== JSON.stringify(loyaltyPrograms)) changed = true;
+    if (JSON.stringify(mergedCreditScores) !== JSON.stringify(creditScores)) changed = true;
 
     history = mergedHistory;
     reserves = mergedReserves;
@@ -8304,6 +8364,7 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
     achievements = mergedAchievements;
     celebrated = mergedCelebrated;
     loyaltyPrograms = mergedLoyaltyPrograms;
+    creditScores = mergedCreditScores;
 
     if (changed) {
       saveData(); // persists locally and schedules pushing the merged (now-complete) set back up
@@ -8330,6 +8391,7 @@ function saveLocalOnly() {
   localStorage.setItem('cc-tracker-rewards-v2', JSON.stringify(rewards));
   localStorage.setItem('cc-tracker-achievements-v2', JSON.stringify(achievements));
   localStorage.setItem('cc-tracker-loyalty-v2', JSON.stringify(loyaltyPrograms));
+  localStorage.setItem('cc-tracker-credit-scores', JSON.stringify(creditScores));
   localStorage.setItem('cc-tracker-card-deletions-v2', JSON.stringify(cardDeletions));
   if (lastPlaidSyncAt) localStorage.setItem('cc-tracker-last-plaid-sync-at', lastPlaidSyncAt);
 }
@@ -10233,6 +10295,7 @@ function renderV2Sums() {
       if (id === 'nw-credit') { const b = el.querySelector('.nw-big'), r = el.querySelector('.nw-badge'); v = b ? `${b.textContent.trim()} used${r ? ' · ' + r.textContent.trim() : ''}` : ''; }
       if (id === 'nw-spend') { const b = el.querySelector('.nw-big'); v = b ? b.textContent.trim() : ''; }
       if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; const u = nwUtil(); if (u.pct != null) v += ` · ${Math.round(u.pct)}% of limit`; }
+      if (id === 'nw-month') { const sc = creditScores.filter(x => !x.deleted && x.score > 0).sort((a, b) => new Date(b.date) - new Date(a.date))[0]; if (sc) v += ` · ${sc.score}`; }
       if (id === 'nw-flow') { const p = el.querySelector('.nw-muted, p'); const t = p ? p.textContent : ''; const m = t.match(/\$[\d,]+\.\d\d/); v = m ? (/more than you charged/.test(t) ? `${m[0]} more paid` : /more than you paid/.test(t) ? `${m[0]} more charged` : '') : ''; }
     } catch (e) {}
     if (el.dataset.sum !== v) el.dataset.sum = v;
