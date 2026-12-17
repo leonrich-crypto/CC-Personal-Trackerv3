@@ -1850,7 +1850,8 @@
   html.v2 .v2-sum:not(.open) .nw-head { margin: 0 !important; padding-right: 22px; }
   html.v2 .v2-sum:not(.open) .nw-head .nw-link { display: none; }
   html.v2 .v2-sum .nw-head { cursor: pointer; }
-  html.v2 .v2-sum:not(.open)::after { content: attr(data-sum); position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-secondary); font-variant-numeric: tabular-nums; pointer-events: none; max-width: 50%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.v2 .v2-sum.sum-stack:not(.open)::after { position: static; display: block; transform: none; max-width: none; margin-top: 3px; white-space: normal; }
+  html.v2 .v2-sum:not(.open)::after { content: attr(data-sum); position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-secondary); font-variant-numeric: tabular-nums; pointer-events: none; max-width: var(--sum-w, 50%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.v2 .v2-sum::before { content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--text-muted); transition: transform .2s ease; pointer-events: none; }
   html.v2 .v2-sum.open::before { display: none; }
   html.v2 .v2-sum.open .nw-head { display: flex; align-items: center; gap: 12px; }
@@ -10402,8 +10403,25 @@ function renderV2Sums() {
       if (id === 'nw-score') { const sc = liveScores()[0]; tone = !sc ? '' : /update due/.test(v) ? 'warn' : ({ good: 'good', ok: 'good', warn: 'warn', bad: 'bad' })[creditScoreRating(sc.score).tone]; }
     } catch (e) {}
     if ((el.dataset.tone || '') !== tone) el.dataset.tone = tone;
+    // The value gets exactly the room the title leaves, so long amounts never run into it
+    try {
+      const h = el.querySelector('.nw-head h3');
+      if (h && el.clientWidth) {
+        const r = document.createRange(); r.selectNodeContents(h);
+        const titleRight = r.getBoundingClientRect().right - el.getBoundingClientRect().left;
+        const room = Math.floor(el.clientWidth - titleRight - 24 - 14);
+        const cs = getComputedStyle(el, '::after');
+        const ctx = (renderV2Sums.cv || (renderV2Sums.cv = document.createElement('canvas'))).getContext('2d');
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const need = Math.ceil(ctx.measureText(v).width);
+        // Too long to sit beside the title: put it on its own line under the title
+        el.classList.toggle('sum-stack', need > room);
+        if (el.style.getPropertyValue('--sum-w') !== Math.max(48, room) + 'px') el.style.setProperty('--sum-w', Math.max(48, room) + 'px');
+      }
+    } catch (e) {}
   });
 }
+window.addEventListener('resize', () => { try { if (V2) renderV2Sums(); } catch (e) {} });
 document.addEventListener('click', (e) => {
   if (!V2) return;
   const sec = e.target.closest('.v2-sum');
