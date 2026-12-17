@@ -33,6 +33,10 @@ what he said, and what it means for the next change. Newest notes go at the bott
 
 - **Plain or generic screens.** Earlier versions got "looks so boring", "that looks so bad" and
   "ux design still looks like shit". A screen that's only correct isn't done.
+- **Looking AI-generated.** Dec 17, 2026: "the overall feel of the app looks AI generated",
+  "no taste at all". The tells: every section is the same rounded navy box, each box explains
+  itself in a grey sentence, big numbers in every box compete, stock pieces (greeting, gauge,
+  lightbulb tip, achievement toast), and many accent colours. Fewer boxes, one hero, quiet rest.
 - **Oversized blocks and long lists.** Too much scrolling, too much padding.
 - **Changes he can't see.** "I haven't seen this new bank thing", "any changes?", "my app hasn't
   updated yet". When something changes, it should be visible on his phone, and he should be told
