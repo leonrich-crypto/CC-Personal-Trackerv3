@@ -1588,7 +1588,7 @@
   /* Header: date on the left, + and settings on the right */
   html.v2 .header-row { margin-bottom: 8px !important; align-items: center !important; flex-wrap: nowrap !important; }
   html.v2 .header-row h1 { font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--text-secondary) !important; margin: 0 !important; }
-  html.v2 .header-row .subtitle { display: block !important; margin: 2px 0 0 !important; font-size: 15px !important; color: var(--text-secondary) !important; }
+  html.v2 .header-row .subtitle { display: none !important; }
   html.v2 .header-row h1 .v2-when { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
   html.v2 .header-row h1 .v2-hi { display: block; margin-top: 2px; font-size: 26px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.15; color: var(--text-primary); }
   html.v2 .header-row #theme-toggle, html.v2 .header-row #save-btn, html.v2 #save-status { display: none !important; }
@@ -5069,7 +5069,7 @@ function renderNwGreeting() {
   sub.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-// New look header: date, year and time, a welcome, and a nudge from how much is paid off
+// New look header: date, year and time, and a welcome
 function v2Greeting() {
   const h1 = document.getElementById('app-title');
   const sub = document.getElementById('app-sub');
@@ -5077,23 +5077,9 @@ function v2Greeting() {
   const now = new Date();
   const when = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
     + ' · ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  const owed = Math.max(0, totalOwed());
-  const live = cards.filter(c => !c.deleted && !c.archived);
-  const banked = live.some(c => c.plaidAccountId) || (bankData && bankData.accounts && bankData.accounts.length);
-  let nudge;
-  if (!live.length) nudge = 'Add a card to get started.';
-  else if (owed < 0.01) nudge = 'Every card is paid off. Nice work.';
-  else if (!banked) nudge = 'Let’s get banking: connect your bank in Settings.';
-  else {
-    // This month on the cards: what was used against what was paid off
-    const m = cardFlowMonths(1)[0];
-    const mon = now.toLocaleDateString('en-US', { month: 'long' });
-    nudge = `${mon}: ${fmt(m.charged)} used, ${fmt(m.paid)} paid off.`;
-    if (m.charged > m.paid + 0.5) nudge += ' Time to pay off those cards.';
-  }
-  const hi = DEMO_MODE ? 'Welcome back' : 'Welcome, Richard';
+  const hi = 'Welcome back';
   setHtmlIfChanged(h1, `<span class="v2-when">${when}</span><span class="v2-hi">${hi}</span>`);
-  sub.textContent = nudge;
+  sub.textContent = '';
 }
 
 function renderNw() {
