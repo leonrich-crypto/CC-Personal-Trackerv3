@@ -1944,6 +1944,17 @@
   html.v2 .nw-vs .bar i { display: block; height: 100%; border-radius: 5px; }
   html.v2 .nw-vs .bar .u { background: var(--warning); }
   html.v2 .nw-vs .bar .p { background: var(--success); }
+  html.v2 .nw-lim { margin: 12px 0 4px; padding-top: 12px; border-top: .5px solid var(--v2-line); }
+  html.v2 .nw-lim .t { display: flex; justify-content: space-between; font-size: 15px; color: var(--text-secondary); }
+  html.v2 .nw-lim .t .v { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+  html.v2 .nw-lim .bar { position: relative; display: block; height: 10px; margin: 8px 0; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+  html.v2 .nw-lim .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+  html.v2 .nw-lim .bar .o { background: var(--accent); opacity: .45; }
+  html.v2 .nw-lim .bar .m { background: var(--warning); }
+  html.v2 .nw-lim .l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  html.v2 .nw-lim .l i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  html.v2 .nw-lim .l i.o { background: var(--accent); opacity: .6; }
+  html.v2 .nw-lim .l i.m { background: var(--warning); }
   html.v2 .v2rw-crow { padding: 12px 0; }
   html.v2 .v2rw-crow + .v2rw-crow { border-top: .5px solid var(--v2-line); }
   html.v2 .v2rw-crow .t { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
@@ -4805,6 +4816,19 @@ function renderNwMonth() {
     : `You used <b class="tone-bad">${fmt(-net)}</b> more than you paid off. Your debt went up.`;
   const lastLine = last && (last.charged > 0.005 || last.paid > 0.005)
     ? `<p class="nw-foot">${last.label}: ${fmt(last.charged)} used, ${fmt(last.paid)} paid off.</p>` : '';
+  // Usage against the combined credit limit: this month's use, and what is owed now
+  const u = nwUtil();
+  let limitHtml = '';
+  if (u.limit > 0) {
+    const r = nwRating(u.pct);
+    const monthPct = cur.charged / u.limit * 100;
+    const pctTxt = v => v > 0 && v < 1 ? 'under 1%' : Math.round(v) + '%';
+    limitHtml = `<div class="nw-lim">
+      <div class="t"><span>Combined limit</span><span class="v">${fmt(u.limit)}</span></div>
+      <span class="bar" aria-hidden="true"><i class="o" style="width:${Math.min(100, u.pct).toFixed(1)}%"></i><i class="m" style="width:${Math.min(100, monthPct).toFixed(1)}%"></i></span>
+      <div class="l"><span><i class="o"></i>Owed now ${fmt(u.used)}, <b class="tone-${r.tone}">${pctTxt(u.pct)}</b></span><span><i class="m"></i>Used in ${mon} ${pctTxt(monthPct)}</span></div>
+    </div>`;
+  }
   box.dataset.net = String(Math.round(net * 100) / 100);
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="nw-month-title">Used vs paid off</h3></div>
@@ -4814,6 +4838,7 @@ function renderNwMonth() {
       <div class="r"><span class="k">Paid off</span><span class="bar"><i class="p" style="width:${w(cur.paid)}"></i></span><span class="v">${fmt(cur.paid)}</span></div>
     </div>
     <p class="nw-muted">${verdict}</p>
+    ${limitHtml}
     ${lastLine}`);
 }
 
@@ -10207,7 +10232,7 @@ function renderV2Sums() {
     try {
       if (id === 'nw-credit') { const b = el.querySelector('.nw-big'), r = el.querySelector('.nw-badge'); v = b ? `${b.textContent.trim()} used${r ? ' · ' + r.textContent.trim() : ''}` : ''; }
       if (id === 'nw-spend') { const b = el.querySelector('.nw-big'); v = b ? b.textContent.trim() : ''; }
-      if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; }
+      if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; const u = nwUtil(); if (u.pct != null) v += ` · ${Math.round(u.pct)}% of limit`; }
       if (id === 'nw-flow') { const p = el.querySelector('.nw-muted, p'); const t = p ? p.textContent : ''; const m = t.match(/\$[\d,]+\.\d\d/); v = m ? (/more than you charged/.test(t) ? `${m[0]} more paid` : /more than you paid/.test(t) ? `${m[0]} more charged` : '') : ''; }
     } catch (e) {}
     if (el.dataset.sum !== v) el.dataset.sum = v;
