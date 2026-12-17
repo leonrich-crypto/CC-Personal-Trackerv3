@@ -1908,6 +1908,8 @@
   html.v2 .v2-pseg button[aria-selected="true"] { background: var(--surface); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
   html.v2 [data-v2-view="plan"] > .v2-cash-page { display: none !important; }
   html.v2 [data-v2-view="cash"] > :not(.v2-pseg):not(.v2-cash-page) { display: none !important; }
+  html.v2 [data-v2-rwview="earned"] .v2-rw-p2 { display: none !important; }
+  html.v2 [data-v2-rwview="cards"] > :not(.v2-pseg):not(#v2-rw), html.v2 [data-v2-rwview="cards"] #v2-rw > :not(.v2-rw-p2) { display: none !important; }
   /* ===== New look: Rewards (Dec 2026) ===== */
   #v2-rw { display: none; }
   html.v2 #v2-rw { display: block; }
@@ -1951,6 +1953,28 @@
   html.v2 .v2-fold[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
   html.v2 .v2-fold > .form-box { border-top: 0 !important; padding-top: 0 !important; }
   html.v2 .v2-fold > .form-box > p:first-child { display: none !important; }
+  /* Planner: one compact fold to change the plan; the split tool is gone (This month shows it) */
+  html.v2 [data-tab-panel="planner"] .plan-grid { display: none !important; }
+  html.v2 [data-tab-panel="planner"] .v2-fold > summary { min-height: 48px; }
+  html.v2 [data-tab-panel="planner"] .v2-fold > summary .t { font-size: 16px; }
+  html.v2 .v2-fold > .v2-target { margin-top: 4px; padding-top: 12px !important; border-top: .5px solid var(--v2-line) !important; }
+  html.v2 .v2-fold > .v2-target > p:first-child { display: block !important; margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+  html.v2 .v2-fold > .v2-target > .box-sub { display: none; }
+  /* Change your plan: compact results, no boxes */
+  html.v2 .v2-fold #whatif-amount { font-size: 24px !important; margin: 0 0 4px; }
+  html.v2 .v2-fold .wi-big { font-size: 17px !important; }
+  html.v2 .v2-fold .wi-stats { display: block !important; margin: 8px 0 0; }
+  html.v2 .v2-fold .wi-stat { display: flex !important; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0 !important; margin: 0 !important; background: none !important; border: 0 !important; border-top: .5px solid var(--v2-line) !important; border-radius: 0 !important; }
+  html.v2 .v2-fold .wi-stat .s-label { margin: 0 !important; font-size: 15px !important; }
+  html.v2 .v2-fold .wi-stat .s-value { margin: 0 !important; font-size: 15px !important; font-weight: 600; }
+  html.v2 .v2-fold .wi-note { font-size: 13px !important; color: var(--text-muted) !important; }
+  html.v2 .v2-target .savings-stats { display: block !important; }
+  html.v2 .v2-target .savings-stat { display: flex !important; justify-content: space-between; align-items: baseline; padding: 10px 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; }
+  html.v2 .v2-target .savings-stat .s-label { margin: 0 !important; font-size: 15px !important; }
+  html.v2 .v2-target .savings-stat .s-value { margin: 0 !important; font-size: 17px !important; }
+  html.v2 .v2-target .pnote { display: none !important; }
+  html.v2 .v2-target .hist-label, html.v2 .v2-target .hist-label ~ * { display: none !important; }
+  html.v2 .v2-target [data-v2-use-target] { margin-top: 8px; }
   html.v2 .v2-fold #whatif-box .box-sub { display: none; }
 
   /* Debt over time: one line by default */
@@ -10254,7 +10278,25 @@ if (V2) {
       const plan = document.createElement('section');
       plan.className = 'nw-card'; plan.id = 'v2-plan'; plan.setAttribute('aria-labelledby', 'v2-plan-title');
       pl.insertBefore(plan, pl.firstElementChild);
-      const folds = [v2Fold('whatif-box', 'whatif', 'Monthly amount'), v2Fold('planner-box', 'split', 'Split a set amount'), v2Fold('target-box', 'target', 'Pick a debt-free date')].filter(Boolean);
+      // One fold to change the plan: the monthly amount, or a debt-free month to work back from.
+      // "Split a set amount" is left out: This month already shows the split.
+      const folds = [v2Fold('whatif-box', 'whatif', 'Change your plan')].filter(Boolean);
+      const tgt = document.getElementById('target-box');
+      if (folds[0] && tgt) { tgt.classList.add('v2-target'); folds[0].appendChild(tgt); const h = tgt.querySelector('p'); if (h) h.textContent = 'Or pick a debt-free month'; }
+      // A month picked here can become the plan in one tap
+      const tr = document.getElementById('target-result');
+      if (tr) {
+        new MutationObserver(() => {
+          const v = tr.querySelector('.savings-highlight .s-value');
+          if (!v || tr.querySelector('[data-v2-use-target]')) return;
+          const amt = parseFloat(v.textContent.replace(/[^0-9.]/g, ''));
+          if (!(amt > 0)) return;
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'nw-link'; b.dataset.v2UseTarget = String(amt);
+          b.textContent = `Use ${fmt(amt)} a month ›`;
+          v.closest('.savings-stats').after(b);
+        }).observe(tr, { childList: true, subtree: true });
+        tr.addEventListener('click', e => { const b = e.target.closest('[data-v2-use-target]'); if (!b) return; v2SetBudget(Math.ceil(parseFloat(b.dataset.v2UseTarget))); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      }
       const after = document.getElementById('strategy-box');
       folds.forEach(f => pl.appendChild(f));
       if (after) plan.after(after);
@@ -10295,10 +10337,26 @@ if (V2) {
         rwp.insertBefore(host, rwp.firstElementChild);
         const months = document.getElementById('rw-months'); if (months) host.querySelector('.v2rw-top').after(months);
         const fold = document.getElementById('rewards-log-fold'); if (fold) host.querySelector('.v2rw-top').after(fold);
+        // Two pages: what you earned, and which card to use (last 90 days + the category tiles)
+        host.querySelector('.v2rw-check').classList.add('v2-rw-p2');
+        host.querySelector('.v2rw-best').classList.add('v2-rw-p2');
+        const rseg = document.createElement('div');
+        rseg.className = 'v2-pseg'; rseg.setAttribute('role', 'tablist'); rseg.setAttribute('aria-label', 'Rewards');
+        rseg.innerHTML = '<button type="button" role="tab" data-v2-rwview="earned" aria-selected="true">Earned</button><button type="button" role="tab" data-v2-rwview="cards" aria-selected="false">Which card</button>';
+        rwp.insertBefore(rseg, rwp.firstElementChild);
+        rwp.dataset.v2Rwview = 'earned';
+        window.v2RewardsView = v => {
+          if (rwp.dataset.v2Rwview === v) return;
+          rwp.dataset.v2Rwview = v;
+          rseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v2Rwview === v)));
+          if (!reduceMotion() && rwp.animate) rwp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+        };
+        rseg.addEventListener('click', e => { const b = e.target.closest('[data-v2-rwview]'); if (b) v2RewardsView(b.dataset.v2Rwview); });
         document.addEventListener('click', e => {
           const b = e.target.closest('[data-v2-rw-log]');
           if (!b) return;
           const f = document.getElementById('rewards-log-fold'); if (!f) return;
+          if (window.v2RewardsView) v2RewardsView('earned');
           const sel = document.getElementById('rewards-card-select');
           if (sel && b.dataset.v2RwLog) sel.value = b.dataset.v2RwLog;
           f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -10321,7 +10379,6 @@ if (V2) {
         if (sl && !saved && Math.abs(parseFloat(sl.value) - want) > 0.5) { if (want > parseFloat(sl.max)) sl.max = want; sl.value = want; renderWhatIf(); }
         renderV2Plan();
         v2SetFoldValue('whatif', fmt(want) + '/mo');
-        v2SetFoldValue('target', (document.getElementById('target-date') || {}).value ? 'Set' : '');
       } catch (e) { console.warn('v2 plan', e); }
       try { v2StyleChart(); } catch (e) {}
       try { renderV2Rewards(); } catch (e) { console.warn('v2 rewards', e); }
