@@ -4699,13 +4699,32 @@ function renderNwFlow() {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     months.push({ y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleDateString('en-US', { month: 'short' }), paid: 0, charged: 0 });
   }
+  // Real card transactions from the bank win over logged balance changes: the bank lists each
+  // purchase, refund and payment, while a balance change mixes them (and big first syncs look like charges).
+  const bankFrom = {};
+  (bankData.transactions || []).forEach(t => {
+    if (t.pending) return;
+    const a = bankAccountFor(t.accountId);
+    if (a.kind !== 'card') return;
+    const d = txnDay(t);
+    if (!bankFrom[a.cardId] || d < bankFrom[a.cardId]) bankFrom[a.cardId] = d;
+    const b = months.find(x => x.y === d.getFullYear() && x.m === d.getMonth());
+    if (!b) return;
+    const amt = Math.abs(Number(t.amount) || 0);
+    if (t.amount > 0) b.charged += amt;
+    else if (['LOAN_PAYMENTS', 'TRANSFER_IN'].includes(t.category) || /payment/i.test(t.name || '')) b.paid += amt;
+    else b.charged -= amt; // refund or credit
+  });
+  const fromBank = Object.keys(bankFrom).length > 0;
   history.forEach(h => {
     if (h.deleted) return;
     const d = new Date(h.date);
+    if (bankFrom[h.cardId] && d >= bankFrom[h.cardId]) return;
     const b = months.find(x => x.y === d.getFullYear() && x.m === d.getMonth());
     if (!b) return;
     if (h.type === 'payment') b.paid += h.amount; else if (h.type === 'charge') b.charged += h.amount;
   });
+  months.forEach(x => { x.paid = Math.round(x.paid * 100) / 100; x.charged = Math.max(0, Math.round(x.charged * 100) / 100); });
   const max = Math.max(1, ...months.map(x => Math.max(x.paid, x.charged)));
   const totPaid = months.reduce((s, x) => s + x.paid, 0), totCharged = months.reduce((s, x) => s + x.charged, 0);
   const h = v => v > 0.005 ? Math.max(3, v / max * 100).toFixed(1) + '%' : '0';
@@ -4719,7 +4738,7 @@ function renderNwFlow() {
     : totCharged > totPaid + 0.005 ? `You charged <b class="tone-bad">${fmt(totCharged - totPaid)}</b> more than you paid.` : 'Nothing logged yet.';
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="nw-flow-title">Paid vs charged</h3><button type="button" class="nw-link" data-go-tab="more">History ›</button></div>
-    <p class="nw-muted nw-verdict">${verdict} Last 4 months.</p>
+    <p class="nw-muted nw-verdict">${verdict} Last 4 months${fromBank ? ', from your card transactions' : ''}.</p>
     <div class="nw-bars" role="img" aria-label="Payments and charges for the last 4 months">${bars}</div>
     <div class="nw-legend"><span><b class="p"></b>Paid ${fmt(totPaid)}</span><span><b class="c"></b>Charged ${fmt(totCharged)}</span></div>`);
 }
