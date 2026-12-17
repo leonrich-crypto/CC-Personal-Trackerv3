@@ -1556,7 +1556,24 @@
     width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   .sub-detail > summary { min-height: 44px; }
-  .u-date span { font-size: 11px; }
+  .upcoming-row .u-date span { font-size: 11px; }
+
+  /* ===== Calmer colour (Leon, Dec 2026: "keep green, calmer", SBB-style restraint) ===== */
+  /* Green stays the action and progress colour, but only one filled green action per screen
+     area; links, list bars and date badges go neutral; red/amber only for real warnings. */
+  .nw-link { color: var(--text-secondary) !important; }
+  @media (hover: hover) { .nw-link:hover { color: var(--text-primary) !important; } }
+  .upcoming-row .u-actions .mark-paid-btn {
+    background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+    border-color: transparent !important; color: var(--accent) !important; font-weight: 700 !important;
+  }
+  .upcoming-row .u-date { background: var(--surface-2); }
+  .upcoming-row .u-date span { color: var(--text-muted); }
+  .upcoming-row .u-date b { color: var(--text-primary); }
+  .nw-cat .bar i { background: color-mix(in srgb, var(--text-secondary) 55%, var(--surface-2)); }
+  .nw-cat:first-child .bar i { background: var(--accent); }
+  .nw-tip { background: var(--surface); }
+  .nw-tip .nw-link { color: var(--accent) !important; } /* the tip's one main action */
 </style>
 </head>
 <body>

@@ -80,11 +80,12 @@ Fit with this app (open):
   app uses green for actions and progress and red for money owed going up. Using red for actions
   in a debt app would clash with red meaning bad news, so a likely middle ground is SBB's
   restraint (neutral greys, colour only on the one main action and on status) while keeping
-  green as the action colour. Leon decides.
+  green as the action colour. Leon picked this ("Keep green, calmer").
 - SBB's own typeface isn't available for outside use (not checked on the site); Inter stays
   unless he says otherwise.
 
 ## Open questions
 
-- How closely the app should follow SBB versus the NerdWallet-style look it has now, especially
-  colour (see "Fit with this app").
+- (Decided Dec 17, 2026) SBB versus the NerdWallet-style look: **keep green, calmer.** Green
+  stays the action and progress colour; follow SBB's restraint, with mostly neutral surfaces and
+  colour only on the one main action per block and on good or bad status. No SBB red for actions.
