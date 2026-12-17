@@ -1870,6 +1870,70 @@
   html.v2 #v2-plan .v2-sa { margin-top: 0; }
   html.v2 #v2-plan .v2-sa .nw-link { margin-left: 4px; }
   html.v2 #v2-plan .nw-row { min-height: 56px; }
+  /* ===== New look: Planner (Dec 2026) ===== */
+  html.v2 #v2-plan { padding-top: 6px; }
+  html.v2 .v2p-top .k { margin: 0; font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+  html.v2 .v2p-top .date { margin: 2px 0 4px; font-family: var(--display); font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.4px; color: var(--text-primary); text-wrap: balance; }
+  html.v2 .v2p-sub { margin: 0 0 18px; font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  /* The payoff line: now on the left, debt-free on the right, a dot where each card is done */
+  html.v2 .v2p-line { position: relative; height: 18px; margin: 0 7px; }
+  html.v2 .v2p-line .track { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--v2-line); overflow: hidden; }
+  html.v2 .v2p-line .track b { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent)); }
+  html.v2 .v2p-line .dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px var(--surface); }
+  html.v2 .v2p-line .end { position: absolute; right: -7px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); }
+  html.v2 .v2p-line .end::after { content: ''; position: absolute; left: 4px; top: 3px; width: 4px; height: 6px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  html.v2 .v2p-ends { display: flex; justify-content: space-between; margin: 6px 0 0; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  html.v2 .v2p-mh { margin: 16px 0 2px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  html.v2 .v2p-miles { list-style: none; margin: 0; padding: 0; }
+  html.v2 .v2p-miles li { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; }
+  html.v2 .v2p-miles li + li { border-top: .5px solid var(--v2-line); }
+  html.v2 .v2p-miles .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+  html.v2 .v2p-miles .w { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  /* Each month: one control */
+  html.v2 .v2p-step { margin: 18px 0 6px; padding: 12px 14px 14px 16px; background: var(--surface-2); border-radius: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 8px; }
+  html.v2 .v2p-step .lbl { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+  html.v2 .v2p-step .ctl { display: flex; align-items: center; gap: 4px; }
+  html.v2 .v2p-step .v { min-width: 92px; text-align: center; font-family: var(--display); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  html.v2 .v2p-step .st { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 0; background: var(--surface); color: var(--accent); font-size: 22px; font-weight: 500; line-height: 1; cursor: pointer; transition: transform .12s ease, opacity .15s; }
+  html.v2 .v2p-step .st:active { transform: scale(0.92); }
+  html.v2 .v2p-step .st:disabled { opacity: .35; cursor: default; }
+  html.v2 .v2p-step .delta { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--text-secondary); }
+  html.v2 .v2p-step .delta:empty { display: none; }
+  html.v2 .v2p-body { margin-top: 18px; }
+  html.v2 .v2p-body .nw-total { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  /* This month's rows: colour bar shows how much of the balance this payment clears */
+  html.v2 .v2p-row { align-items: center; padding-left: 0 !important; }
+  html.v2 .v2p-row .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  html.v2 .v2p-row .barrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  html.v2 .v2p-row .pc { flex: none; width: 9.5em; text-align: right; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  html.v2 .v2p-row .bar { flex: 1; display: block; height: 4px; border-radius: 2px; background: var(--v2-line); overflow: hidden; }
+  html.v2 .v2p-row .bar i { display: block; height: 100%; border-radius: 2px; background: var(--c); }
+  html.v2 #v2-strat-cmp { margin: 10px 2px 0; font-size: 14px; }
+  html.v2 #v2-strat-cmp:empty { display: none; }
+  /* ===== New look: Rewards (Dec 2026) ===== */
+  #v2-rw { display: none; }
+  html.v2 #v2-rw { display: block; }
+  html.v2 :is(#rw-hero, #rw-best, #rw-cards) { display: none !important; }
+  html.v2 .v2rw-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  html.v2 .v2rw-top .k { margin: 0; font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+  html.v2 .v2rw-top .date { margin: 2px 0 4px; font-family: var(--display); font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; }
+  html.v2 .v2rw-sub { margin: 0; font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  html.v2 .v2rw-add { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--accent); cursor: pointer; display: grid; place-items: center; transition: transform .12s ease; }
+  html.v2 .v2rw-add:active { transform: scale(0.92); }
+  html.v2 .v2rw-add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  html.v2 #v2-rw #rw-months { margin: 0; }
+  html.v2 #v2-rw #rewards-log-fold:not([open]) { display: none; }
+  /* Which card to use: two columns of tiles */
+  html.v2 .v2rw-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  html.v2 .v2rw-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 76px; padding: 12px 12px 12px 15px; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+  html.v2 .v2rw-tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+  html.v2 .v2rw-tile .cat { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+  html.v2 .v2rw-tile .card { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.25; }
+  html.v2 .v2rw-tile .card i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  html.v2 .v2rw-tile .more { font-size: 12px; color: var(--text-muted); }
+  /* By card: shorter card faces */
+  html.v2 .v2rw-cf { flex-basis: 58%; min-height: 118px; }
+  html.v2 .v2rw-cf .cf-amt { font-size: 24px; }
   html.v2 .v2-fold { border-top: .5px solid var(--v2-line); }
   html.v2 .v2-fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; cursor: pointer; padding: 0 2px; position: relative; padding-right: 26px; }
   html.v2 .v2-fold > summary::-webkit-details-marker { display: none; }
@@ -2289,6 +2353,7 @@
           <button class="primary" id="loyalty-add-btn">Save program</button>
         </div>
       </details>
+      <div id="v2-rw-tools">
       <details class="sub-detail">
         <summary>Import several from CSV</summary>
         <p class="box-sub">One per line: <code>program,balance,date</code>. Date is optional (defaults to today). Matches by program name.</p>
@@ -2314,6 +2379,7 @@
       <p style="font-size:14px;color:var(--text-muted);margin:8px 0 0">If dragging doesn't work, right-click your bookmarks bar → "Add page" → paste the link's URL manually.</p>
     </div>
     </details>
+      </div>
     </section>
 
     <section class="nw-card" id="rw-activity" aria-labelledby="rw-activity-title">
@@ -9529,6 +9595,7 @@ const V2_PAGES = {
   reminders: { title: 'Reminders', box: 'reminders-box', foot: 'A notification before each card is due, even when the app is closed. Works from the Home Screen app.' },
   deleted: { title: 'Deleted cards', box: 'deleted-cards-box', foot: 'Deleted cards never come back from the bank. Restore one if you deleted it by mistake. Remove takes it off this list.' },
   data: { title: 'Backup and reset', box: 'data-box', foot: 'Your data already syncs. A backup file is an extra copy you keep yourself.' },
+  rwtools: { title: 'Miles and points tools', box: 'v2-rw-tools', foot: 'Bring in several program balances at once, or update them from your bank’s site on a computer.' },
 };
 function v2Status(key) {
   try {
@@ -9570,7 +9637,7 @@ function renderV2Settings() {
       <div class="v2-row" style="cursor:default"><span class="lbl">Theme</span><span class="v2-seg" role="group" aria-label="Theme"><button type="button" data-v2-theme="auto" class="${theme === 'auto' ? 'on' : ''}">Auto</button><button type="button" data-v2-theme="dark" class="${theme === 'dark' ? 'on' : ''}">Dark</button><button type="button" data-v2-theme="light" class="${theme === 'light' ? 'on' : ''}">Light</button></span></div>
     </div>
     <p class="v2-gl">Cards and data</p>
-    <div class="v2-group">${row('deleted')}${row('data')}</div>
+    <div class="v2-group">${row('deleted')}${row('data')}${row('rwtools')}</div>
     <div class="v2-group"><button type="button" class="v2-row" data-v2-old><span class="lbl">Back to the old look</span></button></div>`);
 }
 function openV2(page) {
@@ -9668,38 +9735,201 @@ function v2PlanBudget() {
   return Math.max(Math.ceil(mins / 10) * 10, guess || 300);
 }
 function v2Strategy() { const el = document.getElementById('strategy-select'); return el ? el.value : 'avalanche'; }
+// Same month-by-month plan as simulateAvalanche, but it also notes the month each card is paid off.
+function v2Sim(budget, strategy) {
+  const balances = {}, payoff = {};
+  cards.forEach(c => { balances[c.id] = c.balance; });
+  let totalInterest = 0, months = 0;
+  while (Object.values(balances).some(b => b > 0.01) && months < 600) {
+    months++;
+    const start = {}, interestOf = {};
+    cards.forEach(c => {
+      start[c.id] = balances[c.id]; interestOf[c.id] = 0;
+      if (balances[c.id] > 0) { const i = balances[c.id] * (getEffectiveApr(c, months) / 100 / 12); balances[c.id] += i; interestOf[c.id] = i; totalInterest += i; }
+    });
+    let left = budget;
+    const active = cards.filter(c => balances[c.id] > 0.005);
+    const paid = {}; active.forEach(c => { paid[c.id] = 0; });
+    active.forEach(c => { const pay = Math.min(planMinimum(c, months, start[c.id], interestOf[c.id]), balances[c.id], left); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; });
+    const ic = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months) > 0.005);
+    for (const c of getStrategyOrder(ic, strategy)) { if (left <= 0.005) break; const pay = Math.min(left, balances[c.id]); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; }
+    const zc = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months) <= 0.005);
+    allocateBalancedZeroApr(zc, balances, paid, left, months);
+    cards.forEach(c => { if (payoff[c.id] == null && c.balance > 0.005 && balances[c.id] <= 0.01) payoff[c.id] = months; });
+  }
+  return { months, totalInterest, payoff };
+}
+function v2MonthLabel(n, long) { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() + n); return t.toLocaleDateString('en-US', { month: long ? 'long' : 'short', year: 'numeric' }); }
 function v2PlanFinish(budget) {
   if (budget < usualMonthlyMinimums() - 0.005) return null;
-  const sim = simulateAvalanche(budget, v2Strategy());
+  const sim = v2Sim(budget, v2Strategy());
   if (!sim || sim.months >= 600) return null;
-  const t = new Date(); t.setMonth(t.getMonth() + sim.months);
-  return { label: t.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), long: t.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), months: sim.months, interest: sim.totalInterest };
+  return { label: v2MonthLabel(sim.months), long: v2MonthLabel(sim.months, true), months: sim.months, interest: sim.totalInterest, payoff: sim.payoff };
+}
+const V2_STEP = 50;
+const V2_STRAT_NAMES = { avalanche: 'Avalanche', snowball: 'Snowball', hybrid: 'Smart' };
+function v2SetBudget(v) {
+  const floor = Math.ceil(usualMonthlyMinimums());
+  v = Math.max(floor, Math.round(v));
+  try { localStorage.setItem('cc-tracker-plan-budget', String(v)); } catch (e) {}
+  const sl = document.getElementById('whatif-slider');
+  if (sl) { if (v > parseFloat(sl.max)) sl.max = v; sl.value = v; try { renderWhatIf(); } catch (e) {} }
+  renderV2Plan(); renderV2Hero(); v2SetFoldValue('whatif', fmt(v) + '/mo');
 }
 
-// Planner: this month's plan first
+// Planner: when you're done, what this month looks like, and one control to change it.
 function renderV2Plan() {
   const box = document.getElementById('v2-plan');
   if (!box) return;
+  if (!box.querySelector('.v2p-step')) {
+    box.innerHTML = `<div class="v2p-top"></div>
+      <div class="v2p-step">
+        <span class="lbl" id="v2p-step-lbl">Each month</span>
+        <div class="ctl" role="group" aria-labelledby="v2p-step-lbl">
+          <button type="button" class="st" data-v2-step="-1" aria-label="${fmt(V2_STEP)} less a month">−</button>
+          <span class="v" aria-live="polite"></span>
+          <button type="button" class="st" data-v2-step="1" aria-label="${fmt(V2_STEP)} more a month">+</button>
+        </div>
+        <p class="delta"></p>
+      </div>
+      <div class="v2p-body"></div>`;
+  }
+  const top = box.querySelector('.v2p-top'), body = box.querySelector('.v2p-body');
   const budget = v2PlanBudget();
   const strategy = v2Strategy();
   const active = cards.filter(c => !c.deleted && !c.archived && c.balance > 0.005);
-  if (!active.length) { setHtmlIfChanged(box, `<div class="nw-head"><h3>This month</h3></div><p class="nw-muted">Every card is paid off. Nothing to plan.</p>`); return; }
+  box.querySelector('.v2p-step').hidden = !active.length;
+  if (!active.length) {
+    setHtmlIfChanged(top, `<p class="k">You’re</p><p class="date">Debt-free</p><p class="v2p-sub">Every card is paid off. Nothing to plan.</p>`);
+    setHtmlIfChanged(body, '');
+    return;
+  }
+  const floor = Math.ceil(usualMonthlyMinimums());
+  const fin = v2PlanFinish(budget);
+
+  // Top: the finish date and a line from now to then, with each card's payoff on it
+  let topHtml;
+  if (fin) {
+    const marks = active.map(c => ({ c, m: fin.payoff[c.id] || fin.months })).sort((x, y) => x.m - y.m);
+    const dots = marks.map(({ c, m }) => `<i class="dot" style="left:${(m / fin.months * 100).toFixed(2)}%;--c:${esc(c.color || '#4FA3FF')}" title="${esc(c.name)}: ${v2MonthLabel(m)}"></i>`).join('');
+    const miles = marks.map(({ c, m }) => `
+      <li><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n">${esc(c.name)}</span><span class="w">${v2MonthLabel(m)}</span></li>`).join('');
+    topHtml = `<p class="k">Debt-free by</p><p class="date">${fin.long}</p>
+      <p class="v2p-sub">${fin.months} ${fin.months === 1 ? 'month' : 'months'} from now · about ${fmt(fin.interest)} in interest on the way</p>
+      <div class="v2p-line" aria-hidden="true"><span class="track"><b style="width:100%"></b></span>${dots}<i class="end"></i></div>
+      <div class="v2p-ends" aria-hidden="true"><span>Now</span><span>${fin.label}</span></div>
+      <p class="v2p-mh">Paid off</p>
+      <ol class="v2p-miles">${miles}</ol>`;
+  } else {
+    topHtml = `<p class="k">Debt-free by</p><p class="date">Not with this amount</p>
+      <p class="v2p-sub">${fmt(budget)} a month doesn’t cover the minimums and interest. Pay at least ${fmt(floor)} a month to start bringing it down.</p>`;
+  }
+  setHtmlIfChanged(top, topHtml);
+
+  // Stepper: update text in place so taps are never swallowed
+  const step = box.querySelector('.v2p-step');
+  step.querySelector('.v').textContent = fmt(budget);
+  step.querySelector('[data-v2-step="-1"]').disabled = budget - V2_STEP < floor;
+  let delta = '';
+  if (fin) {
+    const more = v2PlanFinish(budget + V2_STEP);
+    if (more) {
+      const sooner = fin.months - more.months, saved = fin.interest - more.interest;
+      delta = sooner > 0
+        ? `${fmt(V2_STEP)} more a month: debt-free ${sooner} ${sooner === 1 ? 'month' : 'months'} sooner and ${fmt(saved)} less interest.`
+        : `${fmt(V2_STEP)} more a month saves ${fmt(saved)} in interest.`;
+    }
+  }
+  const dEl = step.querySelector('.delta'); if (dEl.textContent !== delta) dEl.textContent = delta;
+
+  // This month: how the money splits, and how much of each balance it clears
   const minsNow = active.reduce((a, c) => a + minDueNow(c), 0);
   const amount = Math.max(budget, minsNow);
   const alloc = calculateAllocation(amount, strategy);
   const rows = (alloc.plan || []).filter(p => p.amount > 0.005 || p.minAlreadyPaid).map(p => {
     const extra = Math.max(0, p.amount - p.minimumPaid);
+    const card = cards.find(c => String(c.id) === String(p.id));
+    const bal = card ? card.balance : 0;
+    const share = bal > 0.005 ? Math.min(1, p.amount / bal) : 0;
     const note = p.payoff ? 'Pays it off' : p.amount <= 0.005 ? 'Minimum already paid' : p.minimumPaid > 0.005 && extra > 0.005 ? `Minimum + ${fmt(extra)} extra` : p.minimumPaid > 0.005 ? 'Minimum' : 'Extra';
-    return `<button type="button" class="nw-row" data-nw-card="${esc(String(p.id))}"><span class="nw-chip" style="--c:${esc(p.color || '#4FA3FF')}"></span><span class="mid"><span class="n">${esc(p.name)}</span><span class="s">${note}</span></span><span class="amt${p.amount <= 0.005 ? ' zero' : ''}">${fmt(p.amount)}</span></button>`;
+    return `<button type="button" class="nw-row v2p-row" data-nw-card="${esc(String(p.id))}" style="--c:${esc(p.color || '#4FA3FF')}">
+      <span class="mid"><span class="n">${esc(p.name)}</span><span class="s">${note}</span>
+      <span class="barrow"><span class="bar"><i style="width:${(share * 100).toFixed(1)}%"></i></span><span class="pc">${share > 0.005 ? `${Math.round(share * 100)}% of ${fmt(bal)}` : ''}</span></span></span>
+      <span class="amt${p.amount <= 0.005 ? ' zero' : ''}">${fmt(p.amount)}</span></button>`;
   }).join('');
   const total = (alloc.plan || []).reduce((a, p) => a + p.amount, 0);
-  const fin = v2PlanFinish(budget);
-  const lead = `<p class="v2-plan-total">${fmt(total)}</p><p class="nw-muted">to pay this month${fin ? `. Pay this each month and you’re debt-free by ${fin.long}` : ''}.</p>`;
-  const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">Your minimums this month (${fmt(minsNow)}) are more than your plan of ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
-  setHtmlIfChanged(box, `
-    <div class="nw-head"><h3 id="v2-plan-title">This month</h3><button type="button" class="nw-link" data-v2-open-fold="whatif">${fmt(budget)} a month ›</button></div>
-    ${lead}${warn}${(() => { const sa = reserves.filter(x => !x.deleted).reduce((a, x) => a + x.amount, 0); return sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : ''; })()}<div class="v2-plan-rows">${rows}</div>
+  const sa = reserves.filter(x => !x.deleted).reduce((a, x) => a + x.amount, 0);
+  const saLine = sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
+  const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
+  setHtmlIfChanged(body, `
+    <div class="nw-head"><h3 id="v2-plan-title">This month</h3><span class="nw-total">${fmt(total)}</span></div>
+    ${warn}${saLine}<div class="v2-plan-rows">${rows}</div>
     ${alloc.leftover > 0.005 ? `<p class="nw-muted">Left over: ${fmt(alloc.leftover)}</p>` : ''}`);
+
+  // Payoff order: say what the choice is worth
+  const cmp = document.getElementById('v2-strat-cmp');
+  if (cmp) {
+    let t = '';
+    if (fin) {
+      const res = Object.keys(V2_STRAT_NAMES).map(k => ({ k, sim: v2Sim(Math.max(budget, floor), k) }));
+      const mine = res.find(r => r.k === strategy), best = res.reduce((x, y) => y.sim.totalInterest < x.sim.totalInterest ? y : x), worst = res.reduce((x, y) => y.sim.totalInterest > x.sim.totalInterest ? y : x);
+      if (worst.sim.totalInterest - best.sim.totalInterest < 5) t = 'For your cards, all three cost about the same in interest.';
+      else if (mine.k === best.k || mine.sim.totalInterest - best.sim.totalInterest < 1) t = `${V2_STRAT_NAMES[mine.k]} saves ${fmt(worst.sim.totalInterest - mine.sim.totalInterest)} in interest compared with ${V2_STRAT_NAMES[worst.k]}.`;
+      else t = `${V2_STRAT_NAMES[best.k]} would save ${fmt(mine.sim.totalInterest - best.sim.totalInterest)} more in interest than ${V2_STRAT_NAMES[mine.k]}.`;
+    }
+    if (cmp.textContent !== t) cmp.textContent = t;
+  }
+}
+
+// ----- New look: Rewards (Dec 2026) -----
+// Spending categories in a sensible order, with plain names for the grid.
+const V2_RW_ORDER = ['groceries', 'dining', 'gas', 'travel', 'streaming', 'online', 'drugstore', 'transit'];
+function v2RwRank(cat) { const k = cat.toLowerCase(); const i = V2_RW_ORDER.findIndex(w => k.includes(w)); return i < 0 ? 99 : i; }
+function renderV2Rewards() {
+  const host = document.getElementById('v2-rw');
+  if (!host) return;
+  const live = rewards.filter(r => !r.deleted && !r.archived);
+  const now = new Date();
+  const thisMonth = live.filter(r => { const d = new Date(r.date); return r.amount > 0 && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); }).reduce((a, r) => a + rewardValue(r), 0);
+  const cash = live.filter(r => r.type === 'cashback').reduce((a, r) => a + r.amount, 0);
+  const pts = live.filter(r => r.type === 'points').reduce((a, r) => a + r.amount, 0);
+  const programs = loyaltyPrograms.filter(p => !p.deleted);
+  const totalValue = cash + pts * CARD_POINT_CENTS / 100 + programs.reduce((a, p) => a + programValue(p), 0);
+  const month = now.toLocaleDateString('en-US', { month: 'long' });
+  const bits = [];
+  if (Math.abs(cash) > 0.005) bits.push(`${fmt(cash)} cash back`);
+  if (Math.abs(pts) >= 1) bits.push(`${fmtPts(pts)} points`);
+  if (programs.length) bits.push(`${programs.length} miles ${programs.length === 1 ? 'program' : 'programs'}`);
+  const top = host.querySelector('.v2rw-top');
+  setHtmlIfChanged(top, `
+    <div class="v2rw-hd"><div><p class="k">Earned in ${month}</p><p class="date">${fmt(thisMonth)}</p></div>
+      <button type="button" class="v2rw-add" data-v2-rw-log aria-label="Log cash back or points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <p class="v2rw-sub">${live.length || programs.length ? `${fmt(totalValue)} in all${bits.length ? ' · ' + bits.join(' · ') : ''}` : 'Log your first cash back or points with +.'}</p>`);
+
+  // Which card to use: one tile per category, best card's colour and name
+  const map = {};
+  cards.filter(c => !c.deleted && !c.archived).forEach(c => (c.categories || []).forEach(cat => { if (cat) (map[cat] = map[cat] || []).push(c); }));
+  const cats = Object.keys(map).sort((x, y) => (v2RwRank(x) - v2RwRank(y)) || x.localeCompare(y));
+  const grid = host.querySelector('.v2rw-best');
+  setHtmlIfChanged(grid, `<div class="nw-head"><h3>Which card to use</h3></div>
+    ${cats.length ? `<div class="v2rw-tiles">${cats.map(cat => { const c = map[cat][0], more = map[cat].length - 1; return `
+      <div class="v2rw-tile" style="--c:${esc(c.color || '#4FA3FF')}"><span class="cat">${esc(cat)}</span><span class="card"><i></i><span>${esc(c.name)}</span></span>${more > 0 ? `<span class="more">or ${esc(map[cat].slice(1).map(x => x.name).join(', '))}</span>` : ''}</div>`; }).join('')}</div>
+      <p class="nw-foot">From the categories on each card. Change them in Card details on Overview.</p>`
+    : `<p class="nw-muted">Add spending categories to your cards (Card details on Overview) and this shows which card to use for groceries, dining, gas and more.</p>`}`);
+
+  // By card: small card faces with what each has earned
+  const byCard = {};
+  live.forEach(r => { byCard[r.cardId] = (byCard[r.cardId] || 0) + rewardValue(r); });
+  const list = cards.filter(c => !c.deleted && !c.archived).sort((a, b) => (byCard[b.id] || 0) - (byCard[a.id] || 0));
+  const faces = host.querySelector('.v2rw-cards');
+  setHtmlIfChanged(faces, list.length ? `<div class="nw-head"><h3>By card</h3></div><div class="cf-rail v2rw-rail">${list.map(c => `
+    <button type="button" class="cf v2rw-cf" data-v2-rw-log="${esc(String(c.id))}" style="--c:${esc(c.color || '#4FA3FF')}" aria-label="${esc(c.name)}, ${fmt(byCard[c.id] || 0)} earned. Log rewards for this card">
+      <span class="cf-name">${esc(c.name)}</span>
+      <span><span class="cf-lbl">Earned</span><span class="cf-bal"><span class="cf-amt">${fmt(byCard[c.id] || 0)}</span></span></span>
+    </button>`).join('')}</div>` : '');
+
+  // Activity and the monthly chart only once there is something to show
+  const act = document.getElementById('rw-activity'); if (act) act.hidden = !live.length;
 }
 
 // Turn a setup box into a folded row: title and a short value; tap to open.
@@ -9923,6 +10153,31 @@ if (V2) {
         if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       });
       document.getElementById('strategy-select').addEventListener('change', () => { try { renderV2Plan(); renderV2Hero(); } catch (e) {} });
+      document.addEventListener('click', e => {
+        const b = e.target.closest('[data-v2-step]');
+        if (!b || b.disabled) return;
+        v2SetBudget(v2PlanBudget() + Number(b.dataset.v2Step) * V2_STEP);
+      });
+      // Rewards: new top, which-card grid, card faces; the log form folds under the top
+      const rwp = document.querySelector('[data-tab-panel="rewards"]');
+      if (rwp) {
+        const host = document.createElement('div'); host.id = 'v2-rw';
+        host.innerHTML = '<section class="nw-card v2rw-top" aria-label="Your rewards"></section><section class="nw-card v2rw-best"></section><section class="nw-card v2rw-cards"></section>';
+        rwp.insertBefore(host, rwp.firstElementChild);
+        const months = document.getElementById('rw-months'); if (months) host.querySelector('.v2rw-top').after(months);
+        const fold = document.getElementById('rewards-log-fold'); if (fold) host.querySelector('.v2rw-top').after(fold);
+        document.addEventListener('click', e => {
+          const b = e.target.closest('[data-v2-rw-log]');
+          if (!b) return;
+          const f = document.getElementById('rewards-log-fold'); if (!f) return;
+          const sel = document.getElementById('rewards-card-select');
+          if (sel && b.dataset.v2RwLog) sel.value = b.dataset.v2RwLog;
+          f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(() => { const a = document.getElementById('rewards-amount'); if (a) a.focus({ preventScroll: true }); }, 350);
+        });
+      }
+      const pick = document.getElementById('strategy-pick');
+      if (pick) { const c = document.createElement('p'); c.id = 'v2-strat-cmp'; c.className = 'nw-muted'; c.setAttribute('aria-live', 'polite'); (document.getElementById('strategy-note') || pick).after(c); }
     } catch (e) { console.warn('v2 layout', e); }
     // One hook for both
     const baseRenderV2 = render;
@@ -9941,6 +10196,7 @@ if (V2) {
         v2SetFoldValue('target', (document.getElementById('target-date') || {}).value ? 'Set' : '');
       } catch (e) { console.warn('v2 plan', e); }
       try { v2StyleChart(); } catch (e) {}
+      try { renderV2Rewards(); } catch (e) { console.warn('v2 rewards', e); }
       try { const t = document.getElementById('app-title'); if (t) t.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); } catch (e) {}
       try { if (!document.getElementById('v2-settings').hidden) renderV2Settings(); } catch (e) {}
       return r;
