@@ -1941,10 +1941,17 @@
   html.v2 .v2rw-crow .t { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
   html.v2 .v2rw-crow .n { font-weight: 600; color: var(--text-primary); }
   html.v2 .v2rw-crow .a { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  html.v2 .v2rw-crow .mix { display: flex; gap: 2px; height: 6px; margin: 8px 0 6px; border-radius: 3px; overflow: hidden; }
-  html.v2 .v2rw-crow .mix i { display: block; min-width: 3px; }
-  html.v2 .v2rw-crow .tip, html.v2 .v2rw-crow .ok { display: block; font-size: 14px; color: var(--text-secondary); }
-  html.v2 .v2rw-crow .tip b { color: var(--text-primary); font-weight: 600; }
+  html.v2 .v2rw-crow .b { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 4px; font-size: 14px; color: var(--text-secondary); }
+  html.v2 .v2rw-crow .s { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.v2 .v2rw-crow .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  html.v2 .v2rw-crow .g { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+  html.v2 .v2rw-crow .g.ok { font-weight: 500; color: var(--text-muted); }
+  html.v2 .v2rw-crow .swap { color: var(--text-primary); }
+  html.v2 .v2rw-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+  html.v2 .v2rw-sum > div { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+  html.v2 .v2rw-sum .k { display: block; font-size: 13px; color: var(--text-secondary); }
+  html.v2 .v2rw-sum .v { display: block; margin-top: 2px; font-family: var(--display); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  html.v2 .v2rw-check [data-v2-rw-all] { margin: 4px 0 2px; min-height: 44px; }
   html.v2 .v2rw-cf .cf-amt { font-size: 24px; }
   html.v2 .v2-fold { border-top: .5px solid var(--v2-line); }
   html.v2 .v2-fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; cursor: pointer; padding: 0 2px; position: relative; padding-right: 26px; }
@@ -10070,21 +10077,24 @@ function renderV2Rewards() {
   else {
     chkBox.hidden = false;
     const today = new Date();
-    const rowsHtml = rc.rows.filter(r => r.spend >= 1).slice(0, 8).map(r => {
+    const list = rc.rows.filter(r => r.spend >= 1);
+    const open = chkBox.dataset.all === '1';
+    const rowsHtml = list.slice(0, open ? 12 : 5).map(r => {
       const parts = Object.entries(r.byCard).sort((x, y) => y[1] - x[1]);
-      const bar = parts.map(([id, v]) => { const c = cards.find(x => x.id === id); return `<i style="flex:${v.toFixed(2)};background:${esc((c && c.color) || '#5B6B7F')}" title="${esc(c ? c.name : 'Card')}: ${fmt(v)}"></i>`; }).join('');
       const mostly = cards.find(x => x.id === parts[0][0]);
       const best = bestCardFor(r.bucket, today);
       const usedNow = mostly ? cardRate(mostly, r.bucket, today) : null;
-      const tip = r.missed >= 0.5 && best && (!usedNow || best.pct > usedNow.pct)
-        ? `<span class="tip">Use <b>${esc(best.card.name)}</b> (${best.pct}%${best.rotating ? ', activate it' : ''}) instead: ${fmt(r.missed)} more over 90 days</span>`
-        : `<span class="ok">${mostly ? `Mostly ${esc(mostly.name)}` : ''}${usedNow ? ` · ${usedNow.pct}% back` : ''}${r.missed < 0.5 ? ' · best card already' : ''}</span>`;
-      return `<div class="v2rw-crow"><div class="t"><span class="n">${SPEND_BUCKETS[r.bucket]}</span><span class="a">${fmt(r.spend)}</span></div><span class="mix" aria-hidden="true">${bar}</span>${tip}</div>`;
+      const dot = c => `<i class="dot" style="background:${esc((c && c.color) || '#5B6B7F')}"></i>`;
+      const line = r.missed >= 0.5 && best && (!usedNow || best.pct > usedNow.pct)
+        ? `<span class="s swap">${dot(best.card)}Switch to ${esc(best.card.name)}, ${best.pct}%${best.rotating ? ' (activate it)' : ''}</span><span class="g tone-good">+${fmt(r.missed)}</span>`
+        : `<span class="s">${dot(mostly)}${mostly ? esc(mostly.name) : 'Your card'}${usedNow ? `, ${usedNow.pct}%` : ''}</span><span class="g ok">Best card ✓</span>`;
+      return `<div class="v2rw-crow"><div class="t"><span class="n">${SPEND_BUCKETS[r.bucket]}</span><span class="a">${fmt(r.spend)}</span></div><div class="b">${line}</div></div>`;
     }).join('');
+    const more = list.length > 5 ? `<button type="button" class="nw-link" data-v2-rw-all>${open ? 'Show less' : `Show all ${list.length}`}</button>` : '';
     setHtmlIfChanged(chkBox, `<div class="nw-head"><h3>Your last 90 days</h3></div>
-      <p class="nw-muted">${rc.missed >= 1 ? `Using the best card each time would have earned about <b class="tone-good">${fmt(rc.missed)}</b> more. You earned about ${fmt(rc.earned)}.` : `You’re already using the right cards. About ${fmt(rc.earned)} earned.`}</p>
-      <div class="v2rw-checks">${rowsHtml}</div>
-      <p class="nw-foot">From your card purchases. Colours show which cards you used.</p>`);
+      <div class="v2rw-sum"><div><span class="k">Earned</span><span class="v">${fmt(rc.earned)}</span></div><div><span class="k">Could add</span><span class="v ${rc.missed >= 1 ? 'tone-good' : ''}">${rc.missed >= 1 ? '+' + fmt(rc.missed) : 'Nothing'}</span></div></div>
+      <div class="v2rw-checks">${rowsHtml}</div>${more}
+      <p class="nw-foot">From your card purchases, by category.</p>`);
   }
 
   // By card: small card faces with what each has earned
@@ -10382,6 +10392,11 @@ if (V2) {
           if (!reduceMotion() && rwp.animate) rwp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
         };
         rseg.addEventListener('click', e => { const b = e.target.closest('[data-v2-rwview]'); if (b) v2RewardsView(b.dataset.v2Rwview); });
+        host.addEventListener('click', e => {
+          const m = e.target.closest('[data-v2-rw-all]'); if (!m) return;
+          const box = host.querySelector('.v2rw-check'); box.dataset.all = box.dataset.all === '1' ? '0' : '1';
+          try { renderV2Rewards(); } catch (err) {}
+        });
         document.addEventListener('click', e => {
           const b = e.target.closest('[data-v2-rw-log]');
           if (!b) return;
