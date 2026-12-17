@@ -9876,8 +9876,8 @@ const SPEND_BUCKETS = {
   transit: 'Parking, tolls and rides', travel: 'Travel', home: 'Home improvement', department: 'Department stores', other: 'Everything else'
 };
 const CARD_RATES = [
-  { match: /sapph?ir+e?\s*reserve/i, base: 1, cats: { dining: 3, travel: 4 } },
-  { match: /sapph?ir+e?\s*preferred/i, base: 1, cats: { dining: 3, streaming: 3, travel: 2 } },
+  { match: /sap+h?ir+e?\s*reserve/i, base: 1, cats: { dining: 3, travel: 4 } },
+  { match: /sap+h?ir+e?\s*preferred/i, base: 1, cats: { dining: 3, streaming: 3, travel: 2 } },
   { match: /freedom\s*unlimited/i, base: 1.5, cats: { dining: 3, drugstores: 3 } },
   { match: /freedom(\s*flex)?\b(?!\s*unlimited)/i, base: 1, cats: { dining: 3, drugstores: 3 }, rotating: { '2026-4': ['groceries', 'dining'], '2027-1': ['groceries', 'streaming'] } },
   { match: /blue\s*cash\s*everyday/i, base: 1, cats: { groceries: 3, gas: 3, online: 3, amazon: 3 } },
