@@ -1936,6 +1936,14 @@
   /* By card: shorter card faces */
   html.v2 .v2rw-cf { flex-basis: 58%; min-height: 118px; }
   html.v2 .v2rw-checks { margin-top: 6px; }
+  html.v2 .nw-vs { margin: 10px 0 8px; display: grid; gap: 10px; }
+  html.v2 .nw-vs .r { display: grid; grid-template-columns: 4.6em 1fr auto; align-items: center; gap: 10px; font-size: 15px; }
+  html.v2 .nw-vs .k { color: var(--text-secondary); }
+  html.v2 .nw-vs .v { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: right; }
+  html.v2 .nw-vs .bar { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+  html.v2 .nw-vs .bar i { display: block; height: 100%; border-radius: 5px; }
+  html.v2 .nw-vs .bar .u { background: var(--warning); }
+  html.v2 .nw-vs .bar .p { background: var(--success); }
   html.v2 .v2rw-crow { padding: 12px 0; }
   html.v2 .v2rw-crow + .v2rw-crow { border-top: .5px solid var(--v2-line); }
   html.v2 .v2rw-crow .t { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
@@ -2124,6 +2132,7 @@
 
   <div class="nw-grid">
   <section class="nw-card" id="nw-credit" aria-labelledby="nw-credit-title"></section>
+  <section class="nw-card" id="nw-month" aria-labelledby="nw-month-title" hidden></section>
   <section class="nw-card" id="nw-cash" aria-labelledby="nw-cash-title" hidden></section>
   <section class="nw-card" id="nw-spend" aria-labelledby="nw-spend-title" hidden></section>
   <section class="nw-card" id="nw-flow" aria-labelledby="nw-flow-title"></section>
@@ -4777,6 +4786,37 @@ function renderNwProgress() {
     + `<span class="nw-seg" role="group" aria-label="Compare with">${sw('week', '1W')}${sw('month', '1M')}</span>`);
 }
 
+// All cards combined: what was used on them this month against what was paid off
+function renderNwMonth() {
+  const box = document.getElementById('nw-month');
+  if (!box) return;
+  if (!document.documentElement.classList.contains('v2')) { box.hidden = true; return; }
+  const live = cards.filter(c => !c.deleted && !c.archived);
+  if (!live.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const [last, cur] = cardFlowMonths(2);
+  const now = new Date();
+  const mon = now.toLocaleDateString('en-US', { month: 'long' });
+  const max = Math.max(1, cur.charged, cur.paid);
+  const w = v => v > 0.005 ? Math.max(2, v / max * 100).toFixed(1) + '%' : '0';
+  const net = cur.paid - cur.charged;
+  const verdict = Math.abs(net) < 0.5 ? 'You paid off about what you used.'
+    : net > 0 ? `You paid off <b class="tone-good">${fmt(net)}</b> more than you used. Your debt went down.`
+    : `You used <b class="tone-bad">${fmt(-net)}</b> more than you paid off. Your debt went up.`;
+  const lastLine = last && (last.charged > 0.005 || last.paid > 0.005)
+    ? `<p class="nw-foot">${last.label}: ${fmt(last.charged)} used, ${fmt(last.paid)} paid off.</p>` : '';
+  box.dataset.net = String(Math.round(net * 100) / 100);
+  setHtmlIfChanged(box, `
+    <div class="nw-head"><h3 id="nw-month-title">Used vs paid off</h3></div>
+    <p class="nw-muted">${mon}, all cards together.</p>
+    <div class="nw-vs">
+      <div class="r"><span class="k">Used</span><span class="bar"><i class="u" style="width:${w(cur.charged)}"></i></span><span class="v">${fmt(cur.charged)}</span></div>
+      <div class="r"><span class="k">Paid off</span><span class="bar"><i class="p" style="width:${w(cur.paid)}"></i></span><span class="v">${fmt(cur.paid)}</span></div>
+    </div>
+    <p class="nw-muted">${verdict}</p>
+    ${lastLine}`);
+}
+
 function renderNwCredit() {
   const box = document.getElementById('nw-credit');
   if (!box) return;
@@ -4844,6 +4884,7 @@ function cardFlowMonths(n) {
   });
   months.forEach(x => { x.paid = Math.round(x.paid * 100) / 100; x.charged = Math.max(0, Math.round(x.charged * 100) / 100); });
   // Drop empty months at the start (before any data), so the chart doesn't open on a blank column
+  months.fromBank = fromBank;
   return months;
 }
 
@@ -4851,6 +4892,7 @@ function renderNwFlow() {
   const box = document.getElementById('nw-flow');
   if (!box) return;
   const months = cardFlowMonths(4);
+  const fromBank = months.fromBank;
   while (months.length > 1 && months[0].paid < 0.005 && months[0].charged < 0.005) months.shift();
   const max = Math.max(1, ...months.map(x => Math.max(x.paid, x.charged)));
   const totPaid = months.reduce((s, x) => s + x.paid, 0), totCharged = months.reduce((s, x) => s + x.charged, 0);
@@ -5083,7 +5125,7 @@ function v2Greeting() {
 }
 
 function renderNw() {
-  [renderNwGreeting, renderNwProgress, renderNwRecapLink, renderNwCredit, renderNwCash, renderNwSpend, renderNwFlow, renderNwCards, renderNwTip].forEach(f => {
+  [renderNwGreeting, renderNwMonth, renderNwProgress, renderNwRecapLink, renderNwCredit, renderNwCash, renderNwSpend, renderNwFlow, renderNwCards, renderNwTip].forEach(f => {
     try { f(); } catch (e) { console.warn('Overview block failed', f.name, e); }
   });
 }
@@ -10152,7 +10194,7 @@ function v2Collapse(el, close, reopen) {
 }
 
 // Overview summaries: one line each, tap to open
-const V2_SUMS = ['nw-credit', 'nw-cash', 'nw-spend', 'nw-flow'];
+const V2_SUMS = ['nw-month', 'nw-credit', 'nw-cash', 'nw-spend', 'nw-flow'];
 function v2OpenSums() { try { return JSON.parse(localStorage.getItem('cc-tracker-nw-open') || '[]'); } catch (e) { return []; } }
 function renderV2Sums() {
   const open = v2OpenSums();
@@ -10165,6 +10207,7 @@ function renderV2Sums() {
     try {
       if (id === 'nw-credit') { const b = el.querySelector('.nw-big'), r = el.querySelector('.nw-badge'); v = b ? `${b.textContent.trim()} used${r ? ' · ' + r.textContent.trim() : ''}` : ''; }
       if (id === 'nw-spend') { const b = el.querySelector('.nw-big'); v = b ? b.textContent.trim() : ''; }
+      if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; }
       if (id === 'nw-flow') { const p = el.querySelector('.nw-muted, p'); const t = p ? p.textContent : ''; const m = t.match(/\$[\d,]+\.\d\d/); v = m ? (/more than you charged/.test(t) ? `${m[0]} more paid` : /more than you paid/.test(t) ? `${m[0]} more charged` : '') : ''; }
     } catch (e) {}
     if (el.dataset.sum !== v) el.dataset.sum = v;
@@ -10175,6 +10218,7 @@ function renderV2Sums() {
       if (id === 'nw-cash') tone = el.querySelector('.tone-bad') ? 'bad' : '';
       if (id === 'nw-spend') tone = el.querySelector('.tone-bad') ? 'warn' : el.querySelector('.tone-good') ? 'good' : '';
       if (id === 'nw-flow') tone = /more paid/.test(v) ? 'good' : /more charged/.test(v) ? 'bad' : '';
+      if (id === 'nw-month') tone = /more paid/.test(v) ? 'good' : /more used/.test(v) ? 'bad' : '';
     } catch (e) {}
     if ((el.dataset.tone || '') !== tone) el.dataset.tone = tone;
   });
