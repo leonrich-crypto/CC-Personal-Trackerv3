@@ -1890,17 +1890,6 @@
   html.v2 .v2p-miles .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
   html.v2 .v2p-miles .w { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   /* Each month: one control */
-  html.v2 .v2p-step { margin: 18px 0 6px; padding: 12px 14px 14px 16px; background: var(--surface-2); border-radius: 14px; display: grid; grid-template-columns: 1fr; row-gap: 10px; }
-  html.v2 .v2p-step .lbl { display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 600; color: var(--text-primary); }
-  html.v2 .v2p-step .lbl .hint { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
-  html.v2 .v2p-step .ctl { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  html.v2 .v2p-step .ctl .v { flex: 1; font-size: 24px; }
-  html.v2 .v2p-step .v { min-width: 92px; text-align: center; font-family: var(--display); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  html.v2 .v2p-step .st { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 0; background: var(--surface); color: var(--accent); font-size: 22px; font-weight: 500; line-height: 1; cursor: pointer; transition: transform .12s ease, opacity .15s; }
-  html.v2 .v2p-step .st:active { transform: scale(0.92); }
-  html.v2 .v2p-step .st:disabled { opacity: .35; cursor: default; }
-  html.v2 .v2p-step .delta { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--text-secondary); }
-  html.v2 .v2p-step .delta:empty { display: none; }
   html.v2 .v2p-body { margin-top: 18px; }
   html.v2 .v2p-body .nw-total { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
   /* This month's rows: colour bar shows how much of the balance this payment clears */
@@ -9783,24 +9772,11 @@ function v2SetBudget(v) {
 function renderV2Plan() {
   const box = document.getElementById('v2-plan');
   if (!box) return;
-  if (!box.querySelector('.v2p-step')) {
-    box.innerHTML = `<div class="v2p-top"></div>
-      <div class="v2p-step">
-        <span class="lbl"><span id="v2p-step-lbl">You pay each month</span><span class="hint">Across all cards. Try − or + to see your date move.</span></span>
-        <div class="ctl" role="group" aria-labelledby="v2p-step-lbl">
-          <button type="button" class="st" data-v2-step="-1" aria-label="${fmt(V2_STEP)} less a month">−</button>
-          <span class="v" aria-live="polite"></span>
-          <button type="button" class="st" data-v2-step="1" aria-label="${fmt(V2_STEP)} more a month">+</button>
-        </div>
-        <p class="delta"></p>
-      </div>
-      <div class="v2p-body"></div>`;
-  }
+  if (!box.querySelector('.v2p-body')) box.innerHTML = '<div class="v2p-top"></div><div class="v2p-body"></div>';
   const top = box.querySelector('.v2p-top'), body = box.querySelector('.v2p-body');
   const budget = v2PlanBudget();
   const strategy = v2Strategy();
   const active = cards.filter(c => !c.deleted && !c.archived && c.balance > 0.005);
-  box.querySelector('.v2p-step').hidden = !active.length;
   if (!active.length) {
     setHtmlIfChanged(top, `<p class="k">You’re</p><p class="date">Debt-free</p><p class="v2p-sub">Every card is paid off. Nothing to plan.</p>`);
     setHtmlIfChanged(body, '');
@@ -9817,7 +9793,7 @@ function renderV2Plan() {
     const miles = marks.map(({ c, m }) => `
       <li><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n">${esc(c.name)}</span><span class="w">${v2MonthLabel(m)}</span></li>`).join('');
     topHtml = `<p class="k">Debt-free by</p><p class="date">${fin.long}</p>
-      <p class="v2p-sub">${fin.months} ${fin.months === 1 ? 'month' : 'months'} from now · about ${fmt(fin.interest)} in interest on the way</p>
+      <p class="v2p-sub">Paying ${fmt(budget)} a month · about ${fmt(fin.interest)} in interest on the way <button type="button" class="nw-link" data-v2-open-fold="whatif">Change ›</button></p>
       <div class="v2p-line" aria-hidden="true"><span class="track"><b style="width:100%"></b></span>${dots}<i class="end"></i></div>
       <div class="v2p-ends" aria-hidden="true"><span>Now</span><span>${fin.label}</span></div>
       <p class="v2p-mh">Paid off</p>
@@ -9827,22 +9803,6 @@ function renderV2Plan() {
       <p class="v2p-sub">${fmt(budget)} a month doesn’t cover the minimums and interest. Pay at least ${fmt(floor)} a month to start bringing it down.</p>`;
   }
   setHtmlIfChanged(top, topHtml);
-
-  // Stepper: update text in place so taps are never swallowed
-  const step = box.querySelector('.v2p-step');
-  step.querySelector('.v').textContent = fmt(budget);
-  step.querySelector('[data-v2-step="-1"]').disabled = budget - V2_STEP < floor;
-  let delta = '';
-  if (fin) {
-    const more = v2PlanFinish(budget + V2_STEP);
-    if (more) {
-      const sooner = fin.months - more.months, saved = fin.interest - more.interest;
-      delta = sooner > 0
-        ? `${fmt(V2_STEP)} more a month: debt-free ${sooner} ${sooner === 1 ? 'month' : 'months'} sooner and ${fmt(saved)} less interest.`
-        : `${fmt(V2_STEP)} more a month saves ${fmt(saved)} in interest.`;
-    }
-  }
-  const dEl = step.querySelector('.delta'); if (dEl.textContent !== delta) dEl.textContent = delta;
 
   // This month: how the money splits, and how much of each balance it clears
   const minsNow = active.reduce((a, c) => a + minDueNow(c), 0);
@@ -10161,11 +10121,6 @@ if (V2) {
         if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       });
       document.getElementById('strategy-select').addEventListener('change', () => { try { renderV2Plan(); renderV2Hero(); } catch (e) {} });
-      document.addEventListener('click', e => {
-        const b = e.target.closest('[data-v2-step]');
-        if (!b || b.disabled) return;
-        v2SetBudget(v2PlanBudget() + Number(b.dataset.v2Step) * V2_STEP);
-      });
       // Rewards: new top, which-card grid, card faces; the log form folds under the top
       const rwp = document.querySelector('[data-tab-panel="rewards"]');
       if (rwp) {
