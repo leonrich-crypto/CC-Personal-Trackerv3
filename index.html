@@ -4775,11 +4775,21 @@ function renderNwCash() {
   const box = document.getElementById('nw-cash');
   if (!box) return;
   const accts = (bankData.accounts || []).filter(a => a.current != null || a.available != null);
-  if (!accts.length) { box.hidden = true; return; }
+  // Money set aside somewhere the bank doesn't send (a gift card, cash): list it here too.
+  // Set-aside money at a connected bank is already inside that balance, so it is left out.
+  const known = accts.flatMap(a => [a.institution, a.name]).filter(Boolean).map(x => String(x).toLowerCase());
+  const manualBy = {};
+  reserves.filter(r => !r.deleted && r.bank).forEach(r => {
+    const k = String(r.bank).trim(); const lk = k.toLowerCase();
+    if (!lk || known.some(n => n.includes(lk) || lk.includes(n))) return;
+    manualBy[k] = (manualBy[k] || 0) + (Number(r.amount) || 0);
+  });
+  const manual = Object.entries(manualBy).filter(([, v]) => v > 0.005).map(([name, v]) => ({ name, current: Math.round(v * 100) / 100, manual: true }));
+  if (!accts.length && !manual.length) { box.hidden = true; return; }
   box.hidden = false;
   const bal = a => a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0);
   const checking = accts.filter(a => a.subtype !== 'savings' && a.subtype !== 'cd' && a.subtype !== 'money market');
-  const total = accts.reduce((s, a) => s + bal(a), 0);
+  const total = accts.reduce((s, a) => s + bal(a), 0) + manual.reduce((s, a) => s + a.current, 0);
   const inChecking = checking.reduce((s, a) => s + bal(a), 0);
   const due = getUpcomingCards().reduce((s, c) => s + minDueNow(c), 0);
   let verdict = '';
@@ -4795,6 +4805,11 @@ function renderNwCash() {
       <span class="ic ${a.subtype === 'savings' ? 'sav' : 'chk'}" aria-hidden="true">${a.subtype === 'savings' ? '$' : '≡'}</span>
       <span class="n"><b>${esc(a.name)}</b><span>${[a.institution, a.subtype ? a.subtype.charAt(0).toUpperCase() + a.subtype.slice(1) : '', a.mask ? '••' + a.mask : ''].filter(Boolean).map(esc).join(' · ')}</span></span>
       <span class="amt">${fmt(bal(a))}</span>
+    </div>`).join('') + manual.map(a => `
+    <div class="nw-row nw-acct">
+      <span class="ic sav" aria-hidden="true">$</span>
+      <span class="n"><b>${esc(a.name)}</b><span>Set aside, added by you</span></span>
+      <span class="amt">${fmt(a.current)}</span>
     </div>`).join('');
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="nw-cash-title">Cash</h3><span class="nw-total">${fmt(total)}</span></div>
