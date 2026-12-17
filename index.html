@@ -9861,7 +9861,13 @@ function renderV2Plan() {
   }).join('');
   const total = (alloc.plan || []).reduce((a, p) => a + p.amount, 0);
   const sa = reserves.filter(x => !x.deleted).reduce((a, x) => a + x.amount, 0);
-  const saLine = sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
+  // Where the money comes from: checking from the bank when we have it, else what's set aside
+  const chk = (bankData.accounts || []).filter(a => (a.current != null || a.available != null) && !['savings', 'cd', 'money market'].includes(a.subtype));
+  const inChecking = chk.reduce((t, a) => t + (a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0)), 0);
+  const cashLine = chk.length ? `<p class="nw-muted v2-sa">${inChecking >= total - 0.005
+    ? `Checking has ${fmt(inChecking)}, enough for this month with <b class="tone-good">${fmt(inChecking - total)}</b> left.`
+    : `Checking has ${fmt(inChecking)}, <b class="tone-bad">${fmt(total - inChecking)}</b> short of this month.`}</p>` : '';
+  const saLine = chk.length ? cashLine : sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
   const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
   setHtmlIfChanged(body, `
     <div class="nw-head"><h3 id="v2-plan-title">This month</h3><span class="nw-total">${fmt(total)}</span></div>
