@@ -1599,9 +1599,9 @@
   /* The one hero: when you'll be debt-free */
   html.v2 #nw-progress { display: none !important; }
   html.v2 body:has([data-tab-panel="overview"].active) #v2-hero { display: block; }
-  html.v2 #v2-hero { padding: 18px 2px 22px; cursor: pointer; }
+  html.v2 #v2-hero { padding: 12px 2px 18px; cursor: pointer; }
   html.v2 #v2-hero .k { margin: 0; font-size: 15px; color: var(--text-secondary); font-weight: 500; }
-  html.v2 #v2-hero .date { margin: 2px 0 14px; font-family: var(--display); font-size: 52px; line-height: 1; font-weight: 700; letter-spacing: -1.6px; color: var(--text-primary); }
+  html.v2 #v2-hero .date { margin: 2px 0 12px; font-family: var(--display); font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.6px; color: var(--text-primary); }
   html.v2 #v2-hero .bar { height: 6px; border-radius: 3px; background: var(--v2-line); overflow: hidden; }
   html.v2 #v2-hero .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
   html.v2 #v2-hero .facts { margin-top: 10px; font-size: 15px; color: var(--text-secondary); }
@@ -1647,6 +1647,24 @@
   /* Tab bar: Activity in place of More */
   html.v2 .tab-bar { border-top: 1px solid var(--v2-line); }
 
+
+  /* Card faces (Leon liked how his bank shows each card as its own card) */
+  html.v2 .cf-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  html.v2 .cf-rail::-webkit-scrollbar { display: none; }
+  html.v2 .cf { flex: 0 0 82%; max-width: 330px; scroll-snap-align: start; scroll-margin-left: 16px; position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 172px; padding: 16px 18px; border: 0; border-radius: 16px; text-align: left; cursor: pointer; color: #fff; font: inherit; overflow: hidden;
+    background: radial-gradient(130% 90% at 90% 0%, rgba(255,255,255,.16), transparent 55%), linear-gradient(140deg, color-mix(in srgb, var(--c) 72%, #0B1220), color-mix(in srgb, var(--c) 30%, #0B1220)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  html.v2 .cf::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.07) 50%, transparent 65%); pointer-events: none; }
+  html.v2 .cf .cf-name { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.2; }
+  html.v2 .cf .cf-sub { display: block; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.72); margin-top: 2px; }
+  html.v2 .cf .cf-lbl { display: block; font-size: 13px; color: rgba(255,255,255,.72); }
+  html.v2 .cf .cf-bal { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  html.v2 .cf .cf-amt { font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.1; }
+  html.v2 .cf .cf-last4 { font-size: 15px; font-weight: 600; color: rgba(255,255,255,.85); letter-spacing: .5px; }
+  html.v2 .cf .cf-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; line-height: 1.3; }
+  html.v2 .cf .cf-pill.due { background: #FBE7B5; color: #5A3B00; }
+  html.v2 .cf .cf-pill.late { background: #FFD3CF; color: #7A1A12; }
+  html.v2 .cf .cf-pill.ok { background: #E3F6EC; color: #0B5132; }
+  html.v2 .cf .cf-pill svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   /* Settings screen */
   html.v2 #v2-settings:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 900; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
     padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 32px); animation: v2in .22s cubic-bezier(.2,.8,.2,1); }
@@ -1686,6 +1704,67 @@
   html.v2 .sa-meter { padding: 4px 0 !important; }
   html.v2 .ach.big { background: transparent !important; border: 0 !important; border-top: 1px solid var(--v2-line) !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
   html.v2 body.v2-sheet-open { overflow: hidden; }
+
+  /* ===== New look: refined colour and detail (Impeccable polish, Dec 2026) =====
+     Navy stays (Leon's pick). Green is softer and used only for actions and progress;
+     red and amber are softer too. Icon tiles, rainbow bands, pills and heavy weights go. */
+  html.v2[data-theme="dark"] { --accent: #6CCEA1; --accent-bright: #97E1BC; --success: #6CCEA1; --danger: #EB8376; --warning: #EABC6E; --text-primary: #EEF2F6; --text-secondary: #A9B4C1; }
+  html.v2:not([data-theme="dark"]) { --bg: #F5F7F9; --accent: #0F7C55; --accent-bright: #0B6646; --success: #0F7C55; --danger: #C13C36; --text-secondary: #535C66; --text-muted: #5F6973; }
+  html.v2 body::before { display: none !important; }
+  html.v2 ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+  /* Type: medium weights, one size step per role */
+  html.v2 :is(.nw-head h3, .upcoming-box h3, .block-head h3, .form-box > p:first-child, details.fold-box > summary) { font-size: 17px !important; font-weight: 600 !important; letter-spacing: -0.1px !important; }
+  html.v2 :is(.nw-card, .form-box, .upcoming-box, .block, .more-detail, .nw-allcards) { padding-top: 22px !important; padding-bottom: 20px !important; }
+  html.v2 .nw-big, html.v2 .nw-total, html.v2 .cf .cf-amt { font-weight: 600 !important; }
+  html.v2 .nw-big { font-size: 28px !important; }
+  html.v2 #v2-hero .date { font-weight: 600; letter-spacing: -0.4px; }
+  html.v2 #v2-hero .bar { height: 4px; }
+  html.v2 :is(.amt, .hist-amt, .pamt, .u-min) { font-weight: 600 !important; }
+
+  /* Header: the + is quiet like the gear; green lives on the icon only */
+  html.v2 .header-row #hdr-log-btn { background: var(--surface) !important; border-color: var(--surface) !important; color: var(--accent) !important; }
+  html.v2 .tab-btn[data-tab="more"] .tab-ico { fill: none; stroke: currentColor; }
+  html.v2 .tab-btn[data-tab="more"] .tab-ico circle { fill: currentColor; stroke: none; }
+  html.v2:not([data-theme="dark"]) .header-row #hdr-log-btn, html.v2:not([data-theme="dark"]) .fab { color: var(--accent) !important; }
+  html.v2:not([data-theme="dark"]) .header-row :is(#hdr-log-btn, #v2-gear) { background: #fff !important; box-shadow: 0 1px 2px rgba(16,24,40,.08), 0 0 0 1px rgba(16,24,40,.06) !important; }
+  html.v2 .fab { background: var(--surface-2) !important; color: var(--accent) !important; box-shadow: 0 6px 18px rgba(0,0,0,.35) !important; }
+
+  /* No icon tiles */
+  html.v2 .nw-recap-link .ic, html.v2 .nw-acct .ic { display: none !important; }
+  html.v2 .nw-recap-link { gap: 0 !important; }
+
+  /* Credit used: one quiet track, the marker shows where you are; rating is words, not a pill */
+  html.v2 .nw-band .b { gap: 2px; height: 4px; }
+  html.v2 .nw-band .b i { background: color-mix(in srgb, var(--text-primary) 14%, transparent) !important; border-radius: 2px; }
+  html.v2 .nw-band .b i:first-child { background: color-mix(in srgb, var(--accent) 55%, transparent) !important; }
+  html.v2 .nw-big.tone-good, html.v2 .nw-big.tone-ok, html.v2 .nw-big.tone-warn { color: var(--text-primary) !important; }
+  html.v2 .nw-badge { background: none !important; padding: 0 !important; font-size: 14px !important; font-weight: 600 !important; }
+  html.v2 .nw-badge { color: var(--text-secondary) !important; }
+  html.v2 .nw-badge:is(.tone-good, .tone-ok) { color: var(--accent) !important; }
+  html.v2 .nw-badge.tone-bad { color: var(--danger) !important; }
+  html.v2 .nw-split .v.good, html.v2 .tone-good { color: var(--accent); }
+
+  /* Due soon: date as plain text, no badge box */
+  html.v2 .upcoming-row .u-date { background: none !important; border: 0 !important; box-shadow: none !important; }
+  html.v2 .upcoming-row .u-date span { color: var(--text-muted) !important; }
+
+  /* Small banners: no status dot */
+  html.v2 .celebration-box :is(.c-dot, .c-ico, .cel-dot), html.v2 .celebration-box > i:first-child { display: none !important; }
+  html.v2 :is(.reminder-box, .celebration-box)::before { display: none !important; }
+  html.v2 .reminder-box .reminder-dismiss { min-height: 44px !important; min-width: 44px; background: none !important; border: 0 !important; color: var(--accent) !important; font-weight: 600; padding: 0 4px !important; }
+
+  /* Card faces: deeper, quieter colour; one soft light, no stripe */
+  html.v2 .cf { background: radial-gradient(120% 100% at 100% 0%, rgba(255,255,255,.10), transparent 60%), linear-gradient(150deg, color-mix(in srgb, var(--c) 52%, #0C131C), color-mix(in srgb, var(--c) 22%, #0C131C)) !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 8px 20px -10px rgba(0,0,0,.6) !important; }
+  html.v2 .cf::after { display: none; }
+  html.v2 .cf .cf-pill { background: rgba(255,255,255,.12) !important; color: #fff !important; font-weight: 500; }
+  html.v2 .cf .cf-pill.due svg { color: #F3CF8A; }
+  html.v2 .cf .cf-pill.late svg { color: #F4A69C; }
+  html.v2 .cf .cf-pill.ok svg { color: #A6E8C6; }
+
+  /* Charts and bars: one green, the rest neutral */
+  html.v2 .nw-cat:first-child .bar i { background: var(--accent) !important; }
 </style>
 </head>
 <body>
@@ -9305,6 +9384,39 @@ function renderV2Hero() {
     <div class="bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
     <div class="facts"><span><b>${fmt(owed)}</b> left · ${pct.toFixed(0)}% paid off</span>${netTxt ? `<span class="${up ? 'up' : 'down'}">${esc(netTxt)}</span>` : ''}</div>`);
 }
+
+function renderNwCardFaces() {
+  const box = document.getElementById('nw-cards');
+  if (!box) return;
+  const list = cards.filter(c => !c.archived && !c.deleted).sort((a, b) => b.balance - a.balance);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const ico = { warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/></svg>', ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>' };
+  const faces = list.map(c => {
+    const promo = c.promoApr != null && c.promoApr !== '' && c.promoUntil && new Date(c.promoUntil + 'T00:00:00') >= today;
+    const sub = promo ? `${Number(c.promoApr)}% until ${new Date(c.promoUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+      : (c.apr != null && c.apr !== '' && !c.aprNeedsReview ? `${Number(c.apr)}% APR` : '');
+    let pill = '';
+    if (c.balance <= 0.005) pill = `<span class="cf-pill ok">${ico.ok}Paid off</span>`;
+    else {
+      let md = 0; try { md = minDueNow(c); } catch (e) {}
+      const due = c.dueDate ? new Date(c.dueDate + 'T00:00:00') : null;
+      const days = due ? Math.round((due - today) / 86400000) : null;
+      if (md > 0.005 && days != null && days < 0) pill = `<span class="cf-pill late">${ico.warn}Payment overdue</span>`;
+      else if (md > 0.005 && days != null && days <= 14) pill = `<span class="cf-pill due">${ico.warn}${fmt(md)} due ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`;
+      else if (md <= 0.005) pill = `<span class="cf-pill ok">${ico.ok}No minimum due right now</span>`;
+    }
+    const last4 = c.plaidMask || c.mask || '';
+    return `
+      <button type="button" class="cf" data-nw-card="${esc(String(c.id))}" style="--c:${esc(c.color || '#4FA3FF')}" aria-label="${esc(c.name)}, ${fmt(c.balance)}. Show details">
+        <span class="cf-name">${esc(c.name)}${sub ? `<span class="cf-sub">${sub}</span>` : ''}</span>
+        <span><span class="cf-lbl">Balance</span><span class="cf-bal"><span class="cf-amt">${fmt(c.balance)}</span>${last4 ? `<span class="cf-last4">${esc(String(last4))}</span>` : ''}</span></span>
+        ${pill}
+      </button>`;
+  }).join('');
+  setHtmlIfChanged(box, `
+    <div class="nw-head"><h3 id="nw-cards-title">Your cards</h3><button type="button" class="nw-link" data-nw-allcards>${list.length ? 'See all ›' : ''}</button></div>
+    ${faces ? `<div class="cf-rail">${faces}</div>` : `<p class="nw-muted">No cards yet. Add one in Activity, or connect your bank.</p>`}`);
+}
 if (V2) {
   try {
     // Header: settings button in place of theme and save
@@ -9346,6 +9458,7 @@ if (V2) {
     if (moreLbl) moreLbl.textContent = 'Activity';
     const moreIco = document.querySelector('.tab-btn[data-tab="more"] .tab-ico');
     if (moreIco) moreIco.innerHTML = '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>';
+    renderNwCards = renderNwCardFaces;
     // One hook for both
     const baseRenderV2 = render;
     render = function () {

@@ -29,6 +29,8 @@ what he said, and what it means for the next change. Newest notes go at the bott
   he wants it followed closely (Dec 2026). What it says is in "SBB rules" below. Moving away from
   the current NerdWallet-style look is a redesign: show him the plan first.
 
+- **Card faces like his bank app.** Dec 17, 2026: he showed his card app's list and said only the card face design was worth taking: each card as its own card in its colour, balance, last 4 and a status pill ("payment due", "no minimum due right now"). Nothing else from it.
+
 ## What he dislikes
 
 - **Plain or generic screens.** Earlier versions got "looks so boring", "that looks so bad" and
@@ -37,6 +39,7 @@ what he said, and what it means for the next change. Newest notes go at the bott
   "no taste at all". The tells: every section is the same rounded navy box, each box explains
   itself in a grey sentence, big numbers in every box compete, stock pieces (greeting, gauge,
   lightbulb tip, achievement toast), and many accent colours. Fewer boxes, one hero, quiet rest.
+- **Huge hero type.** Dec 17, 2026: the 52px "May 2027" was "extremely big". Keep the hero around 32px.
 - **Oversized blocks and long lists.** Too much scrolling, too much padding.
 - **Changes he can't see.** "I haven't seen this new bank thing", "any changes?", "my app hasn't
   updated yet". When something changes, it should be visible on his phone, and he should be told
