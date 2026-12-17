@@ -1850,7 +1850,7 @@
   html.v2 .v2-sum:not(.open) .nw-head { margin: 0 !important; padding-right: 22px; }
   html.v2 .v2-sum:not(.open) .nw-head .nw-link { display: none; }
   html.v2 .v2-sum .nw-head { cursor: pointer; }
-  html.v2 .v2-sum:not(.open)::after { content: attr(data-sum); position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-secondary); font-variant-numeric: tabular-nums; pointer-events: none; }
+  html.v2 .v2-sum:not(.open)::after { content: attr(data-sum); position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-secondary); font-variant-numeric: tabular-nums; pointer-events: none; max-width: 50%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.v2 .v2-sum::before { content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 22px; color: var(--text-muted); transition: transform .2s ease; pointer-events: none; }
   html.v2 .v2-sum.open::before { display: none; }
   html.v2 .v2-sum.open .nw-head { display: flex; align-items: center; gap: 12px; }
@@ -10378,8 +10378,8 @@ function renderV2Sums() {
     try {
       if (id === 'nw-credit') { const b = el.querySelector('.nw-big'), r = el.querySelector('.nw-badge'); v = b ? `${b.textContent.trim()} used${r ? ' · ' + r.textContent.trim() : ''}` : ''; }
       if (id === 'nw-spend') { const b = el.querySelector('.nw-big'); v = b ? b.textContent.trim() : ''; }
-      if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; const u = nwUtil(); if (u.pct != null) v += ` · ${Math.round(u.pct)}% of limit`; }
-      if (id === 'nw-score') { const sc = liveScores()[0]; v = sc ? `${sc.score} · ${creditScoreRating(sc.score).name}` : 'Add yours'; if (sc && Date.now() - new Date(sc.date) > 32 * 864e5) v += ' · time to update'; }
+      if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; }
+      if (id === 'nw-score') { const sc = liveScores()[0]; v = sc ? `${sc.score} · ${creditScoreRating(sc.score).name}` : 'Add yours'; if (sc && Date.now() - new Date(sc.date) > 32 * 864e5) v = `${sc.score} · update due`; }
       if (id === 'nw-flow') { const p = el.querySelector('.nw-muted, p'); const t = p ? p.textContent : ''; const m = t.match(/\$[\d,]+\.\d\d/); v = m ? (/more than you charged/.test(t) ? `${m[0]} more paid` : /more than you paid/.test(t) ? `${m[0]} more charged` : '') : ''; }
     } catch (e) {}
     if (el.dataset.sum !== v) el.dataset.sum = v;
@@ -10391,7 +10391,7 @@ function renderV2Sums() {
       if (id === 'nw-spend') tone = el.querySelector('.tone-bad') ? 'warn' : el.querySelector('.tone-good') ? 'good' : '';
       if (id === 'nw-flow') tone = /more paid/.test(v) ? 'good' : /more charged/.test(v) ? 'bad' : '';
       if (id === 'nw-month') tone = /more paid/.test(v) ? 'good' : /more used/.test(v) ? 'bad' : '';
-      if (id === 'nw-score') { const sc = liveScores()[0]; tone = !sc ? '' : /time to update/.test(v) ? 'warn' : ({ good: 'good', ok: 'good', warn: 'warn', bad: 'bad' })[creditScoreRating(sc.score).tone]; }
+      if (id === 'nw-score') { const sc = liveScores()[0]; tone = !sc ? '' : /update due/.test(v) ? 'warn' : ({ good: 'good', ok: 'good', warn: 'warn', bad: 'bad' })[creditScoreRating(sc.score).tone]; }
     } catch (e) {}
     if ((el.dataset.tone || '') !== tone) el.dataset.tone = tone;
   });
