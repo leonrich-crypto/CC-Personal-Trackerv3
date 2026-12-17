@@ -1901,6 +1901,13 @@
   html.v2 .v2p-row .bar i { display: block; height: 100%; border-radius: 2px; background: var(--c); }
   html.v2 #v2-strat-cmp { margin: 10px 2px 0; font-size: 14px; }
   html.v2 #v2-strat-cmp:empty { display: none; }
+  /* Planner pages: Plan | Set aside */
+  .v2-pseg { display: none; }
+  html.v2 .v2-pseg { display: flex; margin: 4px 0 14px; padding: 2px; border-radius: 10px; background: var(--surface-2); }
+  html.v2 .v2-pseg button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
+  html.v2 .v2-pseg button[aria-selected="true"] { background: var(--surface); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  html.v2 [data-v2-view="plan"] > .v2-cash-page { display: none !important; }
+  html.v2 [data-v2-view="cash"] > :not(.v2-pseg):not(.v2-cash-page) { display: none !important; }
   /* ===== New look: Rewards (Dec 2026) ===== */
   #v2-rw { display: none; }
   html.v2 #v2-rw { display: block; }
@@ -1924,6 +1931,16 @@
   html.v2 .v2rw-tile .more { font-size: 12px; color: var(--text-muted); }
   /* By card: shorter card faces */
   html.v2 .v2rw-cf { flex-basis: 58%; min-height: 118px; }
+  html.v2 .v2rw-checks { margin-top: 6px; }
+  html.v2 .v2rw-crow { padding: 12px 0; }
+  html.v2 .v2rw-crow + .v2rw-crow { border-top: .5px solid var(--v2-line); }
+  html.v2 .v2rw-crow .t { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  html.v2 .v2rw-crow .n { font-weight: 600; color: var(--text-primary); }
+  html.v2 .v2rw-crow .a { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  html.v2 .v2rw-crow .mix { display: flex; gap: 2px; height: 6px; margin: 8px 0 6px; border-radius: 3px; overflow: hidden; }
+  html.v2 .v2rw-crow .mix i { display: block; min-width: 3px; }
+  html.v2 .v2rw-crow .tip, html.v2 .v2rw-crow .ok { display: block; font-size: 14px; color: var(--text-secondary); }
+  html.v2 .v2rw-crow .tip b { color: var(--text-primary); font-weight: 600; }
   html.v2 .v2rw-cf .cf-amt { font-size: 24px; }
   html.v2 .v2-fold { border-top: .5px solid var(--v2-line); }
   html.v2 .v2-fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; cursor: pointer; padding: 0 2px; position: relative; padding-right: 26px; }
@@ -9849,6 +9866,92 @@ function renderV2Plan() {
   }
 }
 
+// ----- Card reward rates (public terms, checked Dec 17, 2026) -----
+// Percent back per dollar (points counted at 1 cent). Matched on the card's name.
+// Rotating 5% categories need activating each quarter and stop at $1,500 a quarter.
+// Update `rotating` every quarter: Chase Freedom and Discover announce them a few weeks ahead.
+const SPEND_BUCKETS = {
+  groceries: 'Groceries', dining: 'Dining', gas: 'Gas', amazon: 'Amazon and Whole Foods', online: 'Online shopping',
+  drugstores: 'Drugstores', streaming: 'Streaming', entertainment: 'Entertainment', utilities: 'Bills and utilities',
+  transit: 'Parking, tolls and rides', travel: 'Travel', home: 'Home improvement', department: 'Department stores', other: 'Everything else'
+};
+const CARD_RATES = [
+  { match: /sapph?ir+e?\s*reserve/i, base: 1, cats: { dining: 3, travel: 4 } },
+  { match: /sapph?ir+e?\s*preferred/i, base: 1, cats: { dining: 3, streaming: 3, travel: 2 } },
+  { match: /freedom\s*unlimited/i, base: 1.5, cats: { dining: 3, drugstores: 3 } },
+  { match: /freedom(\s*flex)?\b(?!\s*unlimited)/i, base: 1, cats: { dining: 3, drugstores: 3 }, rotating: { '2026-4': ['groceries', 'dining'], '2027-1': ['groceries', 'streaming'] } },
+  { match: /blue\s*cash\s*everyday/i, base: 1, cats: { groceries: 3, gas: 3, online: 3, amazon: 3 } },
+  { match: /blue\s*cash\s*preferred/i, base: 1, cats: { groceries: 6, streaming: 6, gas: 3, transit: 3 } },
+  { match: /discover/i, base: 1, rotating: { '2026-4': ['dining', 'entertainment', 'utilities'], '2027-1': ['groceries', 'home', 'department'] } },
+  { match: /prime\s*visa|amazon/i, base: 1, cats: { amazon: 5, dining: 2, gas: 2, transit: 2 } },
+  { match: /double\s*cash|active\s*cash/i, base: 2 },
+  { match: /quicksilver/i, base: 1.5 },
+  { match: /savor/i, base: 1, cats: { dining: 3, entertainment: 3, streaming: 3, groceries: 3 } },
+  { match: /amex\s*gold|american\s*express\s*gold/i, base: 1, cats: { dining: 4, groceries: 4, travel: 3 } },
+];
+function cardRateProfile(c) { return c && c.name ? CARD_RATES.find(r => r.match.test(c.name)) || null : null; }
+function quarterKey(d) { return `${d.getFullYear()}-${Math.floor(d.getMonth() / 3) + 1}`; }
+// Percent back for a card in a bucket on a date; { pct, rotating } or null when the card isn't known.
+function cardRate(c, bucket, d) {
+  const r = cardRateProfile(c);
+  if (!r) return null;
+  const rot = r.rotating && (r.rotating[quarterKey(d || new Date())] || []).includes(bucket);
+  if (rot) return { pct: 5, rotating: true };
+  return { pct: (r.cats && r.cats[bucket]) || r.base, rotating: false };
+}
+function spendBucket(t) {
+  const d = t.detail || '', n = (t.name || '') + ' ' + (t.merchant || '');
+  if (/amazon|amzn|whole\s*foods/i.test(n)) return 'amazon';
+  if (d === 'FOOD_AND_DRINK_GROCERIES') return 'groceries';
+  if (/^FOOD_AND_DRINK_(RESTAURANT|FAST_FOOD|COFFEE)/.test(d)) return 'dining';
+  if (d === 'TRANSPORTATION_GAS') return 'gas';
+  if (/^TRANSPORTATION_(PARKING|TOLLS|TAXIS|PUBLIC_TRANSIT)/.test(d)) return 'transit';
+  if (d === 'GENERAL_MERCHANDISE_ONLINE_MARKETPLACES') return 'online';
+  if (d === 'GENERAL_MERCHANDISE_DEPARTMENT_STORES') return 'department';
+  if (d === 'MEDICAL_PHARMACIES_AND_SUPPLEMENTS') return 'drugstores';
+  if (d === 'ENTERTAINMENT_TV_AND_MOVIES') return 'streaming';
+  if (/^ENTERTAINMENT_/.test(d)) return 'entertainment';
+  if (/^RENT_AND_UTILITIES_/.test(d) && d !== 'RENT_AND_UTILITIES_RENT') return 'utilities';
+  if (/^HOME_IMPROVEMENT_/.test(d)) return 'home';
+  if (/^TRAVEL_/.test(d)) return 'travel';
+  if (t.category === 'FOOD_AND_DRINK') return 'dining';
+  return 'other';
+}
+// The best card you own for a bucket on a date.
+function bestCardFor(bucket, d, list) {
+  let best = null;
+  (list || cards.filter(c => !c.deleted && !c.archived)).forEach(c => {
+    const r = cardRate(c, bucket, d);
+    if (r && (!best || r.pct > best.pct)) best = { card: c, pct: r.pct, rotating: r.rotating };
+  });
+  return best;
+}
+// Last 90 days of card purchases: what each card was used for and what the best card would have earned.
+function rewardsCheck(days = 90) {
+  const live = cards.filter(c => !c.deleted && !c.archived);
+  const known = live.filter(c => cardRateProfile(c));
+  const since = Date.now() - days * 86400000;
+  const rows = {};
+  let missed = 0, earned = 0;
+  (bankData.transactions || []).forEach(t => {
+    if (t.pending || !(t.amount > 0) || (t.category && NOT_SPENDING.includes(t.category))) return;
+    const a = bankAccountFor(t.accountId);
+    if (a.kind !== 'card') return;
+    const d = txnDay(t);
+    if (d.getTime() < since) return;
+    const card = live.find(c => c.id === a.cardId);
+    const b = spendBucket(t);
+    const used = cardRate(card, b, d);
+    const best = bestCardFor(b, d, known);
+    const r = rows[b] || (rows[b] = { bucket: b, spend: 0, byCard: {}, missed: 0, earned: 0 });
+    r.spend += t.amount;
+    r.byCard[a.cardId] = (r.byCard[a.cardId] || 0) + t.amount;
+    if (used) { r.earned += t.amount * used.pct / 100; earned += t.amount * used.pct / 100; }
+    if (used && best && best.pct > used.pct) { const m = t.amount * (best.pct - used.pct) / 100; r.missed += m; missed += m; }
+  });
+  return { rows: Object.values(rows).sort((x, y) => (y.missed - x.missed) || (y.spend - x.spend)), missed, earned, known: known.length, days };
+}
+
 // ----- New look: Rewards (Dec 2026) -----
 // Spending categories in a sensible order, with plain names for the grid.
 const V2_RW_ORDER = ['groceries', 'dining', 'gas', 'travel', 'streaming', 'online', 'drugstore', 'transit'];
@@ -9874,16 +9977,53 @@ function renderV2Rewards() {
       <button type="button" class="v2rw-add" data-v2-rw-log aria-label="Log cash back or points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <p class="v2rw-sub">${live.length || programs.length ? `${fmt(totalValue)} in all${bits.length ? ' · ' + bits.join(' · ') : ''}` : 'Log your first cash back or points with +.'}</p>`);
 
-  // Which card to use: one tile per category, best card's colour and name
+  // Which card to use: from the cards' public reward rates when we know them, else from the categories set on each card
+  const grid = host.querySelector('.v2rw-best');
+  const knownCards = cards.filter(c => !c.deleted && !c.archived && cardRateProfile(c));
+  if (knownCards.length) {
+    const today = new Date();
+    const qEnd = new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3 + 3, 0).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    // The everyday four, then what you actually spend on, then everything else; 8 at most
+    const spent = rewardsCheck(90).rows.filter(r => r.bucket !== 'other' && r.spend >= 20).map(r => r.bucket);
+    const order = [...new Set(['groceries', 'dining', 'gas', 'amazon', ...spent])].filter(b => b !== 'other').slice(0, 7).concat('other');
+    const tiles = order.map(b => ({ b, best: bestCardFor(b, today, knownCards) })).filter(x => x.best);
+    setHtmlIfChanged(grid, `<div class="nw-head"><h3>Which card to use</h3></div>
+      <div class="v2rw-tiles">${tiles.map(({ b, best }) => `
+        <div class="v2rw-tile" style="--c:${esc(best.card.color || '#4FA3FF')}"><span class="cat">${SPEND_BUCKETS[b]}</span><span class="card"><i></i><span>${esc(best.card.name)}</span></span><span class="more">${best.pct}% back${best.rotating ? ` until ${qEnd} · activate it` : ''}</span></div>`).join('')}</div>
+      <p class="nw-foot">From each card’s published rewards, checked December 2026. 5% categories change every 3 months and stop at $1,500. Points counted at 1¢.</p>`);
+  }
   const map = {};
   cards.filter(c => !c.deleted && !c.archived).forEach(c => (c.categories || []).forEach(cat => { if (cat) (map[cat] = map[cat] || []).push(c); }));
   const cats = Object.keys(map).sort((x, y) => (v2RwRank(x) - v2RwRank(y)) || x.localeCompare(y));
-  const grid = host.querySelector('.v2rw-best');
-  setHtmlIfChanged(grid, `<div class="nw-head"><h3>Which card to use</h3></div>
+  if (!knownCards.length) setHtmlIfChanged(grid, `<div class="nw-head"><h3>Which card to use</h3></div>
     ${cats.length ? `<div class="v2rw-tiles">${cats.map(cat => { const c = map[cat][0], more = map[cat].length - 1; return `
       <div class="v2rw-tile" style="--c:${esc(c.color || '#4FA3FF')}"><span class="cat">${esc(cat)}</span><span class="card"><i></i><span>${esc(c.name)}</span></span>${more > 0 ? `<span class="more">or ${esc(map[cat].slice(1).map(x => x.name).join(', '))}</span>` : ''}</div>`; }).join('')}</div>
       <p class="nw-foot">From the categories on each card. Change them in Card details on Overview.</p>`
     : `<p class="nw-muted">Add spending categories to your cards (Card details on Overview) and this shows which card to use for groceries, dining, gas and more.</p>`}`);
+
+  // Your last 90 days: what each kind of purchase went on, and where a different card pays more
+  const chkBox = host.querySelector('.v2rw-check');
+  const rc = rewardsCheck(90);
+  if (!rc.known || !rc.rows.length) { chkBox.hidden = true; }
+  else {
+    chkBox.hidden = false;
+    const today = new Date();
+    const rowsHtml = rc.rows.filter(r => r.spend >= 1).slice(0, 8).map(r => {
+      const parts = Object.entries(r.byCard).sort((x, y) => y[1] - x[1]);
+      const bar = parts.map(([id, v]) => { const c = cards.find(x => x.id === id); return `<i style="flex:${v.toFixed(2)};background:${esc((c && c.color) || '#5B6B7F')}" title="${esc(c ? c.name : 'Card')}: ${fmt(v)}"></i>`; }).join('');
+      const mostly = cards.find(x => x.id === parts[0][0]);
+      const best = bestCardFor(r.bucket, today);
+      const usedNow = mostly ? cardRate(mostly, r.bucket, today) : null;
+      const tip = r.missed >= 0.5 && best && (!usedNow || best.pct > usedNow.pct)
+        ? `<span class="tip">Use <b>${esc(best.card.name)}</b> (${best.pct}%${best.rotating ? ', activate it' : ''}) instead: ${fmt(r.missed)} more over 90 days</span>`
+        : `<span class="ok">${mostly ? `Mostly ${esc(mostly.name)}` : ''}${usedNow ? ` · ${usedNow.pct}% back` : ''}${r.missed < 0.5 ? ' · best card already' : ''}</span>`;
+      return `<div class="v2rw-crow"><div class="t"><span class="n">${SPEND_BUCKETS[r.bucket]}</span><span class="a">${fmt(r.spend)}</span></div><span class="mix" aria-hidden="true">${bar}</span>${tip}</div>`;
+    }).join('');
+    setHtmlIfChanged(chkBox, `<div class="nw-head"><h3>Your last 90 days</h3></div>
+      <p class="nw-muted">${rc.missed >= 1 ? `Using the best card each time would have earned about <b class="tone-good">${fmt(rc.missed)}</b> more. You earned about ${fmt(rc.earned)}.` : `You’re already using the right cards. About ${fmt(rc.earned)} earned.`}</p>
+      <div class="v2rw-checks">${rowsHtml}</div>
+      <p class="nw-foot">From your card purchases. Colours show which cards you used.</p>`);
+  }
 
   // By card: small card faces with what each has earned
   const byCard = {};
@@ -10106,10 +10246,26 @@ if (V2) {
       const plan = document.createElement('section');
       plan.className = 'nw-card'; plan.id = 'v2-plan'; plan.setAttribute('aria-labelledby', 'v2-plan-title');
       pl.insertBefore(plan, pl.firstElementChild);
-      const folds = [v2Fold('whatif-box', 'whatif', 'Monthly amount'), v2Fold('planner-box', 'split', 'Split a set amount'), v2Fold('target-box', 'target', 'Pick a debt-free date'), v2Fold('reserve-box', 'reserve', 'Cash set aside')].filter(Boolean);
+      const folds = [v2Fold('whatif-box', 'whatif', 'Monthly amount'), v2Fold('planner-box', 'split', 'Split a set amount'), v2Fold('target-box', 'target', 'Pick a debt-free date')].filter(Boolean);
       const after = document.getElementById('strategy-box');
       folds.forEach(f => pl.appendChild(f));
       if (after) plan.after(after);
+      // Two pages: the payoff plan, and the cash set aside for it
+      const seg = document.createElement('div');
+      seg.className = 'v2-pseg'; seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Planner');
+      seg.innerHTML = '<button type="button" role="tab" data-v2-pview="plan" aria-selected="true">Plan</button><button type="button" role="tab" data-v2-pview="cash" aria-selected="false">Set aside</button>';
+      pl.insertBefore(seg, pl.firstElementChild);
+      const rb = document.getElementById('reserve-box');
+      if (rb) { rb.classList.add('v2-cash-page'); pl.appendChild(rb); }
+      pl.dataset.v2View = 'plan';
+      window.v2PlannerView = v => {
+        if (pl.dataset.v2View === v) return;
+        pl.dataset.v2View = v;
+        seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v2Pview === v)));
+        if (!reduceMotion() && pl.animate) pl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+        try { [reserveChart].forEach(c => c && c.resize && c.resize()); } catch (e) {}
+      };
+      seg.addEventListener('click', e => { const b = e.target.closest('[data-v2-pview]'); if (b) v2PlannerView(b.dataset.v2Pview); });
       const slider = document.getElementById('whatif-slider');
       if (slider) {
         slider.addEventListener('input', () => { try { localStorage.setItem('cc-tracker-plan-budget', slider.value); } catch (e) {} renderV2Plan(); renderV2Hero(); });
@@ -10117,6 +10273,8 @@ if (V2) {
       document.addEventListener('click', e => {
         const o = e.target.closest('[data-v2-open-fold]');
         if (!o) return;
+        if (o.dataset.v2OpenFold === 'reserve') { v2PlannerView('cash'); window.scrollTo({ top: 0 }); return; }
+        v2PlannerView('plan');
         const f = document.querySelector(`.v2-fold[data-fold="${o.dataset.v2OpenFold}"]`);
         if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       });
@@ -10125,7 +10283,7 @@ if (V2) {
       const rwp = document.querySelector('[data-tab-panel="rewards"]');
       if (rwp) {
         const host = document.createElement('div'); host.id = 'v2-rw';
-        host.innerHTML = '<section class="nw-card v2rw-top" aria-label="Your rewards"></section><section class="nw-card v2rw-best"></section><section class="nw-card v2rw-cards"></section>';
+        host.innerHTML = '<section class="nw-card v2rw-top" aria-label="Your rewards"></section><section class="nw-card v2rw-check" hidden></section><section class="nw-card v2rw-best"></section><section class="nw-card v2rw-cards"></section>';
         rwp.insertBefore(host, rwp.firstElementChild);
         const months = document.getElementById('rw-months'); if (months) host.querySelector('.v2rw-top').after(months);
         const fold = document.getElementById('rewards-log-fold'); if (fold) host.querySelector('.v2rw-top').after(fold);
@@ -10155,7 +10313,6 @@ if (V2) {
         if (sl && !saved && Math.abs(parseFloat(sl.value) - want) > 0.5) { if (want > parseFloat(sl.max)) sl.max = want; sl.value = want; renderWhatIf(); }
         renderV2Plan();
         v2SetFoldValue('whatif', fmt(want) + '/mo');
-        v2SetFoldValue('reserve', fmt(reserves.filter(x => !x.deleted).reduce((a, x) => a + x.amount, 0)));
         v2SetFoldValue('target', (document.getElementById('target-date') || {}).value ? 'Set' : '');
       } catch (e) { console.warn('v2 plan', e); }
       try { v2StyleChart(); } catch (e) {}
