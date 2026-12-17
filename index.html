@@ -4859,20 +4859,24 @@ function byCategory(list) {
   return Object.entries(m).sort((a, b) => b[1] - a[1]);
 }
 
+// Money set aside somewhere the bank doesn't send (a gift card, cash), by place.
+// Set-aside money at a connected bank is already inside that balance, so it is left out.
+function manualCashPlaces(accts) {
+  const known = (accts || []).flatMap(a => [a.institution, a.name]).filter(Boolean).map(x => String(x).toLowerCase());
+  const by = {};
+  reserves.filter(r => !r.deleted && r.bank).forEach(r => {
+    const k = String(r.bank).trim(); const lk = k.toLowerCase();
+    if (!lk || known.some(n => n.includes(lk) || lk.includes(n))) return;
+    by[k] = (by[k] || 0) + (Number(r.amount) || 0);
+  });
+  return Object.entries(by).filter(([, v]) => v > 0.005).map(([name, v]) => ({ name, current: Math.round(v * 100) / 100, manual: true }));
+}
+
 function renderNwCash() {
   const box = document.getElementById('nw-cash');
   if (!box) return;
   const accts = (bankData.accounts || []).filter(a => a.current != null || a.available != null);
-  // Money set aside somewhere the bank doesn't send (a gift card, cash): list it here too.
-  // Set-aside money at a connected bank is already inside that balance, so it is left out.
-  const known = accts.flatMap(a => [a.institution, a.name]).filter(Boolean).map(x => String(x).toLowerCase());
-  const manualBy = {};
-  reserves.filter(r => !r.deleted && r.bank).forEach(r => {
-    const k = String(r.bank).trim(); const lk = k.toLowerCase();
-    if (!lk || known.some(n => n.includes(lk) || lk.includes(n))) return;
-    manualBy[k] = (manualBy[k] || 0) + (Number(r.amount) || 0);
-  });
-  const manual = Object.entries(manualBy).filter(([, v]) => v > 0.005).map(([name, v]) => ({ name, current: Math.round(v * 100) / 100, manual: true }));
+  const manual = manualCashPlaces(accts);
   if (!accts.length && !manual.length) { box.hidden = true; return; }
   box.hidden = false;
   const bal = a => a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0);
@@ -9841,9 +9845,13 @@ function renderV2Plan() {
   // Where the money comes from: checking from the bank when we have it, else what's set aside
   const chk = (bankData.accounts || []).filter(a => (a.current != null || a.available != null) && !['savings', 'cd', 'money market'].includes(a.subtype));
   const inChecking = chk.reduce((t, a) => t + (a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0)), 0);
-  const cashLine = chk.length ? `<p class="nw-muted v2-sa">${inChecking >= total - 0.005
-    ? `Checking has ${fmt(inChecking)}, enough for this month with <b class="tone-good">${fmt(inChecking - total)}</b> left.`
-    : `Checking has ${fmt(inChecking)}, <b class="tone-bad">${fmt(total - inChecking)}</b> short of this month.`}</p>` : '';
+  const extra = manualCashPlaces((bankData.accounts || []).filter(a => a.current != null || a.available != null));
+  const extraSum = extra.reduce((t, a) => t + a.current, 0);
+  const have = inChecking + extraSum;
+  const from = `Checking has ${fmt(inChecking)}${extra.length ? `, plus ${extra.map(a => `${fmt(a.current)} on ${esc(a.name)}`).join(' and ')}` : ''}`;
+  const cashLine = chk.length ? `<p class="nw-muted v2-sa">${have >= total - 0.005
+    ? `${from}: enough for this month with <b class="tone-good">${fmt(have - total)}</b> left.`
+    : `${from}: <b class="tone-bad">${fmt(total - have)}</b> short of this month.`}</p>` : '';
   const saLine = chk.length ? cashLine : sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
   const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
   setHtmlIfChanged(body, `
