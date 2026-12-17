@@ -1890,9 +1890,11 @@
   html.v2 .v2p-miles .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
   html.v2 .v2p-miles .w { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   /* Each month: one control */
-  html.v2 .v2p-step { margin: 18px 0 6px; padding: 12px 14px 14px 16px; background: var(--surface-2); border-radius: 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 8px; }
-  html.v2 .v2p-step .lbl { font-size: 15px; font-weight: 600; color: var(--text-primary); }
-  html.v2 .v2p-step .ctl { display: flex; align-items: center; gap: 4px; }
+  html.v2 .v2p-step { margin: 18px 0 6px; padding: 12px 14px 14px 16px; background: var(--surface-2); border-radius: 14px; display: grid; grid-template-columns: 1fr; row-gap: 10px; }
+  html.v2 .v2p-step .lbl { display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+  html.v2 .v2p-step .lbl .hint { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+  html.v2 .v2p-step .ctl { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  html.v2 .v2p-step .ctl .v { flex: 1; font-size: 24px; }
   html.v2 .v2p-step .v { min-width: 92px; text-align: center; font-family: var(--display); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
   html.v2 .v2p-step .st { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 0; background: var(--surface); color: var(--accent); font-size: 22px; font-weight: 500; line-height: 1; cursor: pointer; transition: transform .12s ease, opacity .15s; }
   html.v2 .v2p-step .st:active { transform: scale(0.92); }
@@ -9784,7 +9786,7 @@ function renderV2Plan() {
   if (!box.querySelector('.v2p-step')) {
     box.innerHTML = `<div class="v2p-top"></div>
       <div class="v2p-step">
-        <span class="lbl" id="v2p-step-lbl">Each month</span>
+        <span class="lbl"><span id="v2p-step-lbl">You pay each month</span><span class="hint">Across all cards. Try − or + to see your date move.</span></span>
         <div class="ctl" role="group" aria-labelledby="v2p-step-lbl">
           <button type="button" class="st" data-v2-step="-1" aria-label="${fmt(V2_STEP)} less a month">−</button>
           <span class="v" aria-live="polite"></span>
