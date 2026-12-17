@@ -37,6 +37,9 @@ what he said, and what it means for the next change. Newest notes go at the bott
 - **The redesigned Overview.** Dec 17, 2026: "i love redesign front page" (cards first, one-line
   summaries that open on tap). He wanted those summary values coloured by meaning to read faster:
   green good news, amber worth a look, red a problem, plain when neutral.
+- **A half-circle gauge for the credit score.** Dec 17, 2026: sent a Chase Credit Journey screenshot
+  (orange-to-green arc, rating word and big score in the middle, "As of" date, list of score updates
+  with +/- points) and asked for that instead of a small line chart.
 
 ## What he dislikes
 

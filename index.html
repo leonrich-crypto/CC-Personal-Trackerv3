@@ -1955,6 +1955,16 @@
   html.v2 .nw-lim .l i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
   html.v2 .nw-lim .l i.o { background: var(--accent); opacity: .6; }
   html.v2 .nw-lim .l i.m { background: var(--warning); }
+  html.v2 .nw-gauge { position: relative; max-width: 320px; margin: 4px auto 0; }
+  html.v2 .nw-gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
+  html.v2 .nw-gauge .track { fill: none; stroke: var(--surface-2); stroke-width: 16; stroke-linecap: round; }
+  html.v2 .nw-gauge .fill { fill: none; stroke: url(#nw-gauge-grad); stroke-width: 16; stroke-linecap: round; }
+  html.v2 .nw-gauge text { font-size: 11px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
+  html.v2 .nw-gauge .c { position: absolute; left: 0; right: 0; top: 34%; text-align: center; }
+  html.v2 .nw-gauge .c .n { display: block; font-size: 16px; color: var(--text-secondary); }
+  html.v2 .nw-gauge .c .v { display: block; font-family: var(--display); font-size: 52px; font-weight: 700; line-height: 1.05; letter-spacing: -1px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  html.v2 .nw-gauge .c .d { display: block; margin-top: 2px; font-size: 13px; color: var(--text-muted); }
+  html.v2 .nw-score-chg { margin: 0 0 10px; text-align: center; font-size: 15px; }
   html.v2 .nw-score-top { display: flex; align-items: center; gap: 14px; margin: 6px 0 8px; }
   html.v2 .nw-score-top .nw-big { font-size: 40px; }
   html.v2 .nw-score-top .s { display: block; margin-top: 4px; font-size: 14px; color: var(--text-secondary); }
@@ -4848,6 +4858,24 @@ function saveCreditScore() {
   try { syncReminders(); } catch (e) {}
 }
 
+// Half-circle gauge from 300 to 850, coloured red to green, filled up to the score
+function scoreGauge(score, name, date) {
+  const cx = 150, cy = 128, R = 108, A0 = 200, SW = 220;
+  const pt = (deg, r = R) => { const t = deg * Math.PI / 180; return [(cx + r * Math.cos(t)).toFixed(1), (cy - r * Math.sin(t)).toFixed(1)]; };
+  const ang = v => A0 - SW * (Math.min(850, Math.max(300, v)) - 300) / 550;
+  const arc = (v0, v1) => { const a = ang(v0), b = ang(v1), p0 = pt(a), p1 = pt(b); return `M${p0[0]} ${p0[1]} A${R} ${R} 0 ${a - b > 180 ? 1 : 0} 1 ${p1[0]} ${p1[1]}`; };
+  const ticks = [580, 670, 740, 800, 850].map(v => { const p = pt(ang(v), R + 22); return `<text x="${p[0]}" y="${p[1]}" text-anchor="middle" dominant-baseline="middle">${v}</text>`; }).join('');
+  const asOf = new Date(date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' });
+  return `<div class="nw-gauge" role="img" aria-label="Credit score ${score}, ${name}, as of ${asOf}">
+    <svg viewBox="0 0 300 186" aria-hidden="true">
+      <defs><linearGradient id="nw-gauge-grad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E0603A"/><stop offset=".45" stop-color="#F0A33C"/><stop offset=".72" stop-color="#E8C44A"/><stop offset="1" stop-color="#6FCF8E"/></linearGradient></defs>
+      <path d="${arc(300, 850)}" class="track"/>
+      <path d="${arc(300, score)}" class="fill"/>
+      ${ticks}
+    </svg>
+    <div class="c"><span class="n">${esc(name)}</span><span class="v">${score}</span><span class="d">As of ${asOf}</span></div>
+  </div>`;
+}
 function liveScores() { return creditScores.filter(x => !x.deleted && x.score > 0).sort((a, b) => new Date(b.date) - new Date(a.date)); }
 // Credit score: typed in by hand once a month (Plaid doesn't share scores), with its history
 function renderNwScore() {
@@ -4870,21 +4898,14 @@ function renderNwScore() {
     const diff = prev ? cur.score - prev.score : 0;
     const chg = prev && diff ? `<span class="${diff > 0 ? 'tone-good' : 'tone-bad'}">${diff > 0 ? '↑' : '↓'} ${Math.abs(diff)} since ${new Date(prev.date).toLocaleDateString('en-US', { month: 'short' })}</span>` : '';
     const stale = Date.now() - new Date(cur.date) > 32 * 864e5;
-    // Small line of the last 12 scores, oldest on the left
-    const pts = sc.slice(0, 12).reverse();
-    let spark = '';
-    if (pts.length > 1) {
-      const lo = Math.min(...pts.map(x => x.score)) - 10, hi = Math.max(...pts.map(x => x.score)) + 10;
-      const xy = pts.map((x, i) => [(i / (pts.length - 1) * 300).toFixed(1), (56 - (x.score - lo) / (hi - lo) * 48).toFixed(1)]);
-      spark = `<svg class="nw-spark" viewBox="-6 0 312 64" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.map(p => p.join(',')).join(' ')}"/>${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === xy.length - 1 ? 4 : 2.5}"/>`).join('')}</svg>`;
-    }
+    const gauge = scoreGauge(cur.score, r.name, cur.date);
     const rows = sc.slice(0, 6).map((x, i) => {
       const d = sc[i + 1] ? x.score - sc[i + 1].score : 0;
       return `<div class="nw-srow"><span>${dShort(x.date)}</span><span class="v">${x.score}${d ? ` <span class="${d > 0 ? 'tone-good' : 'tone-bad'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}</span><button type="button" class="nw-x" data-score-del="${esc(x.id)}" aria-label="Remove ${x.score} from ${dShort(x.date)}">×</button></div>`;
     }).join('');
-    body = `<div class="nw-score-top"><span class="nw-big tone-${r.tone}">${cur.score}</span><div><span class="nw-badge tone-${r.tone}">${r.name}</span><span class="s">${chg || `Updated ${dShort(cur.date)}`}</span></div></div>
+    body = `${gauge}
+      ${chg ? `<p class="nw-score-chg">${chg}</p>` : ''}
       ${stale ? `<p class="nw-muted tone-warn">Last updated ${dShort(cur.date)}. Time to add this month’s.</p>` : ''}
-      ${spark}
       ${editing ? form : `<button type="button" class="v2-score-btn" data-score-edit>Update score</button>`}
       <div class="nw-slist">${rows}</div>
       <p class="nw-foot">Typed in by you; banks don’t share scores with apps like this one. A reminder comes on the 2nd of each month.</p>`;
