@@ -97,7 +97,7 @@ Code:
 - iPhone Safari quirks: push and Face ID only work from the Home Screen app; `<input type="date">` needs the CSS fix already in the file or it overflows; respect safe-area insets; keep tap targets at least 44px.
 - If `sw.js` changes what it caches, bump `CACHE` (currently `payoff-tracker-v6`).
 
-Design and wording (what Leon has asked for again and again):
+Design and wording (what Leon has asked for again and again; `TASTE.md` has the full notebook of his likes and dislikes, so read it before design work and add to it when he reacts to a design):
 - Look: friendly finance app in the style of NerdWallet (Leon picked it). Dark navy (`--bg #0E1621`, blocks `--surface #172230`), green accent `--accent #2FD08A` for main buttons, links and progress, rounded 18px blocks with no borders in dark mode, Inter for headings and numbers. Styles live in the CSS section "Friendly finance look" at the end of the stylesheet.
 - App-like, compact, dark by default. He dislikes oversized blocks and long lists. Keep lists paged (5 per page) and numbers easy to scan.
 - Motion: blocks rise in one after another and numbers fade and count up, fast (whole entrance about half a second). No blur on numbers.

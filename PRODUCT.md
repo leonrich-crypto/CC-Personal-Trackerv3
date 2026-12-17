@@ -32,6 +32,7 @@ It runs on his own bank data (linked through Plaid). It knows which minimums and
 ## Brand Commitments
 - The current look is a friendly finance app in a NerdWallet style that Leon picked: dark navy by default (`#0E1621` background, `#172230` blocks), green accent `#2FD08A`, Inter, rounded 18px blocks, compact and app-like. Fast, short motion (whole entrance about half a second).
 - Binding reference named by Leon: the SBB design system (https://digital.sbb.ch/en/design-system/getting-started/intro/), to be followed closely. How it fits with the current NerdWallet look is not decided yet. Changing the look is a redesign and needs his yes first.
+- His likes and dislikes, learned over time, are in `TASTE.md`.
 - Voice: plain words, sentence case, short sentences. Name things by what they mean to him, not by how they work.
 
 ## Evidence on Hand
