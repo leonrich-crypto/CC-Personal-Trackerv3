@@ -31,6 +31,10 @@ what he said, and what it means for the next change. Newest notes go at the bott
 
 - **Card faces like his bank app.** Dec 17, 2026: he showed his card app's list and said only the card face design was worth taking: each card as its own card in its colour, balance, last 4 and a status pill ("payment due", "no minimum due right now"). Nothing else from it.
 
+- **Ice blue on graphite.** Dec 17, 2026: "idk if I like green anymore", then picked ice blue
+  (#8CC3FC) over soft gold, lavender and teal, and asked to change the navy background; graphite
+  (#111214) won over navy, black and slate. Blue = actions and progress; green only for good news.
+
 ## What he dislikes
 
 - **Plain or generic screens.** Earlier versions got "looks so boring", "that looks so bad" and
