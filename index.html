@@ -1646,6 +1646,8 @@
 
   /* Tab bar: Activity in place of More */
   html.v2 .tab-bar { border-top: 1px solid var(--v2-line); }
+  /* Tab bar: solid enough that the page underneath doesn't read through it */
+  @media (max-width: 640px) { html.v2 .tab-bar { margin: 0 !important; background: color-mix(in srgb, var(--surface) 97%, transparent) !important; -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); } }
 
 
   /* Card faces (Leon liked how his bank shows each card as its own card) */
@@ -1713,7 +1715,7 @@
   html.v2[data-theme="dark"] { --bg: #111214; --surface: #1B1C1F; --surface-2: #242529; --border: #2E3034;
     --text-primary: #F2F2F4; --text-secondary: #A8AAB1; --text-muted: #8A8D95;
     --accent: #8CC3FC; --accent-bright: #B5DCFF; --success: #7FD3A8; --danger: #EB8376; --warning: #EABC6E; }
-  html.v2:not([data-theme="dark"]) { --bg: #F5F6F8; --accent: #1666AA; --accent-bright: #0F5390; --success: #0F7C55; --danger: #C13C36; --text-secondary: #53565C; --text-muted: #63676E; }
+  html.v2:not([data-theme="dark"]) { --bg: #F5F6F8; --accent: #1666AA; --accent-bright: #0F5390; --success: #0F7C55; --danger: #C13C36; --warning: #8F5B00; --text-secondary: #53565C; --text-muted: #63676E; }
   html.v2[data-theme="dark"] body { background: var(--bg) !important; }
   html.v2[data-theme="dark"] :is(button.primary, .card-pay-min-btn) { color: #0B1C2E !important; }
   html.v2 .tone-good, html.v2 .nw-split .v.good { color: var(--success) !important; }
@@ -1854,6 +1856,12 @@
   html.v2 .v2-sum.open .nw-head::after { content: '›'; flex: none; width: 18px; text-align: center; font-size: 22px; line-height: 1; color: var(--text-muted); transform: rotate(-90deg); }
   html.v2 #nw-cash.v2-sum:not(.open) .nw-total { font-size: 15px !important; font-weight: 500 !important; color: var(--text-secondary) !important; }
   html.v2 #nw-cash.v2-sum .nw-head { padding-right: 22px; }
+  /* Summary values: brighter, coloured by meaning */
+  html.v2 .v2-sum:not(.open)::after { color: var(--text-primary); font-weight: 600; }
+  html.v2 #nw-cash.v2-sum:not(.open) .nw-total { color: var(--text-primary) !important; font-weight: 600 !important; }
+  html.v2 .v2-sum[data-tone="good"]:not(.open)::after { color: var(--success); }
+  html.v2 .v2-sum[data-tone="warn"]:not(.open)::after { color: var(--warning); }
+  html.v2 .v2-sum[data-tone="bad"]:not(.open)::after, html.v2 #nw-cash.v2-sum[data-tone="bad"]:not(.open) .nw-total { color: var(--danger) !important; }
   html.v2 #nw-cash.v2-sum.open .nw-head { padding-right: 0; }
 
   /* Planner: plan first, tools as folded rows */
@@ -4951,7 +4959,7 @@ function renderNw() {
 
 document.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go-tab]');
-  if (go) { switchTab(go.dataset.goTab); window.scrollTo({ top: 0 }); requestAnimationFrame(() => animateIn()); return; }
+  if (go) { switchTab(go.dataset.goTab); window.scrollTo({ top: 0 }); requestAnimationFrame(() => tabEntrance()); return; }
   const all = e.target.closest('[data-nw-allcards]');
   const row = e.target.closest('[data-nw-card]');
   if (!all && !row) return;
@@ -8682,6 +8690,14 @@ function initSync() {
   }, 90000);
 }
 
+// New look: switching tabs is a short crossfade (like iOS), not the full staggered entrance.
+function tabEntrance() {
+  if (!document.documentElement.classList.contains('v2')) { animateIn(); return; }
+  if (reduceMotion()) return;
+  const panel = document.querySelector('.tab-panel.active');
+  if (panel && panel.animate) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
 function switchTab(tabName) {
   document.body.dataset.tab = tabName;
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -8703,7 +8719,7 @@ document.getElementById('tab-bar').addEventListener('click', (e) => {
   const btn = e.target.closest('.tab-btn');
   if (!btn || btn.classList.contains('active')) return;
   switchTab(btn.getAttribute('data-tab'));
-  requestAnimationFrame(() => animateIn());
+  requestAnimationFrame(() => tabEntrance());
 });
 
 // A quick loading sheen across the blocks on the current page.
@@ -9703,6 +9719,36 @@ function v2SetFoldValue(key, text) {
   if (el && el.textContent !== text) el.textContent = text;
 }
 
+// Change a block's size smoothly: measure, change, then glide from the old height to the new one.
+function v2Resize(el, change) {
+  if (reduceMotion() || !el.animate) { change(); return; }
+  if (el._v2anim) { el._v2anim.cancel(); el._v2anim = null; }
+  const from = el.getBoundingClientRect().height;
+  change();
+  const to = el.getBoundingClientRect().height;
+  if (Math.abs(to - from) < 2) return;
+  el.style.overflow = 'hidden';
+  const a = el.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: Math.min(380, 200 + Math.abs(to - from) * 0.25), easing: 'cubic-bezier(.25,.9,.3,1)' });
+  el._v2anim = a;
+  if (to > from) [...el.children].forEach(c => { if (!c.matches('.nw-head') && c.animate) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 60, easing: 'ease-out', fill: 'backwards' }); });
+  const end = () => { if (el._v2anim === a) { el._v2anim = null; el.style.overflow = ''; } };
+  a.onfinish = end; a.oncancel = end;
+}
+
+// Closing: shrink with the content still showing, then switch to the closed look.
+function v2Collapse(el, close, reopen) {
+  if (reduceMotion() || !el.animate) { close(); return; }
+  if (el._v2anim) { el._v2anim.cancel(); el._v2anim = null; }
+  const from = el.getBoundingClientRect().height;
+  close(); const to = el.getBoundingClientRect().height; reopen();
+  el.style.overflow = 'hidden';
+  [...el.children].forEach(c => { if (!c.matches('.nw-head') && c.animate) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }); });
+  const a = el.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: Math.min(320, 180 + Math.abs(to - from) * 0.2), easing: 'cubic-bezier(.4,0,.2,1)' });
+  el._v2anim = a;
+  a.onfinish = () => { el._v2anim = null; el.style.overflow = ''; close(); [...el.children].forEach(c => c.getAnimations && c.getAnimations().forEach(x => x.cancel())); };
+  a.oncancel = () => { el.style.overflow = ''; };
+}
+
 // Overview summaries: one line each, tap to open
 const V2_SUMS = ['nw-credit', 'nw-cash', 'nw-spend', 'nw-flow'];
 function v2OpenSums() { try { return JSON.parse(localStorage.getItem('cc-tracker-nw-open') || '[]'); } catch (e) { return []; } }
@@ -9720,6 +9766,15 @@ function renderV2Sums() {
       if (id === 'nw-flow') { const p = el.querySelector('.nw-muted, p'); const t = p ? p.textContent : ''; const m = t.match(/\$[\d,]+\.\d\d/); v = m ? (/more than you charged/.test(t) ? `${m[0]} more paid` : /more than you paid/.test(t) ? `${m[0]} more charged` : '') : ''; }
     } catch (e) {}
     if (el.dataset.sum !== v) el.dataset.sum = v;
+    // Colour the value by what it means: green good news, amber worth a look, red a problem
+    let tone = '';
+    try {
+      if (id === 'nw-credit') { const r = el.querySelector('.nw-badge'); tone = !r ? '' : r.matches('.tone-good, .tone-ok') ? 'good' : r.matches('.tone-bad') ? 'bad' : 'warn'; }
+      if (id === 'nw-cash') tone = el.querySelector('.tone-bad') ? 'bad' : '';
+      if (id === 'nw-spend') tone = el.querySelector('.tone-bad') ? 'warn' : el.querySelector('.tone-good') ? 'good' : '';
+      if (id === 'nw-flow') tone = /more paid/.test(v) ? 'good' : /more charged/.test(v) ? 'bad' : '';
+    } catch (e) {}
+    if ((el.dataset.tone || '') !== tone) el.dataset.tone = tone;
   });
 }
 document.addEventListener('click', (e) => {
@@ -9732,7 +9787,8 @@ document.addEventListener('click', (e) => {
   const open = v2OpenSums().filter(x => x !== sec.id);
   if (!isOpen) open.push(sec.id);
   try { localStorage.setItem('cc-tracker-nw-open', JSON.stringify(open)); } catch (err) {}
-  sec.classList.toggle('open', !isOpen);
+  if (isOpen) v2Collapse(sec, () => sec.classList.remove('open'), () => sec.classList.add('open'));
+  else v2Resize(sec, () => sec.classList.add('open'));
 });
 
 // Debt over time: one total line; "By card" shows the stack
@@ -9806,7 +9862,7 @@ if (V2) {
     // Hero
     const hero = document.createElement('section');
     hero.id = 'v2-hero'; hero.setAttribute('aria-label', 'Debt-free date');
-    hero.addEventListener('click', () => { switchTab('planner'); requestAnimationFrame(() => animateIn()); });
+    hero.addEventListener('click', () => { switchTab('planner'); requestAnimationFrame(() => tabEntrance()); });
     document.getElementById('celebration-banner').before(hero);
     // Settings screen, with the setup boxes moved in
     const sheet = document.createElement('div');

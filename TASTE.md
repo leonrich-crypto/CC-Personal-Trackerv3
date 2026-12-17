@@ -34,6 +34,9 @@ what he said, and what it means for the next change. Newest notes go at the bott
 - **Ice blue on graphite.** Dec 17, 2026: "idk if I like green anymore", then picked ice blue
   (#8CC3FC) over soft gold, lavender and teal, and asked to change the navy background; graphite
   (#111214) won over navy, black and slate. Blue = actions and progress; green only for good news.
+- **The redesigned Overview.** Dec 17, 2026: "i love redesign front page" (cards first, one-line
+  summaries that open on tap). He wanted those summary values coloured by meaning to read faster:
+  green good news, amber worth a look, red a problem, plain when neutral.
 
 ## What he dislikes
 
@@ -44,6 +47,10 @@ what he said, and what it means for the next change. Newest notes go at the bott
   itself in a grey sentence, big numbers in every box compete, stock pieces (greeting, gauge,
   lightbulb tip, achievement toast), and many accent colours. Fewer boxes, one hero, quiet rest.
 - **Huge hero type.** Dec 17, 2026: the 52px "May 2027" was "extremely big". Keep the hero around 32px.
+- **Aggressive motion.** Dec 17, 2026: opening and closing "feels wonky, almost aggressive, not
+  fluid". Things that open should glide (height eases, content fades); tab switches are a short
+  crossfade, not a staggered rise with blur. Keep the big entrance for first load only.
+- **The page showing below or through the tab bar.** The bar sits flush on the bottom edge, solid.
 - **Oversized blocks and long lists.** Too much scrolling, too much padding.
 - **Changes he can't see.** "I haven't seen this new bank thing", "any changes?", "my app hasn't
   updated yet". When something changes, it should be visible on his phone, and he should be told
