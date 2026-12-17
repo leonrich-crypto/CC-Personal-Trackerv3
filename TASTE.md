@@ -26,9 +26,8 @@ what he said, and what it means for the next change. Newest notes go at the bott
   mobile-native feel, Impeccable), so he cares about the details: smooth motion, no jumping
   layout, comfortable tap targets, native iPhone feel.
 - **SBB design system** (Swiss railways, https://digital.sbb.ch/en/design-system/getting-started/intro/):
-  he wants it followed closely (Dec 2026). Its rules aren't written down here yet; read the site
-  before any redesign and record what applies. Moving away from the current NerdWallet-style look
-  is a redesign: show him the plan first.
+  he wants it followed closely (Dec 2026). What it says is in "SBB rules" below. Moving away from
+  the current NerdWallet-style look is a redesign: show him the plan first.
 
 ## What he dislikes
 
@@ -47,6 +46,45 @@ what he said, and what it means for the next change. Newest notes go at the bott
 - From screenshots: he sends his own and expects phone screenshots back (390×844, demo data only).
 - Side by side: he asks "which is better" between two versions. Give a clear pick and one reason.
 
+## SBB rules (read from digital.sbb.ch, Dec 2026)
+
+Principles, eight in all. These four matter most for this app:
+- **Reduced:** show as little as possible and as much as necessary. Only what the current step
+  needs at the first level; hide the rest one tap away. (Matches his "compact, short lists".)
+- **Self-explanatory:** guide him and speak his language; make wrong entries easy to fix.
+- **Task-oriented:** design around the job (pay the right card, the right amount, on time).
+- **Recognisable:** one consistent experience everywhere in the app.
+- The other four: Appropriate (suits people's abilities), Holistic (whole context), Inclusive
+  (usable by as many people as possible), User-centred (real users decide).
+
+Colour:
+- "Intentional reduction: colours are only used in a subtle way." Mostly white, greys and black;
+  colour marks the important actions and navigation only. SBB's rough mix is 60% / 25% / 10% / 5%
+  (main surface, secondary surface, text and lines, accent).
+- SBB red `#EB0000` (`#C60018`, `#A20013` darker) is for important navigation. Its "safety"
+  theme allows red only for errors.
+- Greys from Milk `#F6F6F6` to Midnight `#151515` and Black; Charcoal `#212121`, Iron `#444444`,
+  Metal `#767676`. Extra colours (greens, blues, orange and others) only for specific needs such
+  as info boxes; on SBB's own sites they need approval.
+
+Words: concise, clear, action-oriented. Buttons are 1 to 4 words that say what happens ("Save",
+"Show message"), no explanations inside buttons. Links say where they lead. Sentence case.
+
+Accessibility: text contrast at least 4.5:1, important non-text parts 3:1; touch targets at
+least 44 × 44px; body text about 16px or larger, sans serif; works zoomed to 200%; clear keyboard
+focus; dark mode included.
+
+Fit with this app (open):
+- Already in line: reduced and compact, sentence case, 44px targets, 4.5:1 contrast, dark mode.
+- Would change: colour use. SBB keeps colour rare and neutral, with red as the action colour. This
+  app uses green for actions and progress and red for money owed going up. Using red for actions
+  in a debt app would clash with red meaning bad news, so a likely middle ground is SBB's
+  restraint (neutral greys, colour only on the one main action and on status) while keeping
+  green as the action colour. Leon decides.
+- SBB's own typeface isn't available for outside use (not checked on the site); Inter stays
+  unless he says otherwise.
+
 ## Open questions
 
-- How closely the app should follow SBB versus the NerdWallet-style look it has now.
+- How closely the app should follow SBB versus the NerdWallet-style look it has now, especially
+  colour (see "Fit with this app").
