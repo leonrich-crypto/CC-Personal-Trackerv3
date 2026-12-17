@@ -1588,7 +1588,9 @@
   /* Header: date on the left, + and settings on the right */
   html.v2 .header-row { margin-bottom: 8px !important; align-items: center !important; flex-wrap: nowrap !important; }
   html.v2 .header-row h1 { font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; color: var(--text-secondary) !important; margin: 0 !important; }
-  html.v2 .header-row .subtitle { display: none !important; }
+  html.v2 .header-row .subtitle { display: block !important; margin: 2px 0 0 !important; font-size: 15px !important; color: var(--text-secondary) !important; }
+  html.v2 .header-row h1 .v2-when { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  html.v2 .header-row h1 .v2-hi { display: block; margin-top: 2px; font-size: 26px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.15; color: var(--text-primary); }
   html.v2 .header-row #theme-toggle, html.v2 .header-row #save-btn, html.v2 #save-status { display: none !important; }
   html.v2 .header-row > div:last-child { display: flex; gap: 8px; align-items: center; }
   html.v2 #v2-gear { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; background: var(--surface); border: 0; color: var(--text-secondary); }
@@ -5048,9 +5050,37 @@ function renderNwGreeting() {
   const h1 = document.getElementById('app-title');
   const sub = document.getElementById('app-sub');
   if (!h1 || !sub) return;
+  if (document.documentElement.classList.contains('v2')) { v2Greeting(); return; }
   const hr = new Date().getHours();
   h1.textContent = hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   sub.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+// New look header: date, year and time, a welcome, and a nudge from how much is paid off
+function v2Greeting() {
+  const h1 = document.getElementById('app-title');
+  const sub = document.getElementById('app-sub');
+  if (!h1 || !sub) return;
+  const now = new Date();
+  const when = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+    + ' · ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const owed = Math.max(0, totalOwed());
+  let peak = owed;
+  try { const t = buildTrendData().totalSeries; if (t && t.length) peak = Math.max(peak, ...t); } catch (e) {}
+  const pct = peak > 0.01 ? Math.round(Math.max(0, Math.min(100, (peak - owed) / peak * 100))) : 0;
+  const live = cards.filter(c => !c.deleted && !c.archived);
+  const banked = live.some(c => c.plaidAccountId) || (bankData && bankData.accounts && bankData.accounts.length);
+  let nudge;
+  if (!live.length) nudge = 'Add a card to get started.';
+  else if (owed < 0.01) nudge = 'Every card is paid off. Nice work.';
+  else if (!banked) nudge = 'Let’s get banking: connect your bank in Settings.';
+  else if (pct >= 75) nudge = `${pct}% paid off. Almost there.`;
+  else if (pct >= 40) nudge = `${pct}% paid off. Keep it going.`;
+  else if (pct > 0) nudge = `${pct}% paid off. Time to pay off those cards.`;
+  else nudge = 'Time to pay off those cards.';
+  const hi = DEMO_MODE ? 'Welcome back' : 'Welcome, Richard';
+  setHtmlIfChanged(h1, `<span class="v2-when">${when}</span><span class="v2-hi">${hi}</span>`);
+  sub.textContent = nudge;
 }
 
 function renderNw() {
@@ -10382,11 +10412,12 @@ if (V2) {
       } catch (e) { console.warn('v2 plan', e); }
       try { v2StyleChart(); } catch (e) {}
       try { renderV2Rewards(); } catch (e) { console.warn('v2 rewards', e); }
-      try { const t = document.getElementById('app-title'); if (t) t.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); } catch (e) {}
+      try { v2Greeting(); } catch (e) {}
       try { if (!document.getElementById('v2-settings').hidden) renderV2Settings(); } catch (e) {}
       return r;
     };
     render();
+    setInterval(() => { try { v2Greeting(); } catch (e) {} }, 30000);
   } catch (e) { console.warn('New look failed', e); }
 } else {
   // Old look: a way in
