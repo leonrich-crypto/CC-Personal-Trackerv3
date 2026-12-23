@@ -128,6 +128,36 @@ for (const size of sizes) {
     errors.push(...bad);
   }
 
+  // Autopay, payday, one extra payment and hidden amounts.
+  if (hasTrends) {
+    const bad = await page.evaluate(() => {
+      const out = [], c = cards.find(x => x.autopay), old = c.dueDate;
+      const row = days => { const d = new Date(); d.setDate(d.getDate() + days); c.dueDate = localISO(d); render(); const el = [...document.querySelectorAll('.upcoming-row')].find(r => r.textContent.includes(c.name)); return el ? el.textContent + (el.classList.contains('urgent') ? ' URGENT' : '') : ''; };
+      const a = row(2), b = row(-2), z = row(-5);
+      if (!/Autopay/.test(a) || /URGENT/.test(a)) out.push('Autopay card should be calm before its date');
+      if (!/no payment seen yet/.test(b)) out.push('Autopay card just past due should ask to check');
+      if (!/5 days late/.test(z) || !/URGENT/.test(z)) out.push('A missed autopay must show as late');
+      c.dueDate = old; render();
+      const pay = nextPayday();
+      if (!pay || pay.amount !== 1450 || !(pay.when > new Date())) out.push('Payday not found');
+      const now = checkingNow().checking, l0 = lowBeforePayday(now, 0), l1 = lowBeforePayday(now, 100);
+      if (!(l0.low <= now) || Math.abs(l0.low - l1.low - 100) > 0.01) out.push('Lowest checking point is off');
+      const split = v2SplitExtra(300).reduce((t, x) => t + x.pay, 0);
+      if (Math.abs(split - 300) > 0.01) out.push(`One extra payment splits to ${split}`);
+      const bal = {}, less = {}; cards.forEach(x => { bal[x.id] = less[x.id] = x.balance; }); v2SplitExtra(300).forEach(x => { less[x.c.id] -= x.pay; });
+      const p = v2SimDays(850, bal), q = v2SimDays(850, less);
+      if (!(q.days < p.days && q.interest < p.interest)) out.push('Paying extra should finish sooner and cost less');
+      const before = document.body.textContent;
+      v2SetHidden(true);
+      if (!CSS.highlights.get('v2-money') || CSS.highlights.get('v2-money').size < 10) out.push('Amounts are not hidden');
+      if (document.body.textContent !== before) out.push('Hiding amounts changed the page text');
+      v2SetHidden(false);
+      if (CSS.highlights.has('v2-money')) out.push('Amounts stay hidden');
+      return out;
+    });
+    errors.push(...bad);
+  }
+
   // Money functions return sane numbers on demo data.
   const checks = await page.evaluate(() => {
     try {

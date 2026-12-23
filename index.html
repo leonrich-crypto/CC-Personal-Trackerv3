@@ -2315,6 +2315,29 @@
   html.v2 body #v2-settings .data-danger { display: block; margin: 16px -16px -16px; padding: 0; border: 0; }
   html.v2 body #v2-settings .data-danger .reset-link { display: block; width: 100%; min-height: 48px; padding: 0 16px; margin: 0; text-align: left; text-decoration: none; font-size: var(--t-body); }
 
+  /* Hide amounts */
+  html:not(.v2) #v2-eye { display: none; }
+  html.v2 body #v2-eye { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-secondary); }
+  html.v2 body #v2-eye svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  html.v2 body #v2-eye .off { display: none; }
+  html.v2 body #v2-eye[aria-pressed="true"] { color: var(--accent); }
+  html.v2 body #v2-eye[aria-pressed="true"] .off { display: inline; }
+  ::highlight(v2-money) { color: transparent; background-color: rgba(128, 136, 152, .42); }
+  html.v2-hide :is(canvas:not(#confetti-canvas), input[type="number"]:not(:focus), #whatif-slider) { filter: blur(7px); }
+  html.v2-hide .v2-sum[data-sum*="$"]::after { filter: blur(7px); }
+  html.v2-hide-blur body :is(.tab-panel, #v2-hero, #manual-log-box, #recap) { filter: blur(9px); }
+  @media (max-width: 359px) { html.v2 body #v2-eye { display: none; } }
+  html.v2 body #v2-hero .facts .moved { flex-basis: 100%; }
+  html.v2 body #v2-hero .facts .moved { color: var(--text-secondary); }
+  html.v2 body .v2s-low { margin-top: 6px; }
+  .v2s-row .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  html.v2 body #v2-once h3 { margin: 0 0 4px; font-size: var(--t-body); font-weight: 600; }
+  html.v2 body #v2-once .nw-muted { font-weight: 400; }
+  html.v2 body #v2-once .v2s-row { width: 100%; }
+  html.v2 body #v2-once .v2s-row .n { flex: 1; min-width: 0; text-align: left; }
+  html.v2 body #v2-once .v2o-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 10px; }
+  html.v2 body #v2-once .money-input-wrap { width: 130px; flex: none; }
+
   /* Light mode: four small texts that were under 4.5:1 */
   html.v2:not([data-theme="dark"]) body .tone-ok { color: var(--success) !important; }
   html.v2:not([data-theme="dark"]) body .txn-icon:is(.in, .down) { color: color-mix(in srgb, var(--success) 80%, var(--text-primary)); }
@@ -2933,7 +2956,7 @@ if (DEMO_MODE) {
       cycleAnchor: iso(addDays(dueIn)), cycleStreak: 0, lastHandledCycleIndex: null
     }, extra || {});
     const demoCards = [
-      dc('demo-everyday', 'Everyday Cash', 842.17, 24.99, '#3B82F6', 35, 5, 3500, ['Groceries', 'Gas & transit'], { statementBalance: 610.4 }),
+      dc('demo-everyday', 'Everyday Cash', 842.17, 24.99, '#3B82F6', 35, 5, 3500, ['Groceries', 'Gas & transit'], { statementBalance: 610.4, autopay: true }),
       dc('demo-travel', 'Travel Rewards', 1276.5, 21.49, '#A855F7', 41, 14, 6000, ['Travel', 'Dining & restaurants'], { statementBalance: 1276.5 }),
       dc('demo-starter', 'Starter Card', 318.9, 27.99, '#F59E0B', 25, 21, 1200, ['Main spending'], { promoApr: 0, promoUntil: iso(addDays(120)) }),
       dc('demo-cashback', 'Cash Back Plus', 0, 19.99, '#10B981', 0, 26, 2000, ['Cashback (general)'])
@@ -3377,6 +3400,7 @@ function renderCards() {
       <div class="meta">
         <div class="meta-row editable min-payment-row" data-card-id="${c.id}"><span>Min payment${c.minMode === 'auto' ? ' <span style="color:var(--accent-bright);font-weight:400">(auto)</span>' : ''}</span><span style="${dueSoon ? 'color:var(--danger)' : ''}">${fmt(c.min || 0)}${(c.min || 0) > 0.005 && c.balance > 0.005 && minDueNow(c) <= 0.005 ? ' <span style="color:var(--success);font-weight:500">· paid</span>' : ''}</span></div>
         <div class="meta-row editable due-date-row${dueSoon ? ' due-soon' : ''}" data-card-id="${c.id}"><span>Due date</span><span>${dueLabel}</span></div>
+        <div class="meta-row editable autopay-row" data-card-id="${c.id}" role="switch" aria-checked="${!!c.autopay}" tabindex="0" title="Tap to turn on if your bank pays this card by itself"><span>Autopay</span><span${c.autopay ? '' : ' class="unset"'}>${c.autopay ? 'On' : 'Off'}</span></div>
         <div class="meta-row editable credit-limit-row" data-card-id="${c.id}"><span>Credit limit</span><span${c.limit > 0 ? '' : ' class="unset"'}>${c.limit > 0 ? fmt(c.limit) : 'Set limit'}</span></div>
         <div class="meta-row editable statement-balance-row" data-card-id="${c.id}"><span>Statement balance</span><span${hasStatement ? '' : ' class="unset"'}>${hasStatement ? fmt(c.statementBalance) : 'Not set'}</span></div>
         <div class="meta-row editable promo-apr-row" data-card-id="${c.id}" style="${isInPromoPeriod(c) ? 'display:block' : ''}">
@@ -3495,6 +3519,18 @@ function renderCards() {
     });
   });
 
+  list.querySelectorAll('.autopay-row').forEach(row => {
+    const flip = () => {
+      const c = cards.find(x => String(x.id) === row.getAttribute('data-card-id'));
+      if (!c) return;
+      c.autopay = !c.autopay;
+      saveData(); render();
+      const again = [...document.querySelectorAll('.autopay-row')].find(x => x.dataset.cardId === String(c.id));
+      if (again) again.focus({ preventScroll: true });
+    };
+    row.addEventListener('click', flip);
+    row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  });
   list.querySelectorAll('.due-date-row').forEach(row => {
     row.addEventListener('click', () => {
       if (row.dataset.editing === 'true') return;
@@ -4283,13 +4319,15 @@ function renderUpcomingBanner() {
         </div>
       `;
     const d = new Date(c.dueDate + 'T00:00:00');
-    const urgent = c.daysAway <= 3;
-    const when = c.daysAway < 0 ? `Due ${-c.daysAway} day${c.daysAway === -1 ? '' : 's'} late` : c.daysAway === 0 ? 'Due today' : c.daysAway === 1 ? 'Due tomorrow' : 'Due in ' + c.daysAway + ' days';
+    // Autopay: calm until the date passes, a nudge for 3 days while it posts, then late like any other card
+    const auto = !!c.autopay && hasMinDue, posting = auto && c.daysAway < 0 && c.daysAway >= -3;
+    const urgent = auto ? c.daysAway < -3 : c.daysAway <= 3;
+    const when = posting ? 'no payment seen yet, check your bank' : auto && c.daysAway < -3 ? `${-c.daysAway} days late, autopay didn’t show up` : c.daysAway < 0 ? `Due ${-c.daysAway} day${c.daysAway === -1 ? '' : 's'} late` : c.daysAway === 0 ? 'Due today' : c.daysAway === 1 ? 'Due tomorrow' : 'Due in ' + c.daysAway + ' days';
     const inner = `
       <div class="u-date" aria-label="${c.dueLabel}"><span>${d.toLocaleDateString('en-US', { month: 'short' })}</span><b>${d.getDate()}</b></div>
       <div class="u-info">
         <div class="u-card"><i style="background:${c.color || 'var(--accent)'}"></i>${esc(c.name)}</div>
-        <div class="u-due">${hasMinDue ? `<span class="u-min-inline">${fmt(due)} minimum</span> · ` : ''}${when.replace(/^Due /, hasMinDue ? '' : 'Due ')}</div>
+        <div class="u-due">${hasMinDue ? `<span class="u-min-inline">${auto ? `Autopay ${fmt(due)}` : `${fmt(due)} minimum`}</span> · ` : ''}${when.replace(/^Due /, hasMinDue ? '' : 'Due ')}</div>
       </div>
       ${hasMinDue ? `<div class="u-min">${fmt(due)}</div>` : ''}`;
     // New look on a phone: "Already paid" sits behind the row; swipe left to reach it.
@@ -10513,6 +10551,7 @@ function renderV2Settings() {
     <div class="v2-group">${row('bank')}${row('sync')}</div>
     <p class="v2-gl">Look</p>
     <div class="v2-group">${row('layout')}
+      <div class="v2-row" style="cursor:default"><span class="lbl">Hide amounts</span><button type="button" class="sw" role="switch" aria-checked="${v2Hidden()}" data-v2-hide aria-label="Hide amounts"><i></i></button></div>
       <div class="v2-row" style="cursor:default"><span class="lbl">Theme</span><span class="v2-seg" role="group" aria-label="Theme"><button type="button" data-v2-theme="auto" class="${theme === 'auto' ? 'on' : ''}">Auto</button><button type="button" data-v2-theme="dark" class="${theme === 'dark' ? 'on' : ''}">Dark</button><button type="button" data-v2-theme="light" class="${theme === 'light' ? 'on' : ''}">Light</button></span></div>
     </div>
     <p class="v2-gl">This device</p>
@@ -10569,11 +10608,21 @@ function renderV2Hero() {
   const net = document.getElementById('month-net');
   const netTxt = net ? net.textContent.trim() : '';
   const up = net && /up|danger|bad/.test(net.className + netTxt);
+  let moved = '';
+  try {
+    const m = fin ? v2DateMoved() : null;
+    if (m) {
+      const day = m.since.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), { paid, charged } = m.flow;
+      const why = charged < 0.5 && paid < 0.5 ? '' : m.days > 0 && paid >= charged ? `: ${fmt(paid)} of ${fmt(budget)} paid so far` : `: ${fmt(paid)} paid, ${fmt(charged)} used`;
+      moved = Math.abs(m.days) < 3 ? `<span class="moved">Same track as on ${day}</span>`
+        : `<span class="moved"><b class="${m.days > 0 ? 'tone-bad' : 'tone-good'}">${v2Span(m.days)} ${m.days > 0 ? 'later' : 'sooner'}</b> than on ${day}${why}</span>`;
+    }
+  } catch (e) { console.warn('date moved', e); }
   setHtmlIfChanged(el, `
     <p class="k">${owed <= 0.01 ? 'You’re' : 'Debt-free by'}</p>
     <p class="date">${esc(owed <= 0.01 ? 'Debt-free' : fin ? fin.long : 'Not with this amount')}</p>
     <div class="bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
-    <div class="facts"><span><b>${fmt(owed)}</b> left · ${pct.toFixed(0)}% paid off</span>${netTxt ? `<span class="${up ? 'up' : 'down'}">${esc(netTxt)}</span>` : ''}${note ? `<span class="note">${esc(note)}</span>` : ''}</div>`);
+    <div class="facts"><span><b>${fmt(owed)}</b> left · ${pct.toFixed(0)}% paid off</span>${moved || (netTxt ? `<span class="${up ? 'up' : 'down'}">${esc(netTxt)}</span>` : '')}${note ? `<span class="note">${esc(note)}</span>` : ''}</div>`);
 }
 
 function renderNwCardFaces() {
@@ -10665,7 +10714,7 @@ function v2SetBudget(v) {
   setPlanPrefs({ budget: v });
   const sl = document.getElementById('whatif-slider');
   if (sl) { if (v > parseFloat(sl.max)) sl.max = v; sl.value = v; try { renderWhatIf(); } catch (e) {} }
-  renderV2Plan(); renderV2Hero(); v2SetFoldValue('whatif', fmt(v) + '/mo');
+  renderV2Plan(); renderV2Hero(); renderV2Once(); v2SetFoldValue('whatif', fmt(v) + '/mo');
 }
 
 // ----- Safe to pay now: checking, minus what is about to leave it, minus what you keep there -----
@@ -10761,6 +10810,36 @@ function checkingNow() {
   const logged = cents(waiting.reduce((t, h) => t + h.amount, 0) + marked);
   return { inBank: cents(inBank), logged, checking: cents(inBank - logged) };
 }
+// The next regular paycheck: the biggest deposit that keeps coming weekly, every two weeks, twice a month or monthly
+function nextPayday() {
+  const ids = new Set(checkingAccounts().map(a => a.id)), by = {}, DAY = 864e5;
+  (bankData.transactions || []).forEach(t => {
+    if (!ids.has(t.accountId) || t.category !== 'INCOME' || !(t.amount <= -50)) return;
+    const k = String(t.name || '').toLowerCase().replace(/\S*\d\S*/g, ' ').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (k && !/interest|refund|cash ?back|reward/.test(k)) (by[k] || (by[k] = [])).push(t);
+  });
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  let best = null;
+  Object.values(by).forEach(list => {
+    list.sort((a, b) => txnDay(b) - txnDay(a));
+    const gaps = list.slice(0, 4).map((t, i, a) => a[i + 1] ? Math.round((txnDay(t) - txnDay(a[i + 1])) / DAY) : null).filter(g => g != null);
+    const step = [[6, 8], [13, 17], [27, 34]].find(([lo, hi]) => gaps.length && gaps.every(g => g >= lo && g <= hi));
+    if (!step || (today - txnDay(list[0])) / DAY > step[1] + 4) return;   // stopped coming
+    const next = txnDay(list[0]);
+    while (next <= today) { if (step[0] === 27) next.setMonth(next.getMonth() + 1); else next.setDate(next.getDate() + gaps[0]); }
+    if (!best || -list[0].amount > best.amount) best = { when: next, amount: -list[0].amount };
+  });
+  return best;
+}
+// How low checking gets before that paycheck, once `extra` is paid as well
+function lowBeforePayday(checking, extra) {
+  const pay = nextPayday();
+  if (!pay) return null;
+  const edge = new Date(pay.when); edge.setHours(0, 0, 0, 0);
+  const bills = usualBillsSoon(35).filter(b => b.when < edge).reduce((t, b) => t + b.amount, 0);
+  const mins = cards.filter(c => c.balance > 0.005 && c.dueDate && new Date(c.dueDate + 'T00:00:00') < edge).reduce((t, c) => t + minDueNow(c), 0);
+  return { when: pay.when, low: Math.round((checking - bills - mins - extra) * 100) / 100 };
+}
 function safeToPay() {
   const now = checkingNow();
   if (!now) return null;
@@ -10817,18 +10896,28 @@ function renderV2Safe() {
   const why = c => v2Strategy() === 'snowball' && c.balance === smallest ? 'Your smallest balance' : getEffectiveApr(c, 0) > 0.005 ? `${Number(getEffectiveApr(c, 0))}% APR` : '0% right now';
   const rows = x.stale ? '' : x.to.slice(0, 3).map(({ c, pay, clears }) => `
     <button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}">
-      <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n">${esc(c.name)}<small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span><span class="go">Log</span></button>`).join('');
+      <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span><small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span><span class="go">Log</span></button>`).join('');
   const old = x.old;
   const big = x.later && x.later.amount >= 100 && x.later.amount > x.keep ? ` Not held back: ${esc(x.later.name)}, about ${fmt(x.later.amount)} around ${x.later.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : '';
   const say = x.stale ? 'Your bank balance is too old to say. Sync your bank, then come back.'
     : x.short > 0.005 ? `Checking is <b class="tone-bad">${fmt(x.short)}</b> short of what’s due by ${until}. Pay the minimums first.`
     : x.amount < 1 ? `Nothing extra right now. Bills due by ${until} and the ${fmt(x.keep)} you keep use up what’s in checking.`
     : `On top of the minimums${x.bills.length ? `, and still covers your usual bills through ${until}` : `. No usual bills found through ${until}`}.${big}`;
+  let lowTxt = '';
+  try {
+    const l = x.stale || x.short > 0.005 ? null : lowBeforePayday(x.checking, x.amount);
+    if (l) {
+      const on = l.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      lowTxt = l.low < 0 ? `<b class="tone-bad">About ${fmt(-l.low)} short before payday</b>, around ${on}${x.amount >= 1 ? ', if you pay all of this' : ''}.`
+        : `${x.amount >= 1 ? 'Pay this and checking' : 'Checking'} gets as low as about <b>${fmt(l.low)}</b> before payday, around ${on}.`;
+    }
+  } catch (e) { console.warn('payday', e); }
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="v2-safe-title">Safe to pay now</h3><button type="button" class="nw-link" data-safe-edit aria-expanded="${editing}">${editing ? 'Cancel' : `Keep ${fmt(x.keep).replace(/\.00$/, '')} ›`}</button></div>
     ${editing ? `<div class="v2s-edit"><label for="v2s-keep">Always keep in checking</label><div class="money-input-wrap"><input id="v2s-keep" type="number" inputmode="decimal" min="0" step="10" value="${x.keep}"></div><button type="button" class="primary" data-safe-save>Save</button></div>` : ''}
     <p class="v2s-amt${!x.stale && x.short > 0.005 ? ' bad' : ''}">${x.stale ? 'Not sure' : fmt(x.amount)}</p>
     <p class="nw-muted">${say}</p>
+    ${lowTxt ? `<p class="nw-muted v2s-low">${lowTxt}</p>` : ''}
     <div class="v2s-bar" aria-hidden="true"><i class="m" style="width:${w(x.mins)}"></i><i class="b" style="width:${w(x.billSum)}"></i><i class="k" style="width:${w(x.keep)}"></i><i class="s" style="width:${w(x.amount)}"></i></div>
     <details class="v2s-how"><summary>How ${fmt(x.checking)} in checking splits up</summary><ul>
       ${part('m', 'Card minimums', `due by ${until}`, x.mins)}
@@ -10841,7 +10930,7 @@ function renderV2Safe() {
     <p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking balance from '}${bankData.at ? timeAgo(bankData.at) : 'an earlier sync'}.</p>`);
 }
 document.addEventListener('click', e => {
-  const box = e.target.closest('#v2-safe');
+  const box = e.target.closest('#v2-safe, #v2-once');
   if (!box) return;
   const row = e.target.closest('[data-safe-card]');
   if (row) {
@@ -11272,11 +11361,11 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 let v2ChartByCard = false;
 // Where the plan said you would be. It starts on the 1st of the month the plan amount was last set
 // (this month if it never was), from what each card owed that day, with no new charges.
-function v2PlanLine() {
+function v2PlanLine(from) {
   const first = history.filter(h => !h.deleted).reduce((m, h) => Math.min(m, new Date(h.date).getTime()), Infinity);
   if (!isFinite(first)) return null;
   const now = new Date(), setAt = planPrefs.t && planPrefs.t.budget ? new Date(planPrefs.t.budget) : now;
-  let start = new Date(Math.min(setAt, now)); start = new Date(start.getFullYear(), start.getMonth(), 1, 12);
+  let start = from ? new Date(from) : new Date(Math.min(setAt, now)); start = new Date(start.getFullYear(), start.getMonth(), 1, 12);
   if (first > start.getTime()) { start = new Date(first); start.setHours(23, 59, 0, 0); }
   const bal = {};
   cards.forEach(c => { bal[c.id] = getCardStartBalance(c.id); });
@@ -11292,6 +11381,78 @@ function v2PlanLine() {
   };
   return { start, at, months: sim.months };
 }
+// Days until paid off, counting only part of the last month
+function v2SimDays(budget, bal) {
+  const sim = v2Sim(budget, v2Strategy(), { bal, ago: 0 });
+  if (sim.months >= 600) return null;
+  if (!sim.months) return { days: 0, interest: 0 };
+  return { days: (sim.months - 1 + Math.min(1, sim.totals[sim.months - 1] / budget)) * 30.4375, interest: sim.totalInterest };
+}
+const v2Span = d => { d = Math.abs(d); return d < 45 ? `${Math.round(d)} day${Math.round(d) === 1 ? '' : 's'}` : `${Math.round(d / 30.4375)} months`; };
+// How this month has moved the debt-free date: where the plan had you today against where you are
+function v2DateMoved() {
+  const now = new Date(), owed = totalOwed();
+  if (now.getDate() < 4 || !(owed > 0.5)) return null;
+  const line = v2PlanLine(new Date(now.getFullYear(), now.getMonth(), 1));
+  if (!line || (now - line.start) / 864e5 < 3) return null;
+  const should = line.at(now);
+  if (!(should > 0.5)) return null;
+  const bal = {}, had = {};
+  cards.forEach(c => { bal[c.id] = Math.max(0, c.balance); had[c.id] = bal[c.id] * should / owed; });
+  const a = v2SimDays(v2PlanBudget(), bal), b = v2SimDays(v2PlanBudget(), had);
+  if (!a || !b) return null;
+  return { days: Math.round(a.days - b.days), since: line.start, flow: cardFlowMonths(1)[0] };
+}
+// One extra payment, split the way the plan would
+function v2SplitExtra(amount) {
+  const list = cards.filter(c => c.balance > 0.005), cents = v => Math.round(v * 100) / 100;
+  const plan = calculateAllocation(amount + list.reduce((t, c) => t + minDueNow(c), 0), v2Strategy()).plan;
+  let left = cents(amount); const to = [];
+  plan.forEach(p => { const pay = cents(Math.min(left, Math.max(0, p.amount - p.minimumPaid))); if (pay >= 0.01) { to.push({ c: list.find(c => c.id === p.id), pay }); left = cents(left - pay); } });
+  list.forEach(c => { const x = to.find(y => y.c === c), more = cents(Math.min(left, c.balance - (x ? x.pay : 0))); if (more < 0.01) return; if (x) x.pay = cents(x.pay + more); else to.push({ c, pay: more }); left = cents(left - more); });
+  return to;
+}
+function renderV2Once() {
+  const out = document.getElementById('v2-once-out'), inp = document.getElementById('v2-once-amt');
+  if (!out) return;
+  const owed = totalOwed(), amount = Math.min(parseFloat(inp.value) || 0, owed), budget = v2PlanBudget();
+  document.getElementById('v2-once').hidden = !(owed > 0.01);
+  if (!(amount >= 1)) { setHtmlIfChanged(out, '<p class="nw-muted">Type an amount to see what it changes.</p>'); return; }
+  const to = v2SplitExtra(amount), bal = {}, after = {};
+  cards.forEach(c => { bal[c.id] = Math.max(0, c.balance); const x = to.find(y => y.c.id === c.id); after[c.id] = Math.max(0, bal[c.id] - (x ? x.pay : 0)); });
+  const a = v2SimDays(budget, bal), b = budget >= usualMonthlyMinimums() - 0.005 ? v2SimDays(budget, after) : null;
+  const safe = (() => { try { const x = safeToPay(); return x && !x.stale ? x.amount : null; } catch (e) { return null; } })();
+  const say = !a || !b ? 'Your monthly amount doesn’t cover the minimums yet, so there’s no date to compare.'
+    : amount >= owed - 0.005 ? `That pays everything off now and saves about <b class="tone-good">${fmt(a.interest)}</b> in interest.`
+    : `Saves about <b class="tone-good">${fmt(Math.max(0, a.interest - b.interest))}</b> in interest${a.days - b.days >= 1 ? ` and finishes about <b class="tone-good">${v2Span(a.days - b.days)}</b> sooner` : ''}.`;
+  setHtmlIfChanged(out, `<p class="nw-muted">${say}</p>${safe != null && amount > safe + 0.5 ? `<p class="nw-foot tone-warn">That’s more than the ${fmt(safe)} that’s safe to pay from checking now.</p>` : ''}
+    ${to.map(({ c, pay }) => `<button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span></span><span class="v">${fmt(pay)}</span><span class="go">Log</span></button>`).join('')}`);
+}
+
+// ----- Hide amounts: money on screen is painted over, nothing in the page or your data changes -----
+const V2_MONEY = /(?:[+\-−≈~]\s?)?\$\s?\d[\d,]*(?:\.\d+)?k?/g;
+let v2HideObs = null;
+function v2PaintHidden() {
+  if (!(window.CSS && CSS.highlights && window.Highlight)) return;
+  const h = new Highlight(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (n.data.indexOf('$') < 0 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) continue;
+    for (const m of n.data.matchAll(V2_MONEY)) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); h.add(g); }
+  }
+  CSS.highlights.set('v2-money', h);
+}
+function v2Hidden() { try { return localStorage.getItem('cc-tracker-hide-amounts') === '1'; } catch (e) { return false; } }
+function v2SetHidden(on) {
+  try { if (on) localStorage.setItem('cc-tracker-hide-amounts', '1'); else localStorage.removeItem('cc-tracker-hide-amounts'); } catch (e) {}
+  const root = document.documentElement, can = !!(window.CSS && CSS.highlights && window.Highlight);
+  root.classList.toggle('v2-hide', on); root.classList.toggle('v2-hide-blur', on && !can);
+  if (v2HideObs) { v2HideObs.disconnect(); v2HideObs = null; }
+  if (on) { v2PaintHidden(); v2HideObs = new MutationObserver(v2PaintHidden); v2HideObs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+  else if (can) CSS.highlights.delete('v2-money');
+  const b = document.getElementById('v2-eye');
+  if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Show amounts' : 'Hide amounts'); }
+}
+
 function v2StyleChart() {
   if (!chart || !chart.data) return;
   const css = getComputedStyle(document.documentElement), accent = css.getPropertyValue('--accent').trim() || '#8CC3FC';
@@ -11476,6 +11637,11 @@ if (V2) {
     const gear = document.createElement('button');
     gear.id = 'v2-gear'; gear.type = 'button'; gear.setAttribute('aria-label', 'Settings');
     gear.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+    const eye = document.createElement('button');
+    eye.id = 'v2-eye'; eye.type = 'button';
+    eye.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="off" d="M4 4l16 16"/></svg>';
+    eye.addEventListener('click', () => v2SetHidden(!v2Hidden()));
+    hdr.appendChild(eye);
     hdr.appendChild(gear);
     gear.addEventListener('click', () => openV2());
     // Hero
@@ -11498,6 +11664,7 @@ if (V2) {
         const dcPage = sheet.querySelector('.v2-page[data-page="deleted"]');
     if (dcPage) { const e = document.createElement('p'); e.className = 'v2-empty'; e.id = 'v2-dc-empty'; e.textContent = 'No deleted cards.'; dcPage.insertBefore(e, dcPage.querySelector('.v2-foot')); }
     sheet.addEventListener('click', (e) => {
+      if (e.target.closest('[data-v2-hide]')) { v2SetHidden(!v2Hidden()); renderV2Settings(); const h = document.querySelector('[data-v2-hide]'); if (h) h.focus({ preventScroll: true }); return; }
       const ly = e.target.closest('[data-lay]');
       if (ly) { v2LayoutTap(ly); return; }
       const o = e.target.closest('[data-v2-open]');
@@ -11567,6 +11734,12 @@ if (V2) {
       // One fold to change the plan: the monthly amount, or a debt-free month to work back from.
       // "Split a set amount" is left out: This month already shows the split.
       const folds = [v2Fold('whatif-box', 'whatif', 'Change your plan')].filter(Boolean);
+      if (folds[0]) {
+        const once = document.createElement('div'); once.className = 'form-box'; once.id = 'v2-once';
+        once.innerHTML = '<h3>One extra payment</h3><div class="v2o-in"><label for="v2-once-amt">Pay once</label><div class="money-input-wrap"><input id="v2-once-amt" type="number" inputmode="decimal" min="0" step="10" value="100"></div></div><div id="v2-once-out" aria-live="polite"></div>';
+        folds[0].appendChild(once);
+        document.getElementById('v2-once-amt').addEventListener('input', renderV2Once);
+      }
       const tgt = document.getElementById('target-box');
       if (folds[0] && tgt) { tgt.classList.add('v2-target'); folds[0].appendChild(tgt); const h = tgt.querySelector('p'); if (h) h.textContent = 'Or pick a debt-free month'; }
       // A month picked here can become the plan in one tap
@@ -11604,7 +11777,7 @@ if (V2) {
       seg.addEventListener('click', e => { const b = e.target.closest('[data-v2-pview]'); if (b) v2PlannerView(b.dataset.v2Pview); });
       const slider = document.getElementById('whatif-slider');
       if (slider) {
-        slider.addEventListener('input', () => { setPlanPrefs({ budget: parseFloat(slider.value) || 0 }, true); renderV2Plan(); renderV2Hero(); });
+        slider.addEventListener('input', () => { setPlanPrefs({ budget: parseFloat(slider.value) || 0 }, true); renderV2Plan(); renderV2Hero(); renderV2Once(); });
         slider.addEventListener('change', () => saveData());
       }
       document.addEventListener('click', e => {
@@ -11690,7 +11863,7 @@ if (V2) {
         const sl = document.getElementById('whatif-slider');
         const want = v2PlanBudget();
         if (sl && document.activeElement !== sl && Math.abs(parseFloat(sl.value) - want) > 5) { if (want > parseFloat(sl.max)) sl.max = want; sl.value = want; renderWhatIf(); }
-        renderV2Plan();
+        renderV2Plan(); renderV2Once();
         v2SetFoldValue('whatif', fmt(want) + '/mo');
       } catch (e) { console.warn('v2 plan', e); }
       try { v2StyleChart(); } catch (e) { console.warn('v2 chart', e); }
@@ -11700,6 +11873,7 @@ if (V2) {
       return r;
     };
     render();
+    v2SetHidden(v2Hidden());
     try { if (localStorage.getItem('cc-tracker-tab') === 'trends') switchTab('trends'); } catch (e) {}
     setInterval(() => { try { v2Greeting(); } catch (e) {} }, 30000);
   } catch (e) { console.warn('New look failed', e); }
