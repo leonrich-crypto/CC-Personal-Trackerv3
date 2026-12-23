@@ -128,6 +128,30 @@ for (const size of sizes) {
     errors.push(...bad);
   }
 
+  // Correcting a shop's category moves all its purchases, can be undone, and leaves bills and payday alone.
+  if (hasTrends) {
+    const bad = await page.evaluate(() => {
+      const out = [], now = new Date(), list = () => spendingBetween(new Date(now.getTime() - 100 * 864e5), new Date(now.getTime() + 864e5));
+      const of = n => (byCategory(list()).find(x => x[0] === n) || [0, 0])[1], total = () => list().reduce((t, x) => t + x.amount, 0);
+      const food = of('Food and drink'), shop = of('Shopping'), all = total(), bills = JSON.stringify(usualBillsSoon(31).map(b => b.amount));
+      const sel = document.querySelector('[data-txn-cat="green basket market"]') || out.push('No category picker');
+      const pick = v => { const s = document.querySelector('[data-txn-cat="green basket market"]'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+      if (out.length) return out;
+      pick('GENERAL_MERCHANDISE');
+      const moved = of('Shopping') - shop;
+      if (!(moved > 200) || Math.abs(food - of('Food and drink') - moved) > 0.01 || Math.abs(total() - all) > 0.01) out.push('Category change is off');
+      pick('TRANSFER_OUT');
+      if (Math.abs(all - total() - moved) > 0.01) out.push('Not spending still counts');
+      if (JSON.stringify(usualBillsSoon(31).map(b => b.amount)) !== bills) out.push('Category change moved the bills');
+      pick('');
+      if (Math.abs(of('Food and drink') - food) > 0.01) out.push('Category did not go back');
+      return out;
+    });
+    errors.push(...bad);
+    const kept = await page.evaluate(async () => { switchTab('overview'); const d = document.getElementById('nw-allcards'); d.open = true; await new Promise(r => setTimeout(r, 100)); const on = v2OpenFolds().includes('#nw-allcards'); d.open = false; await new Promise(r => setTimeout(r, 100)); return on && !v2OpenFolds().includes('#nw-allcards'); });
+    if (!kept) errors.push('Open sections are not remembered');
+  }
+
   // Autopay, payday, one extra payment and hidden amounts.
   if (hasTrends) {
     const bad = await page.evaluate(() => {

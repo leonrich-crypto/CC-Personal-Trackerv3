@@ -2315,6 +2315,11 @@
   html.v2 body #v2-settings .data-danger { display: block; margin: 16px -16px -16px; padding: 0; border: 0; }
   html.v2 body #v2-settings .data-danger .reset-link { display: block; width: 100%; min-height: 48px; padding: 0 16px; margin: 0; text-align: left; text-decoration: none; font-size: var(--t-body); }
 
+  /* The category under a purchase: tap it to correct it. The real picker lies on top, unseen. */
+  html.v2 .txn-cat { position: relative; display: inline-block; border-bottom: 1px dotted currentColor; cursor: pointer; }
+  html.v2 .txn-cat select { position: absolute; inset: -14px -10px; width: calc(100% + 20px); height: calc(100% + 28px); min-height: 0; margin: 0; padding: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+  html.v2 .txn-cat:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  @media (pointer: coarse) { html.v2 body .meta-row.editable { min-height: 36px; align-items: center; } }
   /* Hide amounts */
   html:not(.v2) #v2-eye { display: none; }
   html.v2 body #v2-eye { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-secondary); }
@@ -5472,7 +5477,14 @@ const TXN_CATEGORY_NAMES = {
 const NOT_SPENDING = ['INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS'];
 function txnCategoryName(c) { return TXN_CATEGORY_NAMES[c] || 'Other'; }
 // A purchase: money out that isn't a transfer, a card payment or a paycheck.
-function isSpending(t) { return t && t.amount > 0 && !NOT_SPENDING.includes(t.category); }
+function isSpending(t) { return t && t.amount > 0 && !NOT_SPENDING.includes(catOf(t)); }
+// A category you corrected is remembered for that shop (planPrefs.cats) and used for spending and card tips.
+// Payments, bills and payday keep reading the bank's own category.
+function shopKey(t) { return String(t.name || '').toLowerCase().replace(/\S*\d\S*/g, ' ').replace(/[^\p{L} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
+function catOf(t) {
+  try { const m = planPrefs.cats, k = m && shopKey(t); if (k && Object.hasOwn(m, k) && m[k]) return m[k]; } catch (e) {}   // the first drawing runs before planPrefs is read
+  return t.category;
+}
 function txnDay(t) { return new Date((t.date || '').slice(0, 10) + 'T12:00:00'); }
 function bankAccountFor(accountId) {
   const card = cards.find(c => !c.deleted && (c.plaidAccountId === accountId || (c.plaidAltIds || []).includes(accountId)));
@@ -5486,7 +5498,7 @@ function spendingBetween(from, to) {
 }
 function byCategory(list) {
   const m = {};
-  list.forEach(t => { const k = txnCategoryName(t.category); m[k] = (m[k] || 0) + t.amount; });
+  list.forEach(t => { const k = txnCategoryName(catOf(t)); m[k] = (m[k] || 0) + t.amount; });
   return Object.entries(m).sort((a, b) => b[1] - a[1]);
 }
 
@@ -5585,10 +5597,12 @@ function renderNwSpend() {
     // the same as Activity. In checking, money out is − and money in is +, like the bank shows.
     const onCard = acct.kind === 'card';
     const sign = onCard ? (out ? '+' : '−') : (out ? '−' : '+');
+    const cat = catOf(t), fix = out && !t.pending && shopKey(t) && document.documentElement.classList.contains('v2');
+    const catHtml = !fix ? esc(txnCategoryName(cat)) : `<label class="txn-cat">${esc(txnCategoryName(cat))}<select data-txn-cat="${esc(shopKey(t))}" data-shop="${esc(t.name)}" aria-label="Category for ${esc(t.name)}">${Object.keys(TXN_CATEGORY_NAMES).filter(k => !['INCOME', 'TRANSFER_IN'].includes(k)).map(k => `<option value="${k}"${k === cat ? ' selected' : ''}>${TXN_CATEGORY_NAMES[k]}${NOT_SPENDING.includes(k) ? ' (not spending)' : ''}</option>`).join('')}<option value=""${TXN_CATEGORY_NAMES[cat] ? '' : ' selected'}>${cat !== t.category ? `Back to the bank’s: ${txnCategoryName(t.category)}` : 'What the bank says'}</option></select></label>`;
     return `<div class="txn-row">${txnRowHtml({
       dir: out ? 'up' : (onCard ? 'down' : 'in'),
       title: esc(t.name) + (t.pending ? ' <span class="nw-pending">Pending</span>' : ''),
-      meta: `${txnDate(txnDay(t))} · ${esc(txnCategoryName(t.category))}${onCard ? '' : ' · ' + esc(acct.name)}`,
+      meta: `${txnDate(txnDay(t))} · ${catHtml}${onCard ? '' : ' · ' + esc(acct.name)}`,
       amount: sign + fmt(Math.abs(t.amount)),
       amountClass: out ? '' : 'good',
       cardId: acct.cardId || null
@@ -5605,10 +5619,11 @@ function renderNwSpend() {
     box.innerHTML = `<div class="nw-spend-head"></div>
       <details class="inline-fold nw-txns" id="nw-txns-fold"><summary>Recent transactions</summary><div class="txn-list" id="nw-txn-list"></div></details>`;
     headEl = box.querySelector('.nw-spend-head');
+    if (window.v2RestoreFolds) v2RestoreFolds();
   }
   setHtmlIfChanged(headEl, head);
   const list = document.getElementById('nw-txn-list');
-  const sig = recent.map(t => t.id + ':' + t.amount + ':' + (t.pending ? 1 : 0)).join('|') + cards.length;
+  const sig = recent.map(t => t.id + ':' + t.amount + ':' + (t.pending ? 1 : 0) + catOf(t)).join('|') + cards.length;
   if (list.dataset.sig !== sig) {
     list.dataset.sig = sig;
     list.innerHTML = listHtml;
@@ -8648,11 +8663,12 @@ function cleanPlanPrefs(p) {
   if (Number(p.budget) > 0) out.budget = Number(p.budget);
   if (p.keep != null && Number(p.keep) >= 0) out.keep = Number(p.keep);
   if (['avalanche', 'snowball', 'hybrid'].includes(p.strat)) out.strat = p.strat;
+  if (p.cats && typeof p.cats === 'object' && !Array.isArray(p.cats)) out.cats = Object.fromEntries(Object.entries(p.cats).filter(([k, v]) => k.length <= 60 && (v === '' || Object.hasOwn(TXN_CATEGORY_NAMES, v))).slice(-500));
   if (p.layout && typeof p.layout === 'object') out.layout = cleanLayout(p.layout);
   out.at = String(p.at).slice(0, 30);
   // When each one was set, so changing the cushion here can't undo a newer plan amount from elsewhere
   out.t = {};
-  ['budget', 'keep', 'strat', 'layout'].forEach(k => {
+  ['budget', 'keep', 'strat', 'layout', 'cats'].forEach(k => {
     if (out[k] == null) return;
     const at = p.t && p.t[k];
     out.t[k] = at && !isNaN(new Date(at)) ? String(at).slice(0, 30) : out.at;
@@ -8670,6 +8686,13 @@ function adoptPlanPrefs(p) {
     if (JSON.stringify(next[k]) !== JSON.stringify(c[k])) changed = true;
     next[k] = c[k]; next.t[k] = c.t[k];
   });
+  // Corrected categories add up from both devices; for the same shop the newer copy wins
+  if (c.cats) {
+    const newer = !next.t.cats || new Date(c.t.cats) > new Date(next.t.cats), both = newer ? { ...next.cats, ...c.cats } : { ...c.cats, ...next.cats };
+    const flat = o => JSON.stringify(Object.entries(o || {}).sort());
+    if (flat(both) !== flat(next.cats)) { changed = true; next.cats = both; }
+    if (newer) next.t.cats = c.t.cats;
+  }
   if (!next.at || new Date(c.at) > new Date(next.at)) next.at = c.at;
   planPrefs = next;
   localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs));
@@ -8684,7 +8707,7 @@ function applyPlanStrategy() {
 }
 function setPlanPrefs(change, quiet) {
   const at = new Date().toISOString(), t = { ...(planPrefs.t || {}) };
-  ['budget', 'keep', 'strat', 'layout'].forEach(k => { if (change[k] != null) t[k] = at; });
+  ['budget', 'keep', 'strat', 'layout', 'cats'].forEach(k => { if (change[k] != null) t[k] = at; });
   planPrefs = { ...planPrefs, ...change, at, t };
   try { localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs)); } catch (e) {}
   if (!quiet) saveData();
@@ -11094,7 +11117,7 @@ function spendBucket(t) {
   if (/^RENT_AND_UTILITIES_/.test(d) && d !== 'RENT_AND_UTILITIES_RENT') return 'utilities';
   if (/^HOME_IMPROVEMENT_/.test(d)) return 'home';
   if (/^TRAVEL_/.test(d)) return 'travel';
-  if (t.category === 'FOOD_AND_DRINK') return 'dining';
+  if (catOf(t) === 'FOOD_AND_DRINK') return 'dining';
   return 'other';
 }
 // The best card you own for a bucket on a date.
@@ -11119,7 +11142,7 @@ function rewardsCheck(days = 90) {
   const capped = (c, rate, d) => rate && rate.rotating && (rotated[capKey(c, d)] || 0) >= 1500 ? { pct: cardRateProfile(c).base, rotating: false } : rate;
   [...(bankData.transactions || [])].sort((x, y) => String(x.date).localeCompare(String(y.date))).forEach(t => {
     // Interest and fees earn nothing
-    if (t.pending || !(t.amount > 0) || t.category === 'BANK_FEES' || (t.category && NOT_SPENDING.includes(t.category))) return;
+    if (t.pending || !(t.amount > 0) || catOf(t) === 'BANK_FEES' || NOT_SPENDING.includes(catOf(t))) return;
     const a = bankAccountFor(t.accountId);
     if (a.kind !== 'card') return;
     const card = live.find(c => c.id === a.cardId);
@@ -11428,6 +11451,27 @@ function renderV2Once() {
   setHtmlIfChanged(out, `<p class="nw-muted">${say}</p>${safe != null && amount > safe + 0.5 ? `<p class="nw-foot tone-warn">That’s more than the ${fmt(safe)} that’s safe to pay from checking now.</p>` : ''}
     ${to.map(({ c, pay }) => `<button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span></span><span class="v">${fmt(pay)}</span><span class="go">Log</span></button>`).join('')}`);
 }
+
+document.addEventListener('change', e => {
+  const s = e.target.closest && e.target.closest('[data-txn-cat]');
+  if (!s) return;
+  const shop = s.dataset.shop, val = s.value;
+  setPlanPrefs({ cats: { ...(planPrefs.cats || {}), [s.dataset.txnCat]: val } });
+  render();
+  showReminder(val ? `${shop}: ${TXN_CATEGORY_NAMES[val]}` : `${shop}: back to the bank’s category`, 'Applies to every purchase there, past and new.');
+});
+
+// Sections you leave open stay open the next time, on this device
+const V2_FOLDS = ['#nw-allcards', '#overview-more', '#nw-txns-fold', '.v2-fold[data-fold="whatif"]'];
+function v2OpenFolds() { try { return JSON.parse(localStorage.getItem('cc-tracker-folds')) || []; } catch (e) { return []; } }
+window.v2RestoreFolds = () => { if (!document.documentElement.classList.contains('v2')) return; const on = v2OpenFolds(); V2_FOLDS.forEach(q => { const d = document.querySelector(q); if (d && on.includes(q) && !d.open) d.open = true; }); };
+document.addEventListener('toggle', e => {
+  const q = document.documentElement.matches('.v2.v2-ready') && V2_FOLDS.find(x => e.target.matches && e.target.matches(x));
+  if (!q) return;
+  const on = v2OpenFolds().filter(x => x !== q);
+  if (e.target.open) on.push(q);
+  try { localStorage.setItem('cc-tracker-folds', JSON.stringify(on)); } catch (err) {}
+}, true);
 
 // ----- Hide amounts: money on screen is painted over, nothing in the page or your data changes -----
 const V2_MONEY = /(?:[+\-−≈~]\s?)?\$\s?\d[\d,]*(?:\.\d+)?k?/g;
@@ -11874,6 +11918,7 @@ if (V2) {
     };
     render();
     v2SetHidden(v2Hidden());
+    v2RestoreFolds();
     try { if (localStorage.getItem('cc-tracker-tab') === 'trends') switchTab('trends'); } catch (e) {}
     setInterval(() => { try { v2Greeting(); } catch (e) {} }, 30000);
   } catch (e) { console.warn('New look failed', e); }
