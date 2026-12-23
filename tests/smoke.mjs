@@ -102,6 +102,12 @@ for (const size of sizes) {
     const sel = document.getElementById('card-select');
     sel.value = cards[cards.length - 1].id; render();
     if (sel.value !== String(cards[cards.length - 1].id)) out.push('a redraw changed the card picked in the log form');
+    // One debt-free date: Overview and Planner say the same month.
+    if (document.getElementById('v2-hero')) {
+      const h = document.querySelector('#v2-hero .date').textContent, pl = document.querySelector('.v2p-top .date').textContent;
+      if (h !== pl) out.push(`debt-free date: Overview ${h}, Planner ${pl}`);
+      if (document.querySelector('#nw-tip:not([hidden])') && !document.getElementById('v2-safe').hidden) out.push('tip and Safe to pay both show');
+    }
     // Minimums: a paid bill needs nothing this month but still counts later.
     const iso = d => d.toLocaleDateString('en-CA');
     const due = new Date(Date.now() + 10 * 864e5), stmt = new Date(Date.now() - 15 * 864e5);
@@ -132,6 +138,26 @@ for (const size of sizes) {
       cards.pop();
       // Avalanche must never cost more interest than Snowball, also when a 0% deal ends partway.
       const promo = new Date(); promo.setMonth(promo.getMonth() + 4);
+      // Safe to pay: checking 1000, minimum 30 due, a monthly 100 bill due in 5 days, keep 200.
+      const bankWas = bankData, prefsWas = planPrefs;
+      const tx = (ago, amount, name, category = 'RENT_AND_UTILITIES') => ({ id: name + ago, accountId: 'chk', date: iso(new Date(Date.now() - ago * 864e5)), amount, name, category });
+      const bank = (available, more = []) => { bankData = { at, accounts: [{ id: 'chk', subtype: 'checking', available }, { id: 'sav', subtype: 'savings', current: 9000 }], transactions: [tx(25, 100, 'Power Co 1125'), tx(55, 95, 'Power Co 1025'), tx(5, 40, 'Cafe', 'FOOD_AND_DRINK'), tx(20, 41, 'Cafe', 'FOOD_AND_DRINK'), tx(33, 40, 'Cafe', 'FOOD_AND_DRINK'), tx(25, 500, 'Card pay', 'LOAN_PAYMENTS'), tx(55, 500, 'Card pay', 'LOAN_PAYMENTS'), ...more] }; };
+      planPrefs = { keep: 200 };
+      bank(1000);
+      let sp = safeToPay();
+      if (sp.mins !== 30 || sp.billSum !== 100 || sp.amount !== 670) out.push(`safeToPay = mins ${sp.mins}, bills ${sp.billSum}, safe ${sp.amount}; expected 30, 100, 670`);
+      if (Math.abs(sp.to.reduce((t, x) => t + x.pay, 0) - sp.amount) > 0.01) out.push('safeToPay split does not add up');
+      if (sp.to[0].c.id !== 'tC' || sp.to[0].pay !== 270) out.push(`safeToPay starts with ${sp.to[0].c.id} ${sp.to[0].pay}, expected tC 270 (highest APR, after its minimum)`);
+      history.push({ id: 'tl', cardId: 'tA', type: 'payment', amount: 150, date: new Date(Date.now() + 1000).toISOString() });
+      if (safeToPay().amount !== 520) out.push(`safeToPay after logging 150 = ${safeToPay().amount}, expected 520`);
+      history.pop();
+      bank(90); sp = safeToPay();
+      if (sp.amount !== 0 || sp.short !== 40) out.push(`safeToPay with 90 = ${sp.amount}, short ${sp.short}; expected 0, 40`);
+      bank(90000); sp = safeToPay();
+      if (Math.abs(sp.amount - (totalOwed() - 30)) > 0.01) out.push(`safeToPay ${sp.amount} should stop at what is owed`);
+      bankData = { at: null, accounts: [], transactions: [] };
+      if (safeToPay() !== null) out.push('safeToPay without a checking account should be null');
+      bankData = bankWas; planPrefs = prefsWas;
       cards[0].apr = 29.99; cards[0].promoApr = 0; cards[0].promoUntil = iso(promo); cards[1].balance = 1500;
       const av = v2Sim(300, 'avalanche').totalInterest, sn = v2Sim(300, 'snowball').totalInterest;
       if (av > sn + 0.01) out.push(`avalanche interest ${av} > snowball ${sn} with a 0% deal ending`);

@@ -131,5 +131,16 @@ const full = () => ({ payload: { cards: [card({ balance: 400, lastPlaidBalance: 
   const g = await p.evaluate(() => [rewards.length, cards[0].color].join());
   check('unsafe ids and colours are dropped', g === '0,#4FA3FF', g);
 }
+// 8. The plan amount and checking cushion reach the other device, and the newest change wins.
+{
+  const cloud = { row: full() }; cloud.row.payload.planPrefs = { budget: 700, keep: 300, at: ago(2) };
+  const old = await device(cloud, synced({ 'cc-tracker-cards-v2': [card()], 'cc-tracker-data-ts': ago(24), 'cc-tracker-plan-budget': 450 }));
+  await wait(old);
+  const a = await old.evaluate(() => [planPrefs.budget, planPrefs.keep, v2PlanBudget()].join());
+  await old.evaluate(() => v2SetBudget(820));
+  await wait(old, 3500);
+  const b = [cloud.row.payload.planPrefs.budget, cloud.row.payload.planPrefs.keep].join();
+  check('plan settings sync, newest wins', a === '700,300,700' && b === '820,300', `${a} | ${b}`);
+}
 await browser.close();
 process.exit(failed ? 1 : 0);

@@ -41,6 +41,10 @@ what he said, and what it means for the next change. Newest notes go at the bott
   (orange-to-green arc, rating word and big score in the middle, "As of" date, list of score updates
   with +/- points) and asked for that instead of a small line chart.
 
+- **Borrowing good layouts from other apps.** Dec 23, 2026: asked to include better UI layouts from
+  other work and to be shown the result. Added a two-week due strip, a bar that shows where
+  checking goes, and grouped rows. His reaction is not known yet.
+
 ## What he dislikes
 
 - **Plain or generic screens.** Earlier versions got "looks so boring", "that looks so bad" and
