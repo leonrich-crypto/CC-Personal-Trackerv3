@@ -24,12 +24,15 @@ export default {
 
 const APP_URL = 'https://leonrich-crypto.github.io/CC-Personal-Trackerv3/';
 const TRIGGER_DAYS = [14, 7, 6, 5, 4, 3, 2, 1, 0]; // heads-up at 2 weeks, then daily for the final week through the due date
+const AUTOPAY_DAYS = [3];        // autopay cards: one heads-up, so checking can cover it
+const MISSING_DAY = -4;          // autopay or marked "I paid", and the bank still shows it unpaid 4 days after the due date
+const PAY_WAIT_DAYS = 5;         // same as the app: how long "I paid" waits for the bank
 const REENGAGE_AFTER_DAYS = 7;  // nudge if the app hasn't been opened in this many days
 
 const fmt = (n) => '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatDate = (dateStr) => new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const daysAwayLabel = (n) => n === 0 ? 'due today' : n === 1 ? 'in 1 day' : `in ${n} days`;
+const daysAwayLabel = (n) => n < 0 ? `${-n} days ago` : n === 0 ? 'due today' : n === 1 ? 'in 1 day' : `in ${n} days`;
 
 function getEffectiveApr(card) {
   if (card.promoUntil && card.promoApr != null && card.promoApr !== '') {
@@ -110,7 +113,16 @@ async function checkAndSendReminder(env) {
       if (!c.dueDate || !(c.balance > 0.005) || !(owedNow > 0.005)) return null;
       const due = new Date(c.dueDate + 'T00:00:00');
       const daysAway = Math.round((due - today) / (1000 * 60 * 60 * 24));
-      return TRIGGER_DAYS.includes(daysAway) ? { ...c, min: owedNow, daysAway } : null;
+      const linked = !!(c.plaidAccountId && payload.lastPlaidSyncAt && Date.now() - new Date(payload.lastPlaidSyncAt) < 7 * 86400000);
+      const marked = linked && c.payWaitAt && c.payWaitFor === c.dueDate;
+      const waiting = marked && Date.now() - new Date(c.payWaitAt) < PAY_WAIT_DAYS * 86400000;
+      const days = waiting ? [0] : c.autopay ? AUTOPAY_DAYS : TRIGGER_DAYS;
+      const missing = daysAway === MISSING_DAY && linked && (c.autopay || marked) && c.minDueFor === c.dueDate;
+      if (!missing && !days.includes(daysAway)) return null;
+      const note = missing ? 'Your bank has not shown a payment yet. Check that it went through.'
+        : waiting ? 'You marked this as paid, but your bank has not shown it yet. Check that it went through.'
+        : c.autopay ? 'Autopay is on for this card. Make sure checking can cover it.' : '';
+      return { ...c, min: owedNow, daysAway, linked, note };
     })
     .filter(Boolean);
 
@@ -145,7 +157,9 @@ async function checkAndSendReminder(env) {
   const setAsideColor = totalSetAside >= totalMinDueSoon ? '#16a34a' : '#dc2626';
 
   const windowDays = dueSoon.length ? Math.min(...dueSoon.map(c => c.daysAway)) : null;
-  const windowClause = windowDays === 0 ? 'due today'
+  const windowClause = windowDays < 0 ? `that was due ${-windowDays} days ago`
+    : dueSoon.some(c => c.daysAway !== windowDays) ? 'coming up'
+    : windowDays === 0 ? 'due today'
     : windowDays === 1 ? 'due in 1 day'
     : windowDays === 7 ? 'due in 1 week'
     : windowDays === 14 ? 'due in 2 weeks'
@@ -163,6 +177,7 @@ async function checkAndSendReminder(env) {
       ...(c.statementBalance > 0.005 ? [`  Statement balance: ${fmt(c.statementBalance)}`] : []),
       `  APR: ${effectiveApr != null ? effectiveApr + '%' + (effectiveApr !== c.apr ? ' (promo, until ' + c.promoUntil + ')' : '') : 'n/a'}`
     ];
+    if (c.note) lines.splice(1, 0, `  ${c.note}`);
     if (monthlyInterest != null) lines.push(`  Costing you about ${fmt(monthlyInterest)}/month in interest`);
     if (utilization != null) lines.push(`  Utilization: ${utilization.toFixed(0)}%${utilization >= 30 ? ' (high — may affect your credit score)' : ''}`);
     if (c.cycleStreak > 0) lines.push(`  🔥 ${c.cycleStreak} on-time cycle${c.cycleStreak === 1 ? '' : 's'} in a row on this card`);
@@ -186,11 +201,15 @@ async function checkAndSendReminder(env) {
     );
   }
 
+  const howTo = dueSoon.some(c => !c.linked)
+    ? "Once you've made this payment, log it in the app so your balances and payoff progress stay accurate."
+    : "Pay in your bank's app. Your tracker updates after the next bank sync.";
+
   const body =
     `Credit Card Payoff Tracker\n\n` +
     textSections.join('\n\n') +
     `\n\nOpen your tracker: ${APP_URL}\n\n` +
-    (dueSoon.length > 0 ? `Once you've made this payment, log it in the app so your balances and payoff progress stay accurate.\n\n` : '') +
+    (dueSoon.length > 0 ? `${howTo}\n\n` : '') +
     `Sent automatically by your Credit Card Payoff Tracker.`;
 
   // ----- HTML version -----
@@ -202,8 +221,9 @@ async function checkAndSendReminder(env) {
     <div style="background:#f8fafc;border-left:4px solid ${esc(c.color || '#4FA3FF')};border-radius:6px;padding:16px 18px;margin-bottom:14px;">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin:0 0 10px;">
         <p style="font-size:19px;font-weight:700;margin:0;color:#0f172a;">${esc(c.name)}</p>
-        <span style="display:inline-block;background:${c.daysAway <= 1 ? '#fee2e2' : c.daysAway <= 3 ? '#ffedd5' : '#dbeafe'};color:${c.daysAway <= 1 ? '#b91c1c' : c.daysAway <= 3 ? '#c2410c' : '#1d4ed8'};font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;margin-left:14px;">${c.daysAway === 0 ? 'Due today' : c.daysAway === 1 ? 'Due in 1 day' : `Due in ${c.daysAway} days`}</span>
+        <span style="display:inline-block;background:${c.daysAway <= 1 ? '#fee2e2' : c.daysAway <= 3 ? '#ffedd5' : '#dbeafe'};color:${c.daysAway <= 1 ? '#b91c1c' : c.daysAway <= 3 ? '#c2410c' : '#1d4ed8'};font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;margin-left:14px;">${c.daysAway < 0 ? `Due ${-c.daysAway} days ago` : c.daysAway === 0 ? 'Due today' : c.daysAway === 1 ? 'Due in 1 day' : `Due in ${c.daysAway} days`}</span>
       </div>
+      ${c.note ? `<p style="font-size:14px;margin:0 0 10px;color:#334155;">${esc(c.note)}</p>` : ''}
       <table style="width:100%;font-size:15px;color:#334155;border-collapse:collapse;">
         <tr><td style="padding:3px 0;">Minimum due${c.minMode === 'auto' ? ' <span style="display:inline-block;background:#dbeafe;color:#1d4ed8;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;margin-left:4px;">AUTO</span>' : ''}</td><td style="padding:3px 0;text-align:right;font-weight:700;font-size:17px;color:#0f172a;">${fmt(c.min)}</td></tr>
         ${c.minMode === 'auto' ? `<tr><td colspan="2" style="padding:0 0 3px;font-size:12px;color:#64748b;">${c.minPercent || 0}% of statement balance, minimum ${fmt(c.minFloor || 0)}</td></tr>` : ''}
@@ -248,7 +268,7 @@ async function checkAndSendReminder(env) {
 
       <a href="${APP_URL}" style="display:inline-block;margin:24px 0 0;padding:13px 26px;background:#4FA3FF;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;font-size:16px;">Open your tracker</a>
 
-      ${dueSoon.length > 0 ? `<p style="font-size:14px;color:#64748b;margin:20px 0 0;line-height:1.5;">Once you've made this payment, log it in the app so your balances and payoff progress stay accurate.</p>` : ''}
+      ${dueSoon.length > 0 ? `<p style="font-size:14px;color:#64748b;margin:20px 0 0;line-height:1.5;">${howTo}</p>` : ''}
 
       <p style="font-size:12px;color:#94a3b8;margin:26px 0 0;">Sent automatically by your Credit Card Payoff Tracker.</p>
     </div>

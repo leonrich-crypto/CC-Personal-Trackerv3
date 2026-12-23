@@ -3154,6 +3154,14 @@ function adoptBankData(p) {
   try { localStorage.setItem('cc-tracker-bank-data', JSON.stringify(bankData)); } catch (e) {}
   return true;
 }
+// After a disconnect the Worker has already deleted that bank's balances and transactions; drop them here too
+function dropBankData(data) {
+  const gone = data.disconnected || [];
+  if (!gone.length || !data.dataDeleted) return;
+  bankData = { accounts: bankData.accounts.filter(a => !gone.includes(a.itemId)), transactions: bankData.transactions.filter(t => !gone.includes(t.itemId)), at: data.bankDataAt || bankData.at };
+  try { localStorage.setItem('cc-tracker-bank-data', JSON.stringify(bankData)); } catch (e) {}
+  render();
+}
 if (celebratedRaw === null) {
   celebrated = cards.filter(c => c.balance <= 0.01).map(c => c.id);
 }
@@ -9419,10 +9427,11 @@ document.getElementById('plaid-disconnect-btn').addEventListener('click', async 
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/disconnect`, { headers: plaidFetchHeaders() });
     const data = await res.json();
+    dropBankData(data);
     if (data.ok) {
       localStorage.removeItem('cc-tracker-plaid-connected');
       refreshPlaidButtonState();
-      setPlaidStatus('All banks disconnected. Transactions already in the app stay.');
+      setPlaidStatus(`All banks disconnected. ${bankGoneText(data)}`);
     } else {
       setPlaidStatus('Disconnect failed: ' + (data.error || data.reason || 'unknown error'), true);
     }
@@ -9577,6 +9586,11 @@ async function reconnectBank(btn, share) {
     btn.disabled = false;
   }
 }
+// An older Worker doesn't delete, so only say it did when it says so
+function bankGoneText(data) {
+  return data.dataDeleted ? 'Bank balances and transactions are deleted. Your cards and payment history stay.'
+    : data.dataDeleted === false ? 'Its saved transactions couldn’t be deleted yet. They go with the next bank sync.' : 'Your cards and payment history stay.';
+}
 async function removeBank(btn) {
   if (btn.dataset.confirming !== 'true') {
     btn.dataset.confirming = 'true';
@@ -9590,8 +9604,9 @@ async function removeBank(btn) {
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/disconnect?item_id=${encodeURIComponent(btn.getAttribute('data-disconnect-item'))}`, { headers: plaidFetchHeaders() });
     const data = await res.json();
+    dropBankData(data);
     if (!data.ok) { setPlaidStatus('Couldn’t remove it: ' + (data.error || 'unknown error'), true); btn.disabled = false; return; }
-    setPlaidStatus(`Removed. ${data.remainingCount} bank${data.remainingCount === 1 ? '' : 's'} still connected.`);
+    setPlaidStatus(`Removed. ${data.remainingCount} bank${data.remainingCount === 1 ? '' : 's'} still connected. ${bankGoneText(data)}`);
     if (data.remainingCount === 0) { localStorage.removeItem('cc-tracker-plaid-connected'); refreshPlaidButtonState(); }
     else loadBankList();
   } catch (err) {
@@ -10056,11 +10071,14 @@ function buildReminderSchedule() {
       const waitEnd = cycle === 0 && payWait(c) === 'waiting' ? new Date(c.payWaitAt).getTime() + PAY_WAIT_DAYS * 864e5 : 0;
       if (cycle === 0 && !(dueNow > 0.005)) continue;   // this bill's minimum is paid (or there is none)
       const due = addMonths(new Date(c.dueDate + 'T09:00:00'), cycle, dueDayOf(c));
-      REMINDER_DAYS.forEach(d => {
+      // Autopay: one heads-up. Marked "I paid": quiet for 5 days, then as usual, plus the due day in case it never lands.
+      const marked = cycle === 0 && !!payWait(c);
+      const days = marked ? [...REMINDER_DAYS, 0] : c.autopay ? [3] : REMINDER_DAYS;
+      days.forEach(d => {
         const at = new Date(due); at.setDate(at.getDate() - d);
         if (at.getTime() < now - 3600000 || at.getTime() > horizon) return;
         if (d > 0 && at.getTime() < waitEnd) return;   // you said it's paid; the due-day reminder stays in case it never lands
-        items.push({ c, min: cycle === 0 ? dueNow : (c.min || 0), cycle, d, at: at.getTime(), due, iso: due.toLocaleDateString('en-CA'), dueLabel: due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) });
+        items.push({ c, marked, min: cycle === 0 ? dueNow : (c.min || 0), cycle, d, at: at.getTime(), due, iso: due.toLocaleDateString('en-CA'), dueLabel: due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) });
       });
     }
   });
@@ -10071,8 +10089,8 @@ function buildReminderSchedule() {
     const group = byDay[day].sort((a, b) => a.due - b.due);
     const at = Math.min(...group.map(g => g.at));
     if (group.length === 1) {
-      const { c, min, cycle, d, iso, dueLabel } = group[0];
-      const title = `💳 ${c.name}: due ${whenLabel(d)}`;
+      const { c, min, cycle, d, iso, dueLabel, marked } = group[0];
+      const title = `💳 ${c.name}: ${c.autopay ? 'autopay' : 'due'} ${whenLabel(d)}`;
       let lines;
       if (cycle === 0) {
         const apr = getEffectiveApr(c, 0);
@@ -10088,6 +10106,8 @@ function buildReminderSchedule() {
             : setAside > 0.005 ? `⚠️ ${fmt(min - setAside)} short in set-aside cash`
             : `💡 Nothing set aside for it yet`
         ];
+        if (marked && d === 0) lines.splice(1, 0, 'Your bank hasn’t shown your payment yet. Check it went through.');
+        else if (c.autopay) lines.splice(2, 1, 'Autopay is on. Make sure checking can cover it.');
         if ((c.cycleStreak || 0) > 0) lines.push(`🔥 ${c.cycleStreak} on time in a row`);
       } else {
         lines = [`Payment due ${dueLabel}. Open the app to see the minimum.`];
@@ -10921,6 +10941,11 @@ function renderV2Subs() {
 }
 // What checking really has: the bank's number, minus payments logged here that haven't left it yet.
 // A payment stays subtracted until a matching withdrawal shows up, for 5 days at most.
+// When the checking balance is really from: a bank that couldn't be read keeps its older number
+function checkingSeenAt() {
+  const t = checkingAccounts().map(a => a.staleSince).filter(Boolean).concat(bankData.at || []).map(x => new Date(x).getTime()).filter(x => x > 0);
+  return t.length ? new Date(Math.min(...t)).toISOString() : null;
+}
 function checkingNow() {
   const accts = checkingAccounts();
   if (!accts.length) return null;
@@ -11010,7 +11035,7 @@ function safeToPay() {
     });
     to.forEach(x => { x.clears = x.pay >= open[x.c.id] - 0.005; });
   }
-  const age = bankData.at ? (Date.now() - new Date(bankData.at)) / 864e5 : 99;
+  const seen = checkingSeenAt(), age = seen ? (Date.now() - new Date(seen)) / 864e5 : 99;
   return { checking, logged, mins, bills, billSum, later, keep, room: cents(room), amount, to, old: age, stale: age > SAFE_STALE_DAYS, short: cents(Math.max(0, mins + billSum - checking)) };
 }
 const v2PayNote = to => to.some(x => bankTracked(x.c)) ? '<p class="nw-foot">Pay in your bank’s app. This updates after your next sync.</p>' : '';
@@ -11063,7 +11088,7 @@ function renderV2Safe() {
       ${part('', 'Left over', 'more than you owe', x.amount > 0 && x.room - x.amount >= 1 ? x.room - x.amount : 0)}</ul>
       <p class="nw-foot">Savings and set-aside gift cards aren’t counted.${x.logged > 0.005 ? ` ${fmt(x.logged)} you marked as paid hasn’t left the bank yet, so it is already taken out.` : ''} Bills are a guess from past months, so check for anything new.</p></details>
     ${rows}
-    <p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking balance from '}${bankData.at ? timeAgo(bankData.at) : 'an earlier sync'}.</p>`);
+    <p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking balance from '}${checkingSeenAt() ? timeAgo(checkingSeenAt()) : 'an earlier sync'}.</p>`);
 }
 document.addEventListener('click', e => {
   const box = e.target.closest('#v2-safe, #v2-once');

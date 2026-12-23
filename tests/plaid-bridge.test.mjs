@@ -333,6 +333,56 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   check('a new bill updates both', c.min === 42 && c.minDue === 42, c);
 }
 
+// 19. Disconnecting deletes that bank's data everywhere, and only that bank's.
+{
+  const today = new Date().toISOString().slice(0, 10), at = '2026-12-20T10:00:00.000Z';
+  const make = () => {
+    const t = setup({ cards: [card], history: [{ id: 'h', cardId: 'c1', type: 'payment', amount: 5, date: at }], bankDataAt: at,
+      bankAccounts: [{ id: 'a1', itemId: 'item1', current: 5 }, { id: 'a2', itemId: 'item2', current: 6 }],
+      bankTransactions: [{ id: 't1', itemId: 'item1', date: today }, { id: 't2', itemId: 'item2', date: today }] });
+    t.kv.m.set('connections', JSON.stringify([{ item_id: 'item1', access_token: 'one', institution_name: 'Bank One' }, { item_id: 'item2', access_token: 'two', institution_name: 'Bank Two' }]));
+    t.kv.m.set('bank-transactions', JSON.stringify({ t1: { id: 't1', itemId: 'item1', date: today }, t2: { id: 't2', itemId: 'item2', date: today } }));
+    t.kv.m.set('transaction-cursors', JSON.stringify({ item1: 'x', item2: 'y' }));
+    t.kv.m.set('bank-status', JSON.stringify({ item1: {}, item2: {} }));
+    const base = globalThis.fetch;
+    t.plaidSays = {};
+    globalThis.fetch = async (u, o = {}) => {
+      if (!String(u).endsWith('/item/remove')) return base(u, o);
+      const code = t.plaidSays[JSON.parse(o.body).access_token];
+      return new Response(JSON.stringify(code ? { error_code: code } : { removed: true }), { status: code ? 400 : 200 });
+    };
+    t.drop = async q => (await worker.fetch(new Request('https://w.test/disconnect' + (q || ''), { headers: { 'x-app-secret': 'app' } }), t.env)).json();
+    return t;
+  };
+  let t = make(), r = await t.drop('?item_id=item1');
+  const p = t.db.payload;
+  check('disconnect removes one bank and keeps the other', r.ok && r.dataDeleted && r.remainingCount === 1 && JSON.parse(t.kv.m.get('connections'))[0].item_id === 'item2', r);
+  check('its balances and transactions are gone from the synced data', p.bankAccounts.map(a => a.id).join() === 'a2' && p.bankTransactions.map(a => a.id).join() === 't2', p);
+  check('and from the Worker storage', !['bank-transactions', 'transaction-cursors', 'bank-status'].some(k => t.kv.m.get(k).includes('item1')) && t.kv.m.get('bank-transactions').includes('t2'));
+  check('cards and history stay; other devices take the new copy', p.cards.length === 1 && p.history.length === 1 && p.bankDataAt === '2026-12-20T10:00:01.000Z' && r.bankDataAt === p.bankDataAt, p.bankDataAt);
+  check('lock released after disconnect', !t.kv.m.has('sync-lock'));
+
+  t = make(); t.plaidSays = { one: 'INTERNAL_SERVER_ERROR' }; r = await t.drop();
+  check('a bank Plaid did not confirm stays connected and is named', !r.ok && r.failed.length === 1 && /Bank One/.test(r.error) && r.remainingCount === 1 && JSON.parse(t.kv.m.get('connections'))[0].item_id === 'item1' && t.db.payload.bankAccounts.map(a => a.id).join() === 'a1', r);
+  t = make(); t.plaidSays = { one: 'ITEM_NOT_FOUND' }; r = await t.drop();
+  check('a bank already gone at Plaid counts as removed', r.ok && r.disconnectedCount === 2 && !t.kv.m.has('connections') && !t.db.payload.bankAccounts.length && !t.db.payload.bankTransactions.length, r);
+  t = make(); t.kv.m.set('sync-lock', `${Date.now() + 60000}:other`); r = await t.drop();
+  check('disconnect waits while a sync is running', !r.ok && r.busy && JSON.parse(t.kv.m.get('connections')).length === 2, r);
+}
+
+// 20. A bank that can't be read keeps its last checking balance, marked with its age.
+{
+  let down = true;
+  const fake = { accounts: () => { if (down) throw new Error('bank down'); return { accounts: [{ account_id: 'a1', type: 'depository', subtype: 'checking', name: 'Chk', balances: { current: 9 } }] }; }, sync: () => ({ added: [], modified: [], removed: [], next_cursor: 'c', has_more: false }) };
+  const at = '2026-12-20T10:00:00.000Z';
+  const t = setup({ cards: [card], history: [], bankDataAt: at, bankAccounts: [{ id: 'a1', itemId: 'item1', current: 5 }, { id: 'zz', itemId: 'gone', current: 7 }] }, null, fake);
+  await t.sync(); await t.sync();
+  const a = t.db.payload.bankAccounts;
+  check('a failed bank keeps its balance and says how old it is', a.length === 1 && a[0].current === 5 && a[0].staleSince === at, a);
+  down = false; await t.sync();
+  check('and is fresh again once it works', t.db.payload.bankAccounts.length === 1 && t.db.payload.bankAccounts[0].current === 9 && !t.db.payload.bankAccounts[0].staleSince, t.db.payload.bankAccounts);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 
 process.exit(failed ? 1 : 0);

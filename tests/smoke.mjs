@@ -188,11 +188,13 @@ for (const size of sizes) {
       const row = () => [...document.querySelectorAll('.upcoming-row')].find(r => r.textContent.includes(c.name));
       const btn = () => document.querySelector(`[data-pay-wait="${c.id}"]`), safe = safeToPay().amount;
       if (!btn() || btn().textContent !== 'I paid') return ['Linked card should offer I paid'];
-      const pushes = () => buildReminderSchedule().filter(r => (r.title + r.body).includes(c.name)).length, p0 = pushes();
+      
       btn().click();
       if (!/waiting for your bank/.test(row().textContent)) out.push('Waiting text missing');
       if (c.balance !== bal || c.dueDate !== due || minDueNow(c) !== md || history.length !== log || safeToPay().amount !== safe) out.push('I paid must not change any money');
-      if (!(pushes() >= 1 && pushes() <= p0)) out.push('The due-day reminder must stay');
+      const dueDay = buildReminderSchedule().filter(r => r.id === `${c.id}:${due}:0`);
+      if (dueDay.length !== 1 || !/hasn’t shown your payment/.test(dueDay[0].body)) out.push('A paid card needs a due-day reminder in case it never lands');
+      if (new Date(due) - Date.now() < 5 * 864e5 && buildReminderSchedule().some(r => r.id === `${c.id}:${due}:3`)) out.push('No early reminders while waiting');
       c.payWaitAt = new Date(Date.now() - 6 * 864e5).toISOString(); render();
       if (!/hasn’t shown a payment/.test(row().textContent) || !row().classList.contains('urgent')) out.push('A payment that never lands must be flagged');
       btn().click(); btn().click();
@@ -215,7 +217,14 @@ for (const size of sizes) {
       if (!/Autopay/.test(a) || /URGENT/.test(a)) out.push('Autopay card should be calm before its date');
       if (!/no payment seen yet/.test(b)) out.push('Autopay card just past due should ask to check');
       if (!/5 days late/.test(z) || !/URGENT/.test(z)) out.push('A missed autopay must show as late');
+      const far = new Date(); far.setDate(far.getDate() + 20); c.dueDate = localISO(far);
+      const auto = buildReminderSchedule().filter(r => r.id.startsWith(`${c.id}:${c.dueDate}:`));
+      if (auto.length !== 1 || !/autopay in 3 days/.test(auto[0].title)) out.push(`Autopay should send one heads-up: ${auto.map(r => r.title)}`);
       c.dueDate = old; render();
+      const acc = bankData.accounts.find(a => a.id === 'demo-chk');
+      acc.staleSince = new Date(Date.now() - 20 * 864e5).toISOString();
+      if (!safeToPay().stale) out.push('An old checking balance must not look fresh');
+      delete acc.staleSince; render();
       const pay = nextPayday();
       if (!pay || pay.amount !== 1450 || !(pay.when > new Date())) out.push('Payday not found');
       const now = checkingNow().checking, l0 = lowBeforePayday(now, 0), l1 = lowBeforePayday(now, 100);

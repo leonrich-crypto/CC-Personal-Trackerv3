@@ -172,6 +172,8 @@ async function runSchedule(env) {
   do {
     const page = await env.PUSH_KV.list({ prefix: 'sub:', cursor });
     for (const k of page.keys) {
+     // One broken device must not stop the others from getting theirs.
+     try {
       const rec = await env.PUSH_KV.get(k.name, 'json');
       if (!rec || !rec.subscription) continue;
       const sent = new Set(rec.sent || []);
@@ -179,7 +181,7 @@ async function runSchedule(env) {
       if (!due.length) continue;
       const msg = due.length === 1
         ? { title: due[0].title, body: due[0].body, tag: due[0].id, url: due[0].url }
-        : { title: `${due.length} payments coming up`, body: due.map(r => r.body).join('\n'), tag: 'due-batch', url: './' };
+        : { title: `${due.length} reminders`, body: due.map(r => r.title).join('\n').slice(0, 400), tag: 'due-batch', url: './' };
       const status = await sendPush(rec.subscription, msg, env);
       if (status === 404 || status === 410) { await env.PUSH_KV.delete(k.name); continue; }   // phone unsubscribed
       if (status >= 200 && status < 300) {
@@ -187,7 +189,10 @@ async function runSchedule(env) {
         rec.sent = [...sent];
         rec.reminders = (rec.reminders || []).filter(r => r.at > now - 2 * 86400000);
         await env.PUSH_KV.put(k.name, JSON.stringify(rec));
-      }
+      } else console.log(`A reminder was not accepted (${status}); trying again next hour`);
+     } catch (err) {
+      console.log(`A device was skipped: ${err && err.name || 'error'}`);   // no names or amounts in logs
+     }
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);

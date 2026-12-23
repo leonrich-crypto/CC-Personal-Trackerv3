@@ -36,4 +36,23 @@ check('an unlock code needs the app secret', (await call('/unlock-code/send', { 
 check('the app can still get an unlock code', (await (await call('/unlock-code/send', { method: 'POST', headers: h, body: '{}' })).json()).ok && emails.length === 2);
 const code = emails[1].subject.slice(0, 6);
 check('and the code unlocks', (await (await call('/unlock-code/verify', { method: 'POST', headers: h, body: JSON.stringify({ code }) })).json()).ok);
+// Autopay and "I paid"
+const day = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+const run = async extra => {
+  emails = []; const w = []; const dueDate = extra.dueDate;
+  const card = { id: 'a', name: 'Test card', balance: 100, min: 25, minDue: 25, minDueFor: dueDate, plaidAccountId: 'p', ...extra };
+  if (extra.paidAgo != null) { card.payWaitAt = new Date(Date.now() - extra.paidAgo * 864e5).toISOString(); card.payWaitFor = dueDate; }
+  globalThis.fetch = async (url, o = {}) => String(url).includes('resend.com') ? (emails.push(JSON.parse(o.body)), new Response('{}'))
+    : new Response(JSON.stringify([{ payload: { cards: [card], history: [], lastPlaidSyncAt: new Date().toISOString() } }]));
+  console.log = () => {}; await worker.scheduled({}, env, { waitUntil: p => w.push(p) }); await Promise.all(w); console.log = log;
+  return emails[0] ? emails[0].text : '';
+};
+check('a linked card says to pay at the bank, not to log it', /Pay in your bank's app/.test(await run({ dueDate: day(5) })) && !/log it in the app/.test(emails[0].text + emails[0].html));
+check('autopay is quiet 5 days before', !(await run({ dueDate: day(5), autopay: true })));
+check('autopay gets one heads-up 3 days before', /Autopay is on/.test(await run({ dueDate: day(3), autopay: true })));
+check('a missed autopay is flagged 4 days late', /has not shown a payment/.test(await run({ dueDate: day(-4), autopay: true })) && /4 days ago/.test(emails[0].text));
+check('"I paid" is quiet while it waits', !(await run({ dueDate: day(3), paidAgo: 1 })));
+check('"I paid" still asks on the due day', /marked this as paid/.test(await run({ dueDate: day(0), paidAgo: 1 })));
+check('"I paid" that never lands goes back to normal', /Test card/.test(await run({ dueDate: day(3), paidAgo: 6 })));
+check('other late cards are not emailed as before', !(await run({ dueDate: day(-4) })));
 process.exit(failed ? 1 : 0);

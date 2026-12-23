@@ -247,38 +247,77 @@ async function handleListConnections(env) {
   });
 }
 
-// --- Route: disconnect one bank (item_id given) or all of them -- revokes
-// access on Plaid's side for each one (so connections can't be used again
-// even if a token leaked) and removes it from the stored list. ---
+// --- Route: disconnect one bank (item_id given) or all of them. Revokes access
+// at Plaid, forgets the token, and deletes that bank's checking balances and
+// transactions from KV and from the synced data. Cards and payment history stay.
+// If Plaid doesn't confirm, the token is kept so it can be tried again: a
+// forgotten token could never be revoked. Holds the sync lock, so a sync that is
+// running can't write the deleted data back. ---
+const ALREADY_GONE_CODES = ['ITEM_NOT_FOUND', 'INVALID_ACCESS_TOKEN'];
 async function handleDisconnect(env, itemId) {
+  const token = await acquireSyncLock(env);
+  if (!token) return json({ ok: false, busy: true, error: 'A bank sync is running. Try again in a minute.' });
+  try {
+    return await runDisconnect(env, itemId);
+  } finally {
+    await releaseSyncLock(env, token);
+  }
+}
+
+async function runDisconnect(env, itemId) {
   const connections = await getConnections(env);
-  if (connections.length === 0) {
-    return json({ ok: true, reason: 'Nothing was connected.' });
-  }
-
-  // If a specific item_id was given, only remove that one bank. Otherwise
-  // (the original behavior) remove everything.
+  if (connections.length === 0) return json({ ok: true, reason: 'Nothing was connected.', disconnectedCount: 0, remainingCount: 0 });
   const toRemove = itemId ? connections.filter(c => c.item_id === itemId) : connections;
-  const toKeep = itemId ? connections.filter(c => c.item_id !== itemId) : [];
+  if (toRemove.length === 0) return json({ ok: false, error: 'No connection found with that item_id.' });
 
-  if (itemId && toRemove.length === 0) {
-    return json({ ok: false, error: 'No connection found with that item_id.' });
-  }
-
+  const gone = [], failed = [];
   for (const conn of toRemove) {
     try {
       await plaidFetch(env, '/item/remove', { access_token: conn.access_token });
+      gone.push(conn.item_id);
     } catch (err) {
-      // Even if Plaid's side fails (e.g. already removed), keep going --
-      // an orphaned token sitting in KV is the real risk, not a failed
-      // courtesy call to Plaid for one connection.
+      const code = err.plaid?.error_code || null;
+      if (ALREADY_GONE_CODES.includes(code)) gone.push(conn.item_id);
+      else failed.push({ item_id: conn.item_id, institution: conn.institution_name, code });
     }
   }
+  const toKeep = connections.filter(c => !gone.includes(c.item_id));
+  if (gone.length) {
+    if (toKeep.length > 0) await saveConnections(env, toKeep);
+    else await env.PLAID_TOKENS.delete('connections');
+  }
 
-  if (toKeep.length > 0) await saveConnections(env, toKeep);
-  else await env.PLAID_TOKENS.delete('connections');
-
-  return json({ ok: true, disconnectedCount: toRemove.length, remainingCount: toKeep.length });
+  let dataDeleted = true, bankDataAt;
+  if (gone.length) {
+    try {
+      const extras = await loadBankExtras(env);
+      extras.touched = true;
+      await saveBankExtras(env, extras, Date.now(), toKeep.map(c => c.item_id));
+      const sb = supabaseConfig(env);
+      const pulled = await pullPayload(sb);
+      if (pulled.error) dataDeleted = false;
+      else if (pulled.payload?.bankDataAt) {
+        const p = pulled.payload, stays = x => !gone.includes(x.itemId);
+        p.bankAccounts = (p.bankAccounts || []).filter(stays);
+        p.bankTransactions = (p.bankTransactions || []).filter(stays);
+        // One second newer, so every device takes this copy, without making the balances look fresh.
+        p.bankDataAt = bankDataAt = new Date(new Date(p.bankDataAt).getTime() + 1000).toISOString();
+        if (await pushPayload(sb, p, new Date().toISOString())) dataDeleted = false;
+      }
+    } catch (err) {
+      dataDeleted = false;
+    }
+  }
+  return json({
+    ok: failed.length === 0,
+    disconnected: gone,
+    disconnectedCount: gone.length,
+    remainingCount: toKeep.length,
+    dataDeleted,
+    bankDataAt,
+    failed: failed.length ? failed : undefined,
+    error: failed.length ? `Plaid didn't confirm removing ${failed.map(f => f.institution || 'a bank').join(', ')}. It is still connected. Try again in a few minutes.` : undefined
+  });
 }
 
 // --- Sync lock: the daily cron, the app's sync on open and a manual tap can
@@ -318,7 +357,7 @@ const TXN_CONSENT_CODES = ['ADDITIONAL_CONSENT_REQUIRED', 'INVALID_PRODUCT', 'PR
 
 async function loadBankExtras(env) {
   const read = async (k) => { try { return JSON.parse((await env.PLAID_TOKENS.get(k)) || '{}') || {}; } catch (e) { return {}; } };
-  return { txns: await read(TXN_KEY), cursors: await read(TXN_CURSOR_KEY), status: await read(STATUS_KEY), accounts: [], touched: false, added: 0 };
+  return { txns: await read(TXN_KEY), cursors: await read(TXN_CURSOR_KEY), status: await read(STATUS_KEY), accounts: [], accountsRead: new Set(), touched: false, added: 0 };
 }
 
 async function saveBankExtras(env, extras, now, itemIds) {
@@ -372,6 +411,7 @@ async function syncBankExtras(env, conn, extras) {
     subtype: a.subtype || null,
     current: a.balances?.current ?? null, available: a.balances?.available ?? null
   }));
+  extras.accountsRead.add(conn.item_id);
   st.bankAccounts = dep.length;
 
   // Transactions: page through everything new since the saved cursor.
@@ -690,7 +730,11 @@ async function runSyncBalances(env) {
   payload.history = history;
   payload.lastPlaidSyncAt = syncStartedAt;
   if (extras.touched) {
-    payload.bankAccounts = extras.accounts;
+    // A bank that couldn't be read keeps its last known balances, marked with when they are from.
+    const missed = connections.map(c => c.item_id).filter(id => !extras.accountsRead.has(id));
+    const kept = (payload.bankAccounts || []).filter(a => missed.includes(a.itemId))
+      .map(a => ({ ...a, staleSince: a.staleSince || payload.bankDataAt || syncStartedAt }));
+    payload.bankAccounts = [...extras.accounts, ...kept];
     payload.bankTransactions = bankTransactionList(extras.txns, now, connections.map(c => c.item_id));
     payload.bankDataAt = syncStartedAt;
   }
