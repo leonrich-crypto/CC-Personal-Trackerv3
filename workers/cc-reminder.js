@@ -1,12 +1,15 @@
 export default {
   // Runs automatically on the Cron Trigger schedule you set in the dashboard
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(checkAndSendReminder(env));
+    ctx.waitUntil(checkAndSendReminder(env).then(r => {
+      // Shows in Cloudflare's logs. No card names or amounts.
+      console.log(r.ok ? `Reminder check done, email sent: ${!!r.sent}` : `Reminder check failed at ${r.step} (${r.status})`);
+    }));
   },
 
-  // Visiting this Worker's URL still runs the reminder check on demand (for testing).
-  // The app's lock screen uses two extra routes, /unlock-code/send and /unlock-code/verify,
-  // which never trigger the reminder email.
+  // The only web routes are /unlock-code/send and /unlock-code/verify, for the app's lock screen.
+  // Everything else is a plain 404: the reminder check runs from the cron schedule alone, so
+  // opening this address can't send email or show anything about your cards.
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/unlock-code/')) {
@@ -15,10 +18,7 @@ export default {
       try { return await handleUnlockCode(url.pathname, request, env); }
       catch (err) { return unlockJson({ ok: false, error: String(err && err.message || err) }, 500); }
     }
-    const result = await checkAndSendReminder(env);
-    return new Response(JSON.stringify(result, null, 2), {
-      headers: { 'Content-Type': 'application/json' }
-    });
+    return new Response('Not found', { status: 404 });
   }
 };
 

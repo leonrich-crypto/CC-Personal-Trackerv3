@@ -21,6 +21,8 @@ jobs:
           node-version: 20
       - name: Bank sync tests (fake Plaid and Supabase)
         run: node tests/plaid-bridge.test.mjs
+      - name: Reminder Worker tests (fake email and Supabase)
+        run: node tests/cc-reminder.test.mjs
       - name: Install browser
         run: |
           npm i --no-save --no-package-lock playwright@1
