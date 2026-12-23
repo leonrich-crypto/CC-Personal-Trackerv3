@@ -2319,7 +2319,25 @@
   html.v2 .txn-cat { position: relative; display: inline-block; border-bottom: 1px dotted currentColor; cursor: pointer; }
   html.v2 .txn-cat select { position: absolute; inset: -14px -10px; width: calc(100% + 20px); height: calc(100% + 28px); min-height: 0; margin: 0; padding: 0; opacity: 0; font-size: 16px; cursor: pointer; }
   html.v2 .txn-cat:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
-  @media (pointer: coarse) { html.v2 body .meta-row.editable { min-height: 36px; align-items: center; } }
+  @media (pointer: coarse) { html.v2 body .meta-row.editable { min-height: 28px; align-items: center; } }
+  html.v2 body .promo-end .u-info { flex: 1; grid-column: 2 / -1; }
+  .promo-end { border-color: color-mix(in srgb, var(--warning, #FAC775) 60%, transparent) !important; }
+  html.v2 .v2-subs { list-style: none; margin: 6px 0 0; padding: 0; }
+  html.v2 .v2-subs li, html.v2 .v2s-bills .b { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+  html.v2 .v2-subs li:first-child { border-top: 0; }
+  html.v2 :is(.v2-subs, .v2s-bills) .n { flex: 1; min-width: 0; font-size: var(--t-sub); }
+  html.v2 :is(.v2-subs, .v2s-bills) .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  html.v2 :is(.v2-subs, .v2s-bills) small { display: block; font-size: var(--t-foot); font-weight: 400; color: var(--text-secondary); }
+  html.v2 .v2-subs small:is(.tone-warn) { color: var(--warning); }
+  html.v2 .v2-subs small:is(.tone-good) { color: var(--success); }
+  html.v2 :is(.v2-subs, .v2s-bills) .v { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  html.v2 .v2s-bills { margin: 0 0 14px; }
+  html.v2 .v2s-bills .hd { margin: 0 0 6px; font-size: var(--t-sub); color: var(--text-secondary); }
+  html.v2 .v2s-bills .b { border-top: 0; }
+  html.v2 body .v2s-bills .b button { min-height: 40px; padding: 0 0 0 4px; border: 0; background: none; color: var(--accent); font-size: var(--t-sub); }
+  html.v2 .v2s-bills .add { display: grid; grid-template-columns: minmax(0, 1fr) 84px 58px auto; gap: 8px; }
+  html.v2 body .v2s-bills .add input { width: 100%; min-width: 0; margin: 0; padding: 0 10px; min-height: 44px; font-size: 16px; }
+  @media (max-width: 359px) { html.v2 .v2s-bills .add { grid-template-columns: 1fr 1fr; } }
   /* Hide amounts */
   html:not(.v2) #v2-eye { display: none; }
   html.v2 body #v2-eye { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-secondary); }
@@ -3001,11 +3019,11 @@ if (DEMO_MODE) {
       [24, 'demo-chk', 62.5, 'Power and Light', 'RENT_AND_UTILITIES'], [11, 'demo-acct-everyday', 27.15, 'Pharmacy Plus', 'MEDICAL'],
       [12, 'demo-acct-travel', 18.25, 'Taco Spot', 'FOOD_AND_DRINK'], [13, 'demo-acct-everyday', 74.9, 'Outlet Store', 'GENERAL_MERCHANDISE'],
       [15, 'demo-chk', 300, 'Transfer to savings', 'TRANSFER_OUT'], [16, 'demo-acct-everyday', 33.8, 'Green Basket Market', 'FOOD_AND_DRINK'],
-      [18, 'demo-acct-travel', 45, 'Gym Monthly', 'PERSONAL_CARE'], [19, 'demo-chk', -1450, 'Payroll deposit', 'INCOME'],
+      [18, 'demo-acct-travel', 45, 'Gym Monthly', 'PERSONAL_CARE'], [48, 'demo-acct-travel', 45, 'Gym Monthly', 'PERSONAL_CARE'], [19, 'demo-chk', -1450, 'Payroll deposit', 'INCOME'],
       [21, 'demo-acct-everyday', 58.4, 'Fuel Stop', 'TRANSPORTATION'], [24, 'demo-acct-travel', 212.3, 'Air Lines', 'TRAVEL'],
       [27, 'demo-acct-everyday', 96.12, 'Green Basket Market', 'FOOD_AND_DRINK'], [38, 'demo-chk', 1100, 'Rent', 'RENT_AND_UTILITIES'],
       [33, 'demo-acct-everyday', 120.5, 'Outlet Store', 'GENERAL_MERCHANDISE'], [36, 'demo-acct-travel', 64, 'Bistro Nine', 'FOOD_AND_DRINK'],
-      [40, 'demo-acct-everyday', 47.25, 'Fuel Stop', 'TRANSPORTATION'], [10, 'demo-acct-everyday', 17.42, 'Interest charge on purchases', 'BANK_FEES'], [41, 'demo-acct-everyday', 21.08, 'Interest charge on purchases', 'BANK_FEES'], [71, 'demo-acct-everyday', 26.9, 'Interest charge on purchases', 'BANK_FEES'], [33, 'demo-chk', 15.99, 'StreamBox', 'ENTERTAINMENT'], [54, 'demo-chk', 58.9, 'Power and Light', 'RENT_AND_UTILITIES']
+      [40, 'demo-acct-everyday', 47.25, 'Fuel Stop', 'TRANSPORTATION'], [10, 'demo-acct-everyday', 17.42, 'Interest charge on purchases', 'BANK_FEES'], [41, 'demo-acct-everyday', 21.08, 'Interest charge on purchases', 'BANK_FEES'], [71, 'demo-acct-everyday', 26.9, 'Interest charge on purchases', 'BANK_FEES'], [33, 'demo-chk', 13.99, 'StreamBox', 'ENTERTAINMENT'], [54, 'demo-chk', 58.9, 'Power and Light', 'RENT_AND_UTILITIES']
     ];
     // The bank lists the same card payments the history has
     demoHistory.filter(h => h.type === 'payment').forEach(h => {
@@ -4314,7 +4332,7 @@ function renderUpcomingBanner() {
     const hasMinDue = due > 0.005;
     const actions = hasMinDue
       ? `
-        <button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(due)} payment to ${esc(c.name)}" aria-label="Pay the ${fmt(due)} minimum on ${esc(c.name)}">Pay</button>
+        <button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(due)} payment to ${esc(c.name)}" aria-label="Log the ${fmt(due)} minimum on ${esc(c.name)} as paid">Log</button>
         <button class="dismiss-btn" data-card-id="${c.id}" title="You already paid the minimum. Moves the due date to next cycle without logging a payment.">Already paid</button>
       `
       : `
@@ -4341,7 +4359,7 @@ function renderUpcomingBanner() {
     <div class="upcoming-row u-swipe${urgent ? ' urgent' : ''}">
       <button class="dismiss-btn u-swipe-act" data-card-id="${c.id}" tabindex="-1">Already paid</button>
       <div class="u-slide">${inner}
-        <div class="u-actions"><button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(due)} payment to ${esc(c.name)}" aria-label="Pay the ${fmt(due)} minimum on ${esc(c.name)}">Pay</button></div>
+        <div class="u-actions"><button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(due)} payment to ${esc(c.name)}" aria-label="Log the ${fmt(due)} minimum on ${esc(c.name)} as paid">Log</button></div>
       </div>
     </div>`;
     }
@@ -4397,7 +4415,7 @@ function getExpiringPromoCards() {
       const daysAway = Math.round((end - today) / (1000 * 60 * 60 * 24));
       return { ...c, daysAway };
     })
-    .filter(c => c.daysAway >= 0 && c.daysAway <= 14)
+    .filter(c => c.daysAway >= 0 && c.daysAway <= 60)
     .sort((a, b) => a.daysAway - b.daysAway);
 }
 
@@ -4411,15 +4429,16 @@ function renderPromoWarningBanner() {
   }
   const rows = expiring.map(c => `
     <div class="upcoming-row">
-      <div>
-        <div class="u-card">${esc(c.name)}</div>
-        <div class="u-due">${c.daysAway === 0 ? 'Promo ends today' : 'Promo ends in ' + c.daysAway + ' day' + (c.daysAway === 1 ? '' : 's')} — jumps to ${c.apr}% APR</div>
+      <div class="u-date" aria-hidden="true"><span>${new Date(c.promoUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' })}</span><b>${new Date(c.promoUntil + 'T00:00:00').getDate()}</b></div>
+      <div class="u-info">
+        <div class="u-card"><i style="background:${c.color || 'var(--accent)'}"></i>${esc(c.name)}</div>
+        <div class="u-due">Ends ${c.daysAway === 0 ? 'today' : new Date(c.promoUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${c.apr != null ? `, then ${c.apr}% APR` : ''}. ${c.daysAway > 31 ? `Pay ${fmt(Math.ceil(c.balance / Math.ceil(c.daysAway / 30.4375)))} a month to clear it first.` : `Pay ${fmt(c.balance)} by then to clear it.`}</div>
       </div>
     </div>
   `).join('');
   banner.innerHTML = `
-    <div class="upcoming-box" style="border-color:#FAC775;background:rgba(250,199,117,0.06)">
-      <p class="u-title" style="color:#FAC775">⚠️ Promo APR ending soon</p>
+    <div class="upcoming-box promo-end">
+      <div class="block-head"><h3>Low rate ending</h3></div>
       ${rows}
     </div>
   `;
@@ -5366,6 +5385,14 @@ function renderNwMonth() {
     ${limitHtml}`);
 }
 
+// The card worth paying down before its statement closes: that balance is what the credit bureaus see
+function statementNudge() {
+  const day = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const x = cards.filter(c => c.limit > 0 && c.balance / c.limit >= 0.3).map(c => ({ c, close: estimateNextStatementClose(c) })).filter(x => x.close).sort((a, b) => a.close - b.close)[0];
+  if (!x) return '';
+  const by = new Date(x.close); by.setDate(by.getDate() - 3);
+  return `<p class="nw-foot nw-nudge">Pay ${fmt(Math.ceil(x.c.balance - x.c.limit * 0.29))} on ${esc(x.c.name)} by ${day(by)} and it reports under 30% used. Its statement closes ${x.close.exact ? '' : 'around '}${day(x.close)}.</p>`;
+}
 function renderNwCredit() {
   const box = document.getElementById('nw-credit');
   if (!box) return;
@@ -5392,6 +5419,7 @@ function renderNwCredit() {
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="nw-credit-title">Credit used</h3></div>
     ${body}
+    ${(() => { try { return statementNudge(); } catch (e) { return ''; } })()}
     <div class="nw-split two">
       <div><span class="k">Interest each month</span><span class="v">${fmt(interest)}</span></div>
       <div><span class="k">Set aside</span><span class="v${setAside < 0 ? ' bad' : ''}">${fmt(setAside)}</span><span class="s">${owed > 0.01 ? `covers ${Math.max(0, Math.min(100, Math.round(setAside / owed * 100)))}% of debt` : 'all paid off'}</span></div>
@@ -8164,7 +8192,7 @@ document.getElementById('add-card-btn').addEventListener('click', () => {
   const categories = resolvedCats;
 
   if (!name || isNaN(apr)) {
-    alert('Enter at least a card name and APR.');
+    showReminder('Enter a card name and its APR', '');
     return;
   }
 
@@ -8545,7 +8573,7 @@ document.getElementById('import-file').addEventListener('change', (e) => {
       renderReserves();
       showReminder('Backup restored', 'Everything in the file was loaded. Linked cards keep the latest numbers from your bank.');
     } catch (err) {
-      alert("Couldn't read that file — make sure it's a backup exported from this tracker.");
+      showReminder('Couldn’t read that file', 'Pick a backup you saved from this app.');
     }
     e.target.value = '';
   };
@@ -8634,7 +8662,7 @@ function setSyncConfig(cfg) {
 // What each tab can show, hide and reorder (new look). [id, name, CSS selector, always on]
 const V2_LAYOUT = {
   overview: { name: 'Overview', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['all', 'Card details', '#nw-allcards']] },
-  trends: { name: 'Trends', move: true, items: [['debt', 'Debt over time', '#v2-debt'], ['flow', 'Used vs paid off', '#nw-month'], ['spend', 'Spending', '#nw-spend'], ['interest', 'Interest charged', '#nw-interest'], ['recap', 'Monthly recap', '#nw-recap-link'], ['credit', 'Credit used', '#nw-credit'], ['score', 'Credit score', '#nw-score'], ['more', 'More detail', '#overview-more']] },
+  trends: { name: 'Trends', move: true, items: [['debt', 'Debt over time', '#v2-debt'], ['flow', 'Used vs paid off', '#nw-month'], ['spend', 'Spending', '#nw-spend'], ['subs', 'Regular charges', '#nw-subs'], ['interest', 'Interest charged', '#nw-interest'], ['recap', 'Monthly recap', '#nw-recap-link'], ['credit', 'Credit used', '#nw-credit'], ['score', 'Credit score', '#nw-score'], ['more', 'More detail', '#overview-more']] },
   rewards: { name: 'Rewards', move: false, items: [['months', 'Earned each month', '#v2-rw > #rw-months'], ['check', 'Card check', '#v2-rw > .v2rw-check'], ['best', 'Which card to use', '#v2-rw > .v2rw-best'], ['bycard', 'By card', '#v2-rw > .v2rw-cards'], ['miles', 'Miles and points', '#loyalty-box'], ['recent', 'Recent activity', '#rw-activity']] }
 };
 // The monthly plan amount and what to keep in checking. One small object, newest change wins,
@@ -8664,11 +8692,12 @@ function cleanPlanPrefs(p) {
   if (p.keep != null && Number(p.keep) >= 0) out.keep = Number(p.keep);
   if (['avalanche', 'snowball', 'hybrid'].includes(p.strat)) out.strat = p.strat;
   if (p.cats && typeof p.cats === 'object' && !Array.isArray(p.cats)) out.cats = Object.fromEntries(Object.entries(p.cats).filter(([k, v]) => k.length <= 60 && (v === '' || Object.hasOwn(TXN_CATEGORY_NAMES, v))).slice(-500));
+  if (Array.isArray(p.bills)) out.bills = p.bills.filter(b => b && String(b.n || '').trim() && Number(b.a) > 0 && Number.isInteger(b.d) && b.d >= 1 && b.d <= 31).slice(0, 30).map(b => ({ n: String(b.n).trim().slice(0, 40), a: Math.round(Number(b.a) * 100) / 100, d: b.d }));
   if (p.layout && typeof p.layout === 'object') out.layout = cleanLayout(p.layout);
   out.at = String(p.at).slice(0, 30);
   // When each one was set, so changing the cushion here can't undo a newer plan amount from elsewhere
   out.t = {};
-  ['budget', 'keep', 'strat', 'layout', 'cats'].forEach(k => {
+  ['budget', 'keep', 'strat', 'layout', 'cats', 'bills'].forEach(k => {
     if (out[k] == null) return;
     const at = p.t && p.t[k];
     out.t[k] = at && !isNaN(new Date(at)) ? String(at).slice(0, 30) : out.at;
@@ -8681,7 +8710,7 @@ function adoptPlanPrefs(p) {
   if (!c.at) return false;
   const next = { ...planPrefs, t: { ...(planPrefs.t || {}) } };
   let changed = false;
-  ['budget', 'keep', 'strat', 'layout'].forEach(k => {
+  ['budget', 'keep', 'strat', 'layout', 'bills'].forEach(k => {
     if (c[k] == null || (next.t[k] && new Date(c.t[k]) <= new Date(next.t[k]))) return;
     if (JSON.stringify(next[k]) !== JSON.stringify(c[k])) changed = true;
     next[k] = c[k]; next.t[k] = c.t[k];
@@ -8707,7 +8736,7 @@ function applyPlanStrategy() {
 }
 function setPlanPrefs(change, quiet) {
   const at = new Date().toISOString(), t = { ...(planPrefs.t || {}) };
-  ['budget', 'keep', 'strat', 'layout', 'cats'].forEach(k => { if (change[k] != null) t[k] = at; });
+  ['budget', 'keep', 'strat', 'layout', 'cats', 'bills'].forEach(k => { if (change[k] != null) t[k] = at; });
   planPrefs = { ...planPrefs, ...change, at, t };
   try { localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs)); } catch (e) {}
   if (!quiet) saveData();
@@ -9159,7 +9188,7 @@ document.getElementById('plaid-secret-change-btn').addEventListener('click', () 
 document.getElementById('plaid-app-secret-save-btn').addEventListener('click', () => {
   const input = document.getElementById('plaid-app-secret-input');
   const value = input.value.trim();
-  if (!value) { alert('Enter your APP_SECRET first.'); return; }
+  if (!value) { showReminder('Enter your bank key first', ''); return; }
   localStorage.setItem('cc-tracker-plaid-app-secret', value);
   input.value = '';
   plaidSecretRejected = false; plaidSecretChanging = false;
@@ -9227,7 +9256,7 @@ async function syncPlaidConnectedFlagWithReality() {
 }
 
 document.getElementById('plaid-connect-btn').addEventListener('click', async () => {
-  if (!getPlaidAppSecret()) { alert('Enter your APP_SECRET above first.'); return; }
+  if (!getPlaidAppSecret()) { showReminder('Enter your bank key first', 'It goes in the box above.'); return; }
   const btn = document.getElementById('plaid-connect-btn');
   btn.disabled = true;
   setPlaidStatus('Opening your bank’s sign-in…');
@@ -9279,7 +9308,7 @@ document.getElementById('plaid-connect-btn').addEventListener('click', async () 
 });
 
 document.getElementById('plaid-sync-btn').addEventListener('click', async () => {
-  if (!getPlaidAppSecret()) { alert('Enter your APP_SECRET above first.'); return; }
+  if (!getPlaidAppSecret()) { showReminder('Enter your bank key first', 'It goes in the box above.'); return; }
   const btn = document.getElementById('plaid-sync-btn');
   btn.disabled = true;
   setPlaidStatus('Getting your latest balances…');
@@ -9342,7 +9371,7 @@ document.getElementById('manual-log-toggle-btn').addEventListener('click', () =>
 });
 
 document.getElementById('plaid-disconnect-btn').addEventListener('click', async () => {
-  if (!getPlaidAppSecret()) { alert('Enter your APP_SECRET above first.'); return; }
+  if (!getPlaidAppSecret()) { showReminder('Enter your bank key first', 'It goes in the box above.'); return; }
   const btn = document.getElementById('plaid-disconnect-btn');
   if (btn.dataset.confirming !== 'true') {
     btn.dataset.confirming = 'true';
@@ -10807,7 +10836,56 @@ function usualBillsSoon(days) {
       add(t, addMonths(txnDay(t), 1));
     });
   });
+  // Bills you added by hand, unless the bank already shows the same one around that day
+  const found = out.slice();
+  ((planPrefs && planPrefs.bills) || []).forEach(b => {
+    for (let k = 0; k < 3; k++) {
+      const when = new Date(today.getFullYear(), today.getMonth() + k, 1, 12);
+      when.setDate(Math.min(b.d, new Date(when.getFullYear(), when.getMonth() + 1, 0).getDate()));
+      if (when < today || when > until) continue;
+      if (!found.some(f => Math.abs(f.when - when) <= 5 * DAY && Math.max(f.amount, b.a) / Math.min(f.amount, b.a) <= 1.15)) out.push({ name: b.n, amount: b.a, when });
+    }
+  });
   return out.sort((x, y) => x.when - y.when);
+}
+// Charges that come back every month, on any account: the latest one and what it was the month before
+function regularCharges() {
+  const by = {}, DAY = 864e5, gap = (a, b) => Math.round((txnDay(a) - txnDay(b)) / DAY), ratio = (a, b) => Math.max(a.amount, b.amount) / Math.min(a.amount, b.amount);
+  (bankData.transactions || []).forEach(t => {
+    if (!isSpending(t) || t.pending || t.category === 'BANK_FEES' || isInterestCharge(t)) return;
+    const k = shopKey(t); if (k) (by[k] || (by[k] = [])).push(t);
+  });
+  const seen = bankData.at ? new Date(bankData.at) : new Date(), out = [];
+  Object.values(by).forEach(list => {
+    list.sort((a, b) => txnDay(b) - txnDay(a));
+    const often = list.filter(t => gap(list[0], t) < 25).length;
+    if (often > 4) return;
+    const shop = t => ['FOOD_AND_DRINK', 'GENERAL_MERCHANDISE', 'TRANSPORTATION', 'TRAVEL'].includes(t.category);
+    const regular = list.every((t, i) => !i || gap(list[i - 1], t) >= 25), used = new Set();
+    list.forEach(t => {
+      if (used.has(t) || (seen - txnDay(t)) / DAY > 38 || shop(t) && !regular) return;
+      const max = shop(t) ? 1.001 : often > 2 ? 1.02 : t.category === 'RENT_AND_UTILITIES' ? 1.6 : 1.35;
+      const was = list.filter(x => !used.has(x) && gap(t, x) >= 25 && gap(t, x) <= 35 && ratio(t, x) <= max).sort((x, y) => ratio(t, x) - ratio(t, y))[0];
+      if (!was) return;
+      used.add(t); used.add(was);
+      out.push({ t, was: was.amount, next: addMonths(txnDay(t), 1) });
+    });
+  });
+  return out.sort((a, b) => b.t.amount - a.t.amount);
+}
+function renderV2Subs() {
+  const box = document.getElementById('nw-subs');
+  if (!box) return;
+  const list = regularCharges(), sum = list.reduce((s, x) => s + x.t.amount, 0), day = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  box.hidden = !list.length; box.dataset.now = String(sum);
+  if (!list.length) return;
+  setHtmlIfChanged(box, `<div class="nw-head"><h3>Regular charges</h3></div>
+    <p class="nw-muted">About <b>${fmt(sum)}</b> a month looks like it repeats.</p>
+    <ul class="v2-subs">${list.slice(0, 12).map(({ t, was, next }) => {
+      const a = bankAccountFor(t.accountId), diff = t.amount - was, moved = t.category !== 'RENT_AND_UTILITIES' && Math.abs(diff) >= 0.5;
+      return `<li><span class="n"><span class="nm">${esc(t.name)}</span><small>${next > new Date() ? `Next around ${day(next)}` : `Last on ${day(txnDay(t))}`} · ${esc(String(a.name).replace(/\s*••\s*\d+$/, ''))}</small></span><span class="v">${fmt(t.amount)}${moved ? `<small class="${diff > 0 ? 'tone-warn' : 'tone-good'}">was ${fmt(was)}</small>` : ''}</span></li>`; }).join('')}</ul>
+    ${list.length > 12 ? `<p class="nw-foot">And ${list.length - 12} smaller ones.</p>` : ''}
+    <p class="nw-foot">A guess from the last few months: same shop, about the same price, a month apart.</p>`);
 }
 // What checking really has: the bank's number, minus payments logged here that haven't left it yet.
 // A payment stays subtracted until a matching withdrawal shows up, for 5 days at most.
@@ -10937,7 +11015,9 @@ function renderV2Safe() {
   } catch (e) { console.warn('payday', e); }
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="v2-safe-title">Safe to pay now</h3><button type="button" class="nw-link" data-safe-edit aria-expanded="${editing}">${editing ? 'Cancel' : `Keep ${fmt(x.keep).replace(/\.00$/, '')} ›`}</button></div>
-    ${editing ? `<div class="v2s-edit"><label for="v2s-keep">Always keep in checking</label><div class="money-input-wrap"><input id="v2s-keep" type="number" inputmode="decimal" min="0" step="10" value="${x.keep}"></div><button type="button" class="primary" data-safe-save>Save</button></div>` : ''}
+    ${editing ? `<div class="v2s-edit"><label for="v2s-keep">Always keep in checking</label><div class="money-input-wrap"><input id="v2s-keep" type="number" inputmode="decimal" min="0" step="10" value="${x.keep}"></div><button type="button" class="primary" data-safe-save>Save</button></div>
+    <div class="v2s-bills"><p class="hd">Bills the app misses</p>${(planPrefs.bills || []).map((b, i) => `<div class="b"><span class="n"><span class="nm">${esc(b.n)}</span><small>Day ${b.d} of each month</small></span><span class="v">${fmt(b.a)}</span><button type="button" data-bill-del="${i}" aria-label="Remove ${esc(b.n)}">Remove</button></div>`).join('')}
+      <div class="add"><input id="v2b-n" type="text" maxlength="40" placeholder="Name" aria-label="Bill name"><input id="v2b-a" type="number" inputmode="decimal" min="0" placeholder="Amount" aria-label="Amount"><input id="v2b-d" type="number" inputmode="numeric" min="1" max="31" placeholder="Day" aria-label="Day of the month"><button type="button" class="primary" data-bill-add>Add</button></div></div>` : ''}
     <p class="v2s-amt${!x.stale && x.short > 0.005 ? ' bad' : ''}">${x.stale ? 'Not sure' : fmt(x.amount)}</p>
     <p class="nw-muted">${say}</p>
     ${lowTxt ? `<p class="nw-muted v2s-low">${lowTxt}</p>` : ''}
@@ -10962,6 +11042,21 @@ document.addEventListener('click', e => {
     const type = document.getElementById('type-select'); type.value = 'payment'; type.dispatchEvent(new Event('change'));
     document.getElementById('amount-input').value = row.dataset.safeAmt;
     document.body.dataset.logPrefill = row.dataset.safeAmt;
+    return;
+  }
+  const del = e.target.closest('[data-bill-del]');
+  if (del) {
+    const was = planPrefs.bills || [], gone = was[+del.dataset.billDel];
+    setPlanPrefs({ bills: was.filter((b, i) => i !== +del.dataset.billDel) }); renderV2Safe();
+    if (gone) showReminder(`${gone.n} removed`, '', () => { setPlanPrefs({ bills: [...(planPrefs.bills || []), gone] }); renderV2Safe(); });
+    return;
+  }
+  if (e.target.closest('[data-bill-add]')) {
+    const v = id => document.getElementById(id).value.trim(), n = v('v2b-n'), a = parseFloat(v('v2b-a')), d = Number(v('v2b-d'));
+    if (!n || !(a > 0) || !(Number.isInteger(d) && d >= 1 && d <= 31)) { showReminder('Fill in all three', 'A name, an amount and a day from 1 to 31.'); return; }
+    if (document.activeElement) document.activeElement.blur();
+    setPlanPrefs({ bills: [...(planPrefs.bills || []), { n, a, d }] }); renderV2Safe();
+    const again = document.getElementById('v2b-n'); if (again) again.focus({ preventScroll: true });
     return;
   }
   if (e.target.closest('[data-safe-edit]')) {
@@ -11301,7 +11396,7 @@ function v2Collapse(el, close, reopen) {
 }
 
 // Overview summaries: one line each, tap to open
-const V2_SUMS = ['nw-month', 'nw-score', 'nw-credit', 'nw-cash', 'nw-spend', 'nw-interest'];   // nw-flow is part of nw-month now
+const V2_SUMS = ['nw-month', 'nw-score', 'nw-credit', 'nw-cash', 'nw-spend', 'nw-interest', 'nw-subs'];   // nw-flow is part of nw-month now
 function v2OpenSums() { try { return JSON.parse(localStorage.getItem('cc-tracker-nw-open') || '["nw-month"]'); } catch (e) { return []; } }
 function renderV2Sums() {
   const open = v2OpenSums();
@@ -11314,6 +11409,7 @@ function renderV2Sums() {
     try {
       if (id === 'nw-credit') { const b = el.querySelector('.nw-big'), r = el.querySelector('.nw-badge'); v = b ? `${b.textContent.trim()} used${r ? ' · ' + r.textContent.trim() : ''}` : ''; }
       if (id === 'nw-spend') { const b = el.querySelector('.nw-big'); v = b ? b.textContent.trim() : ''; }
+      if (id === 'nw-subs') v = `${fmt(parseFloat(el.dataset.now || '0'))}/mo`;
       if (id === 'nw-interest') v = `${fmt(parseFloat(el.dataset.now || '0'))} this month`;
       if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; }
       if (id === 'nw-score') { const sc = liveScores()[0]; v = sc ? `${sc.score} · ${creditScoreRating(sc.score).name}` : 'Add yours'; if (sc && Date.now() - new Date(sc.date) > 32 * 864e5) v = `${sc.score} · update due`; }
@@ -11745,8 +11841,9 @@ if (V2) {
       document.querySelector('[data-tab-panel="planner"]').after(tr2);
       const dg = ov.querySelector('.dash-grid'); dg.id = 'v2-debt'; tr2.appendChild(dg);
       const inr = document.createElement('section'); inr.className = 'nw-card'; inr.id = 'nw-interest'; inr.hidden = true; ov.appendChild(inr);
+      const sbs = document.createElement('section'); sbs.className = 'nw-card'; sbs.id = 'nw-subs'; sbs.hidden = true; ov.appendChild(sbs);
       const tGrid = document.createElement('div'); tGrid.className = 'nw-grid'; tr2.appendChild(tGrid);
-      [['This month', ['nw-month', 'nw-spend', 'nw-interest', 'nw-recap-link']], ['Your credit', ['nw-credit', 'nw-score']]].forEach(([t, ids]) => {
+      [['This month', ['nw-month', 'nw-spend', 'nw-subs', 'nw-interest', 'nw-recap-link']], ['Your credit', ['nw-credit', 'nw-score']]].forEach(([t, ids]) => {
         const h = document.createElement('h2'); h.className = 'v2-group ' + (ids[0] === 'nw-month' ? 'g-month' : 'g-credit'); h.textContent = t; tGrid.appendChild(h);
         ids.forEach(id => { const el = document.getElementById(id); if (el) tGrid.appendChild(el); });
       });
@@ -11901,6 +11998,7 @@ if (V2) {
       const r = baseRenderV2.apply(this, arguments);
       try { renderV2Hero(); } catch (e) { console.warn('v2 hero', e); }
       try { renderV2Safe(); } catch (e) { console.warn('v2 safe', e); }
+      try { renderV2Subs(); } catch (e) { console.warn('v2 subs', e); }
       try { renderV2Interest(); } catch (e) { console.warn('v2 interest', e); }
       try { renderV2Sums(); } catch (e) { console.warn('v2 sums', e); }
       try {

@@ -152,6 +152,35 @@ for (const size of sizes) {
     if (!kept) errors.push('Open sections are not remembered');
   }
 
+  // Regular charges, bills added by hand, pay before the statement, low rate ending.
+  if (hasTrends) {
+    const bad = await page.evaluate(() => {
+      const out = [], names = regularCharges().map(x => x.t.name).sort().join();
+      if (names !== 'Gym Monthly,Power and Light,Rent,StreamBox') out.push(`Regular charges found: ${names}`);
+      if (!/was \$13\.99/.test(document.getElementById('nw-subs').textContent)) out.push('Price change missing');
+      const sum = () => usualBillsSoon(31).reduce((t, b) => t + b.amount, 0), before = sum(), d = new Date(); d.setDate(d.getDate() + 3);
+      if (cleanPlanPrefs({ at: new Date().toISOString(), bills: [{ n: 'ok', a: 5, d: 4 }, { n: 'bad', a: -5, d: 40 }] }).bills.length !== 1) out.push('Bad bills are not dropped');
+      setPlanPrefs({ bills: [{ n: '<b>Car</b>', a: 210, d: d.getDate() }] });
+      if (Math.abs(sum() - before - 210) > 0.01) out.push('A bill added by hand is not held back');
+      document.getElementById('v2-safe').dataset.edit = '1'; renderV2Safe();
+      if (document.querySelector('.v2s-bills b')) out.push('Bill name is not escaped');
+      const rent = usualBillsSoon(31).find(b => b.name === 'Rent');
+      setPlanPrefs({ bills: [{ n: 'My rent', a: rent.amount, d: rent.when.getDate() }] });
+      if (Math.abs(sum() - before) > 0.01) out.push('The same bill is counted twice');
+      document.querySelector('[data-bill-del]').click();
+      if (planPrefs.bills.length || Math.abs(sum() - before) > 0.01) out.push('Removing a bill failed');
+      document.getElementById('v2-safe').dataset.edit = ''; renderV2Safe();
+      const c = cards[0], old = { b: c.balance, u: c.promoUntil, a: c.promoApr };
+      if (document.querySelector('.nw-nudge')) out.push('Statement tip shows with low use');
+      c.balance = c.limit * 0.5; const e = new Date(); e.setDate(e.getDate() + 40); c.promoUntil = localISO(e); c.promoApr = 0; render();
+      if (!/reports under 30%/.test(document.getElementById('nw-credit').textContent)) out.push('Statement tip missing');
+      if (!/a month to clear it first/.test(document.getElementById('promo-warning-banner').textContent)) out.push('Low rate ending missing');
+      c.balance = old.b; if (old.u) c.promoUntil = old.u; else { delete c.promoUntil; delete c.promoApr; } if (old.a != null) c.promoApr = old.a; render();
+      return out;
+    });
+    errors.push(...bad);
+  }
+
   // Autopay, payday, one extra payment and hidden amounts.
   if (hasTrends) {
     const bad = await page.evaluate(() => {

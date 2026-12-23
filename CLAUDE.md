@@ -79,6 +79,8 @@ Search by these names; line numbers drift.
 - One extra payment (`#v2-once`, in Change your plan): split by `v2SplitExtra()`, same rules as the plan.
 - Autopay (`card.autopay`, set by hand in Card details): Due soon stays calm until the date, asks you to check for 3 days after it, then shows late like any card. Never hide an unpaid one. Push reminders don't know about it yet.
 - Categories you correct (`planPrefs.cats`, per shop, both devices' lists add up): use `catOf(t)` for spending and card tips; bills, payments and payday read the bank's own `t.category`.
+- Regular charges (`regularCharges()`, `#nw-subs` on Trends) is only a list; `usualBillsSoon()` is what Safe to pay holds back. Bills added by hand are `planPrefs.bills` (`{n, a, d}`), skipped when the bank already shows the same one.
+- `statementNudge()` (Credit used) and the Low rate ending box (60 days ahead) use the same dates as the push reminders.
 - Sections left open are remembered per device (`V2_FOLDS`, `cc-tracker-folds`).
 - Payday (`nextPayday()`, a guess from regular deposits) and `lowBeforePayday()` feed the line under Safe to pay. No line when no regular paycheck is found.
 - Hide amounts (`v2SetHidden()`, eye button, kept on each device): paints over money with a CSS highlight, so text and data never change. Screen readers still read the numbers. Older iPhones without highlights blur the page.
