@@ -67,8 +67,14 @@ for (const size of sizes) {
   }
   await page.evaluate(() => { if (document.getElementById('v2-settings')) closeV2(); });
 
-  // Monthly recap: opens from Overview, steps back a month, closes with Escape.
-  await page.click('.tab-btn[data-tab="overview"]:visible');
+  // Monthly recap: opens from Trends (Overview in the old look), steps back a month, closes with Escape.
+  const hasTrends = await page.isVisible('.tab-btn[data-tab="trends"]');
+  await page.click(`.tab-btn[data-tab="${hasTrends ? 'trends' : 'overview'}"]:visible`);
+  if (hasTrends) {
+    for (const id of ['debt-chart', 'nw-month', 'nw-spend', 'nw-credit', 'nw-score', 'overview-more']) {
+      if (!(await page.isVisible('#' + id))) errors.push(`#${id} missing on Trends`);
+    }
+  }
   if (await page.isVisible('#nw-recap-link')) {
     await page.click('#nw-recap-link');
     await page.waitForTimeout(300);
@@ -82,7 +88,13 @@ for (const size of sizes) {
     if (bad) errors.push('Recap shows NaN/undefined');
     await page.keyboard.press('Escape');
     if (await page.isVisible('#recap')) errors.push('Recap did not close');
-  } else errors.push('Recap link missing on Overview');
+  } else errors.push('Recap link missing');
+
+  // Planner and Trends count this month's payments the same way.
+  if (hasTrends) {
+    const paidNote = await page.evaluate(() => { switchTab('planner'); render(); return [document.querySelector('.v2p-body').textContent, fmt(cardFlowMonths(1)[0].paid)]; });
+    if (!/\$0\.00/.test(paidNote[1]) && !paidNote[0].includes(`paid ${paidNote[1]}`)) errors.push(`Planner does not show the ${paidNote[1]} Trends says was paid`);
+  }
 
   // Money functions return sane numbers on demo data.
   const checks = await page.evaluate(() => {
