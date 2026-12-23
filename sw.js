@@ -2,8 +2,10 @@
 // - Opens offline: keeps a copy of the page, but always prefers the live version.
 // - Shows due-date reminders sent by the cc-push Worker, even when the app is closed.
 
-const CACHE = 'payoff-tracker-v7';
+const CACHE = 'payoff-tracker-v8';
 const SHELL = ['./', './index.html'];
+// The chart library: a fixed version, so the saved copy never goes stale and charts work offline
+const CHART = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -22,6 +24,13 @@ self.addEventListener('activate', (event) => {
 // fall back to the saved copy when offline. Everything else goes straight to the network.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  if (req.url === CHART) {
+    event.respondWith(caches.match(CHART).then(hit => hit || fetch(req).then(res => {
+      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(CHART, copy)).catch(() => {}); }
+      return res;
+    })));
+    return;
+  }
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode !== 'navigate') return;
   event.respondWith((async () => {

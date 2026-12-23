@@ -1904,6 +1904,7 @@
   html.v2 .v2p-row .bar i { display: block; height: 100%; border-radius: 2px; background: var(--c); }
   html.v2 #v2-strat-cmp { margin: 10px 2px 0; font-size: 14px; }
   html.v2 #v2-strat-cmp:empty { display: none; }
+  html.v2 #v2-safe .nw-head .nw-link { min-height: 44px; }
   /* Safe to pay now */
   #v2-safe[hidden], html.v2 #nw-tip[hidden] { display: none !important; }
   html.v2 .v2s-amt { margin: 0 0 2px; font-family: var(--display); font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
@@ -2597,7 +2598,7 @@
     <div id="plaid-secret-setup">
       <p class="bank-secret-note" id="plaid-secret-note" hidden>The app secret on this device no longer matches. Paste the new one.</p>
       <div class="row">
-        <input id="plaid-app-secret-input" type="password" placeholder="plaid-bridge APP_SECRET" aria-label="plaid-bridge APP_SECRET" style="flex:1" />
+        <input id="plaid-app-secret-input" type="password" placeholder="Bank key (APP_SECRET)" aria-label="Bank key" style="flex:1" />
         <button id="plaid-app-secret-save-btn">Save</button>
       </div>
       <p class="box-sub" style="margin:4px 0 12px;font-size:14px">Kept only on this device and never synced. Enter it once on each phone or browser.</p>
@@ -5253,9 +5254,9 @@ function renderNwCash() {
   if (!accts.length && !manual.length) { box.hidden = true; return; }
   box.hidden = false;
   const bal = a => a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0);
-  const checking = accts.filter(a => a.subtype !== 'savings' && a.subtype !== 'cd' && a.subtype !== 'money market');
+  const checking = checkingAccounts();
   const total = accts.reduce((s, a) => s + bal(a), 0) + manual.reduce((s, a) => s + a.current, 0);
-  const inChecking = checking.reduce((s, a) => s + bal(a), 0);
+  const now = checkingNow(), inChecking = now ? now.checking : 0;   // after payments that haven't left yet
   const due = getUpcomingCards().reduce((s, c) => s + minDueNow(c), 0);
   let verdict = '';
   if (checking.length && due > 0.005) {
@@ -5378,6 +5379,8 @@ function renderNwTip() {
   if (!box) return;
   const owing = cards.filter(c => c.balance > 0.005 && !c.archived && !c.deleted);
   let text;
+  if (!cards.some(c => !c.deleted)) { box.hidden = true; return; }
+  box.hidden = false;
   if (!owing.length) text = 'Nothing to pay right now. Nice work.';
   else {
     const strat = document.documentElement.classList.contains('v2') ? v2Strategy() : '';
@@ -6925,8 +6928,13 @@ document.getElementById('undo-btn').addEventListener('click', () => {
   renderReserves();
 });
 
+let erased = false;   // after a reset nothing may be saved again before the page reloads
 document.getElementById('reset-btn').addEventListener('click', () => {
-  if (!confirm('Reset all saved data on this device? This clears balances, payment history, due dates, set-aside cash, rewards, and achievements.')) return;
+  const synced = !!localStorage.getItem('cc-tracker-sync-config');
+  if (!confirm(`Erase everything on this device? Cards, payments, cash, rewards, credit scores, bank data and this device's sync and bank keys all go.${synced ? ' Your synced copy is not touched: turning sync back on with your sync code brings it back.' : ' There is no synced copy, so download a backup first if you may want it back.'}`)) return;
+  // Every key, and sync off, so the old data can't come straight back
+  const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+  if (keys.some(Boolean)) { erased = true; keys.filter(k => k && k.startsWith('cc-tracker')).forEach(k => localStorage.removeItem(k)); location.reload(); return; }
   cards = JSON.parse(JSON.stringify(seedCards));
   history = [];
   reserves = [];
@@ -7851,6 +7859,14 @@ document.querySelectorAll('#new-card-categories input[type=checkbox]').forEach(e
   });
 });
 
+// "Add a card": opens the form itself, not just its tab
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-add-card]')) return;
+  e.stopPropagation();
+  document.querySelector('.tab-btn[data-tab="more"]').click();
+  const box = document.getElementById('add-card-box'); box.open = true;
+  requestAnimationFrame(() => { box.scrollIntoView({ block: 'start' }); const n = box.querySelector('input'); if (n) n.focus({ preventScroll: true }); });
+}, true);
 document.getElementById('add-card-btn').addEventListener('click', () => {
   const name = document.getElementById('new-card-name').value.trim();
   const apr = parseFloat(document.getElementById('new-card-apr').value);
@@ -8140,6 +8156,7 @@ document.getElementById('save-btn').addEventListener('click', async () => {
 });
 
 window.addEventListener('beforeunload', () => {
+  if (erased) return;
   saveLocalOnly();
 });
 
@@ -8221,7 +8238,7 @@ function restoreBackup(data) {
   // Older backups don't have these; keep what is here.
   if (Array.isArray(data.loyaltyPrograms)) loyaltyPrograms = bring(loyaltyPrograms, data.loyaltyPrograms, 'rl_');
   if (Array.isArray(data.creditScores)) creditScores = bring(creditScores, data.creditScores, 'rc_');
-  if (cleanPlanPrefs(data.planPrefs).at) setPlanPrefs(cleanPlanPrefs({ ...data.planPrefs, at: now }), true);
+  if (cleanPlanPrefs(data.planPrefs).at) { setPlanPrefs(cleanPlanPrefs({ ...data.planPrefs, at: now }), true); applyPlanStrategy(); }
   adoptBankData(data);
 }
 
@@ -8335,26 +8352,51 @@ function setSyncConfig(cfg) {
 let planPrefs = cleanPlanPrefs(readJson('cc-tracker-plan-prefs'));
 if (!planPrefs.at) {   // before Dec 23, 2026 only the amount was kept, on each device
   const old = parseFloat(localStorage.getItem('cc-tracker-plan-budget'));
-  if (old > 0) planPrefs = { budget: old, at: '2026-12-01T00:00:00.000Z' };
+  if (old > 0) planPrefs = cleanPlanPrefs({ budget: old, at: '2026-12-01T00:00:00.000Z' });
 }
 function cleanPlanPrefs(p) {
   const out = {};
   if (!p || typeof p !== 'object' || isNaN(new Date(p.at))) return out;
   if (Number(p.budget) > 0) out.budget = Number(p.budget);
   if (p.keep != null && Number(p.keep) >= 0) out.keep = Number(p.keep);
+  if (['avalanche', 'snowball', 'hybrid'].includes(p.strat)) out.strat = p.strat;
   out.at = String(p.at).slice(0, 30);
+  // When each one was set, so changing the cushion here can't undo a newer plan amount from elsewhere
+  out.t = {};
+  ['budget', 'keep', 'strat'].forEach(k => {
+    if (out[k] == null) return;
+    const at = p.t && p.t[k];
+    out.t[k] = at && !isNaN(new Date(at)) ? String(at).slice(0, 30) : out.at;
+  });
   return out;
 }
-// Returns true when the other copy is newer (or this device only has the old, unsynced amount).
+// Takes each setting that is newer in the other copy. Returns true when something changed here.
 function adoptPlanPrefs(p) {
   const c = cleanPlanPrefs(p);
-  if (!c.at || (planPrefs.at && new Date(c.at) < new Date(planPrefs.at)) || JSON.stringify(c) === JSON.stringify(planPrefs)) return false;
-  planPrefs = c;
+  if (!c.at) return false;
+  const next = { ...planPrefs, t: { ...(planPrefs.t || {}) } };
+  let changed = false;
+  ['budget', 'keep', 'strat'].forEach(k => {
+    if (c[k] == null || (next.t[k] && new Date(c.t[k]) <= new Date(next.t[k]))) return;
+    if (next[k] !== c[k]) changed = true;
+    next[k] = c[k]; next.t[k] = c.t[k];
+  });
+  if (!next.at || new Date(c.at) > new Date(next.at)) next.at = c.at;
+  planPrefs = next;
   localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs));
-  return true;
+  if (changed) applyPlanStrategy();
+  return changed;
+}
+function applyPlanStrategy() {
+  const sel = document.getElementById('strategy-select');
+  if (!sel || !planPrefs.strat || sel.value === planPrefs.strat) return;
+  sel.value = planPrefs.strat;
+  syncStrategyPick();
 }
 function setPlanPrefs(change, quiet) {
-  planPrefs = { ...planPrefs, ...change, at: new Date().toISOString() };
+  const at = new Date().toISOString(), t = { ...(planPrefs.t || {}) };
+  ['budget', 'keep', 'strat'].forEach(k => { if (change[k] != null) t[k] = at; });
+  planPrefs = { ...planPrefs, ...change, at, t };
   try { localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs)); } catch (e) {}
   if (!quiet) saveData();
 }
@@ -9010,7 +9052,7 @@ document.getElementById('plaid-disconnect-btn').addEventListener('click', async 
     if (data.ok) {
       localStorage.removeItem('cc-tracker-plaid-connected');
       refreshPlaidButtonState();
-      setPlaidStatus('All banks disconnected. Their access is revoked and deleted.');
+      setPlaidStatus('All banks disconnected. Transactions already in the app stay.');
     } else {
       setPlaidStatus('Disconnect failed: ' + (data.error || data.reason || 'unknown error'), true);
     }
@@ -9411,6 +9453,10 @@ function openLogSheet() {
 function closeLogSheet() {
   if (!document.body.classList.contains('log-sheet-open')) return;
   document.body.classList.remove('log-sheet-open');
+  // An amount filled in from Safe to pay doesn't wait around for the next time
+  const amt = document.getElementById('amount-input');
+  if (amt && document.body.dataset.logPrefill && amt.value === document.body.dataset.logPrefill) amt.value = '';
+  delete document.body.dataset.logPrefill;
   render();
 }
 document.getElementById('log-fab').addEventListener('click', openLogSheet);
@@ -9428,7 +9474,7 @@ document.getElementById('add-btn').addEventListener('click', (e) => {
     return;
   }
   const c = cards.find(x => x.id === document.getElementById('card-select').value);
-  if (!c) return;
+  if (!c) { showReminder('Add a card first', ''); return; }
   const undo = undoPoint(c.id), type = document.getElementById('type-select').value;
   logUndo = () => showReminder(set ? `${c.name} set to ${fmt(v)}` : `Logged ${fmt(v)} ${type === 'payment' ? 'to' : 'on'} ${c.name}`, '', undo);
 }, true);
@@ -10238,7 +10284,7 @@ function renderV2Hero() {
   const el = document.getElementById('v2-hero');
   if (!el) return;
   if (!cards.some(c => !c.deleted)) {
-    setHtmlIfChanged(el, '<p class="k">Welcome</p><p class="date">Add your first card</p><div class="facts"><span>Connect a bank in Settings, or type one in.</span></div><button type="button" class="nw-link" data-go-tab="more">Add a card ›</button>');
+    setHtmlIfChanged(el, '<p class="k">Welcome</p><p class="date">Add your first card</p><div class="facts"><span>Connect a bank in Settings, or type one in.</span></div><button type="button" class="nw-link" data-add-card>Add a card ›</button>');
     return;
   }
   const owed = Math.max(0, totalOwed());
@@ -10309,6 +10355,9 @@ function v2PlanBudget() {
   const since = Date.now() - 90 * 86400000;
   const paid = history.filter(h => !h.deleted && h.type === 'payment' && new Date(h.date).getTime() >= since).reduce((a, h) => a + h.amount, 0);
   const guess = Math.round(paid / 3 / 10) * 10;
+  // One early payment says little: until there are 3 months to go by, don't drop below the usual start
+  const first = Math.min(...history.filter(h => !h.deleted && h.type === 'payment').map(h => new Date(h.date).getTime()));
+  if (!(first <= since)) return Math.max(Math.ceil(mins / 10) * 10, guess, 300);
   return Math.max(Math.ceil(mins / 10) * 10, guess || 300);
 }
 function v2Strategy() { const el = document.getElementById('strategy-select'); return el ? el.value : 'avalanche'; }
@@ -10355,81 +10404,164 @@ function v2SetBudget(v) {
 
 // ----- Safe to pay now: checking, minus what is about to leave it, minus what you keep there -----
 const SAFE_DAYS = 14, SAFE_KEEP = 200;
+const SAFE_STALE_DAYS = 3;   // older than this, the balance is no basis for a payment
 function checkingAccounts() {
-  return (bankData.accounts || []).filter(a => (a.current != null || a.available != null) && !['savings', 'cd', 'money market'].includes(a.subtype));
+  return (bankData.accounts || []).filter(a => (a.current != null || a.available != null) && !['savings', 'cd', 'money market', 'hsa', 'ebt'].includes(a.subtype));
 }
-// Bills that usually leave checking about once a month (rent, power, a subscription), found from
-// the last months of transactions: same name, 25 to 35 days apart, similar amount. The next one
-// counts when it should land inside the window. Card payments and transfers are left out.
+// A payment to one of the cards here is covered by the minimums, so it isn't a bill as well.
+function isOwnCardPayment(t) {
+  if (t.category !== 'LOAN_PAYMENTS') return false;
+  const landed = (bankData.transactions || []).some(x => x.amount < 0 && Math.abs(x.amount + t.amount) < 0.01
+    && Math.abs(txnDay(x) - txnDay(t)) <= 6 * 864e5 && bankAccountFor(x.accountId).kind === 'card');
+  if (landed) return true;
+  const n = String(t.name || '').toLowerCase();
+  return !/\b(auto|car|loan|mortgage|mtg|student|lease)\b/.test(n)
+    && /credit|crd|\bcard|cardmember|amex|american express|discover|capital one|citi|barclay|synchrony|e-?pay/.test(n);
+}
+// Money that usually leaves checking on a schedule (rent, a loan, a subscription, a Zelle to the
+// landlord), guessed from past transactions with the same name: monthly (25 to 35 days apart) or
+// every one or two weeks. Returns each one expected up to `days` from now. When unsure, it counts:
+// holding back too much is safer than paying a card with the rent.
+const BILL_MONTHS = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b/g;
 function usualBillsSoon(days) {
   const chk = new Set(checkingAccounts().map(a => a.id)), by = {};
   (bankData.transactions || []).forEach(t => {
-    if (!chk.has(t.accountId) || !isSpending(t)) return;
-    const k = String(t.name || '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!chk.has(t.accountId) || !(t.amount > 0) || ['INCOME', 'TRANSFER_IN'].includes(t.category) || isOwnCardPayment(t)) return;
+    const raw = String(t.name || '').toLowerCase();
+    // Reference numbers and month names change every time, so they don't count as part of the name
+    const k = raw.replace(/\S*\d\S*/g, ' ').replace(BILL_MONTHS, ' ').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim() || raw.trim();
     if (k) (by[k] || (by[k] = [])).push(t);
   });
+  const DAY = 864e5, gap = (a, b) => Math.round((txnDay(a) - txnDay(b)) / DAY);
+  const ratio = (a, b) => Math.max(a.amount, b.amount) / Math.min(a.amount, b.amount);
   const today = new Date(); today.setHours(12, 0, 0, 0);
-  const until = today.getTime() + days * 864e5, out = [];
+  const until = new Date(today); until.setDate(until.getDate() + days);
+  // A bill can post a few days late, counted from when the bank last reported
+  const seen = bankData.at && new Date(bankData.at) < today ? new Date(bankData.at) : new Date(today); seen.setHours(12, 0, 0, 0);
+  const from = new Date(seen); from.setDate(from.getDate() - 4);
+  const out = [], add = (t, when) => { if (when >= from && when <= until) out.push({ name: t.name, amount: t.amount, when: new Date(when) }); };
   Object.values(by).forEach(list => {
     list.sort((a, b) => txnDay(b) - txnDay(a));
-    const last = list[0], amt = Math.abs(last.amount);
-    const prev = list.find(t => { const g = (txnDay(last) - txnDay(t)) / 864e5; return g >= 25 && g <= 35 && Math.abs(t.amount - amt) <= amt * 0.3; });
-    // More than two a month is shopping, not a bill
-    if (!prev || list.filter(t => txnDay(t) > txnDay(prev) && t !== last).length > 0) return;
-    const next = addMonths(txnDay(last), 1);
-    if (next.getTime() >= today.getTime() - 4 * 864e5 && next.getTime() <= until) out.push({ name: last.name, amount: amt, when: next });
+    const everyday = t => ['FOOD_AND_DRINK', 'GENERAL_MERCHANDISE', 'TRANSPORTATION', 'TRAVEL'].includes(t.category);
+    // Weekly or every two weeks: three in a row, evenly spaced, nearly the same amount
+    const [a, b, c] = list;
+    if (c) {
+      const g1 = gap(a, b), g2 = gap(b, c), step = g1 >= 6 && g1 <= 8 && g2 >= 6 && g2 <= 8 ? 7 : g1 >= 12 && g1 <= 16 && g2 >= 12 && g2 <= 16 ? 14 : 0;
+      const near = everyday(a) ? 1.001 : 1.1;
+      if (step && ratio(a, b) <= near && ratio(b, c) <= near) {
+        const d = txnDay(a);
+        for (let i = 0; i < 12; i++) { d.setDate(d.getDate() + step); add(a, d); }
+        return;
+      }
+    }
+    // Monthly: pair each one with its closest match a month before
+    const often = list.filter(t => gap(a, t) < 25).length;
+    if (often > 4) return;   // that is shopping, not a bill
+    // Food, shops and travel only count at the very same price with nothing in between, like a membership
+    const regular = list.every((t, i) => !i || gap(list[i - 1], t) >= 25);
+    const used = new Set();
+    list.forEach(t => {
+      if (used.has(t) || everyday(t) && !regular) return;
+      const prev = list.filter(x => !used.has(x) && gap(t, x) >= 25 && gap(t, x) <= 35 && ratio(t, x) <= (everyday(t) ? 1.001 : often > 2 ? 1.02 : 1.6))
+        .sort((x, y) => ratio(t, x) - ratio(t, y))[0];
+      if (!prev) return;
+      used.add(prev);
+      add(t, addMonths(txnDay(t), 1));
+    });
   });
-  return out.sort((a, b) => a.when - b.when);
+  return out.sort((x, y) => x.when - y.when);
 }
-function safeToPay() {
+// What checking really has: the bank's number, minus payments logged here that haven't left it yet.
+// A payment stays subtracted until a matching withdrawal shows up, for 5 days at most.
+function checkingNow() {
   const accts = checkingAccounts();
   if (!accts.length) return null;
   const cents = v => Math.round(v * 100) / 100;
   const inBank = accts.reduce((t, a) => t + (a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0)), 0);
-  // Payments logged here since the bank last reported have not left that number yet
-  const since = bankData.at ? new Date(bankData.at) : new Date(0);
-  const logged = history.filter(h => !h.deleted && h.type === 'payment' && h.note !== 'Auto-detected from bank sync' && new Date(h.date) > since).reduce((t, h) => t + h.amount, 0);
-  const checking = cents(inBank - logged);
-  const mins = cents(getUpcomingCards().reduce((t, c) => t + minDueNow(c), 0));
-  const bills = usualBillsSoon(SAFE_DAYS);
+  const at = bankData.at ? new Date(bankData.at) : new Date(0), DAY = 864e5, ids = new Set(accts.map(a => a.id));
+  const outs = (bankData.transactions || []).filter(t => ids.has(t.accountId) && t.amount > 0);
+  const waiting = history.filter(h => !h.deleted && h.type === 'payment' && h.note !== 'Auto-detected from bank sync').filter(h => {
+    const d = new Date(h.date);
+    if (d <= at && (Date.now() - d >= 5 * DAY || /^Already paid/.test(h.note || ''))) return false;
+    const i = outs.findIndex(t => Math.abs(t.amount - h.amount) < 0.01 && txnDay(t) - d > -2 * DAY && txnDay(t) - d < 6 * DAY);
+    if (i < 0) return true;
+    outs.splice(i, 1);
+    return false;
+  });
+  // Marked "Already paid" since the bank last reported, with nothing logged: the minimum is on its way out
+  const marked = cards.filter(c => c.lastMinPaidAt && new Date(c.lastMinPaidAt) > at && c.min > 0
+    && !history.some(h => !h.deleted && h.type === 'payment' && h.cardId === c.id && Math.abs(new Date(h.date) - new Date(c.lastMinPaidAt)) < DAY)
+    && !outs.some(t => Math.abs(t.amount - c.min) < 0.01 && Math.abs(txnDay(t) - new Date(c.lastMinPaidAt)) < 6 * DAY)).reduce((t, c) => t + Number(c.min), 0);
+  const logged = cents(waiting.reduce((t, h) => t + h.amount, 0) + marked);
+  return { inBank: cents(inBank), logged, checking: cents(inBank - logged) };
+}
+function safeToPay() {
+  const now = checkingNow();
+  if (!now) return null;
+  const cents = v => Math.round(v * 100) / 100;
+  const { checking, logged } = now;
+  const upcoming = getUpcomingCards(), soon = new Set(upcoming.map(c => c.id));
+  const mins = cents(upcoming.reduce((t, c) => t + minDueNow(c), 0));
+  const ahead = usualBillsSoon(31), edge = new Date(); edge.setHours(12, 0, 0, 0); edge.setDate(edge.getDate() + SAFE_DAYS);
+  const bills = ahead.filter(b => b.when <= edge);
+  // The biggest one just past the window, so rent on day 15 is never a surprise
+  const later = ahead.filter(b => b.when > edge).sort((a, b) => b.amount - a.amount)[0] || null;
   const billSum = cents(bills.reduce((t, b) => t + b.amount, 0));
   const keep = planPrefs.keep != null ? planPrefs.keep : SAFE_KEEP;
   const room = checking - mins - billSum - keep;
-  // Where it goes: the same order as the plan, after each card's own minimum
-  const soon = new Set(getUpcomingCards().map(c => c.id));
-  const list = cards.filter(c => !c.deleted && !c.archived && c.balance > 0.005);
+  // Where it goes: split by the same rules as the plan, on top of each card's own minimum
+  const list = cards.filter(c => c.balance > 0.005);
   const open = {}; list.forEach(c => { open[c.id] = Math.max(0, c.balance - (soon.has(c.id) ? minDueNow(c) : 0)); });
   const debt = list.reduce((t, c) => t + open[c.id], 0);
-  let left = Math.max(0, Math.min(Math.floor(room), debt));
-  const amount = cents(left), to = [];
-  const order = getStrategyOrder(list.filter(c => getEffectiveApr(c, 1) > 0.005), v2Strategy(), 1, open).concat(getStrategyOrder(list.filter(c => getEffectiveApr(c, 1) <= 0.005), v2Strategy(), 1, open));
-  for (const c of order) { if (left < 1) break; const pay = cents(Math.min(left, open[c.id])); if (pay < 0.01) continue; to.push({ c, pay, clears: pay >= open[c.id] - 0.005 }); left = cents(left - pay); }
-  return { checking, logged, mins, bills, billSum, keep, room: cents(room), amount, to, short: cents(Math.max(0, mins + billSum - checking)) };
+  const amount = cents(Math.max(0, Math.min(Math.floor(room), debt)));
+  const to = [];
+  if (amount >= 1) {
+    const allMins = list.reduce((t, c) => t + minDueNow(c), 0);
+    const plan = calculateAllocation(amount + allMins, v2Strategy()).plan;
+    let left = amount;
+    plan.forEach(p => {
+      const pay = cents(Math.min(left, Math.max(0, p.amount - p.minimumPaid)));
+      if (pay >= 0.01) { to.push({ c: list.find(c => c.id === p.id), pay }); left = cents(left - pay); }
+    });
+    // Anything still left clears minimums that aren't due yet
+    list.forEach(c => {
+      const x = to.find(y => y.c === c), more = cents(Math.min(left, open[c.id] - (x ? x.pay : 0)));
+      if (more < 0.01) return;
+      if (x) x.pay = cents(x.pay + more); else to.push({ c, pay: more });
+      left = cents(left - more);
+    });
+    to.forEach(x => { x.clears = x.pay >= open[x.c.id] - 0.005; });
+  }
+  const age = bankData.at ? (Date.now() - new Date(bankData.at)) / 864e5 : 99;
+  return { checking, logged, mins, bills, billSum, later, keep, room: cents(room), amount, to, old: age, stale: age > SAFE_STALE_DAYS, short: cents(Math.max(0, mins + billSum - checking)) };
 }
 function renderV2Safe() {
   const box = document.getElementById('v2-safe'), tip = document.getElementById('nw-tip');
   if (!box) return;
   const x = totalOwed() > 0.01 ? safeToPay() : null;
   box.hidden = !x;
-  if (tip) tip.hidden = !!x;   // this block already says which card to pay
+  if (tip) tip.hidden = !!x || !cards.some(c => !c.deleted);   // this block already says which card to pay
   if (!x || box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   const editing = box.dataset.edit === '1';
   const until = new Date(Date.now() + SAFE_DAYS * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const total = Math.max(1, x.checking), w = v => Math.max(0, Math.min(100, v / total * 100)).toFixed(1) + '%';
   const names = [...new Set(x.bills.map(b => b.name))];
   const part = (k, label, sub, v) => v > 0.005 ? `<li><i class="${k}"></i><span class="n">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="v">${fmt(v)}</span></li>` : '';
-  const why = c => v2Strategy() === 'snowball' ? 'Your smallest balance' : getEffectiveApr(c, 0) > 0.005 ? `${Number(getEffectiveApr(c, 0))}% APR` : '0% right now';
-  const rows = x.to.slice(0, 3).map(({ c, pay, clears }) => `
+  const smallest = Math.min(...cards.filter(c => c.balance > 0.005).map(c => c.balance));
+  const why = c => v2Strategy() === 'snowball' && c.balance === smallest ? 'Your smallest balance' : getEffectiveApr(c, 0) > 0.005 ? `${Number(getEffectiveApr(c, 0))}% APR` : '0% right now';
+  const rows = x.stale ? '' : x.to.slice(0, 3).map(({ c, pay, clears }) => `
     <button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}">
       <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n">${esc(c.name)}<small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span><span class="go">Log</span></button>`).join('');
-  const old = bankData.at ? (Date.now() - new Date(bankData.at)) / 864e5 : 99;
-  const say = x.short > 0.005 ? `Checking is <b class="tone-bad">${fmt(x.short)}</b> short of what’s due by ${until}. Pay the minimums first.`
+  const old = x.old;
+  const big = x.later && x.later.amount >= 100 && x.later.amount > x.keep ? ` Not held back: ${esc(x.later.name)}, about ${fmt(x.later.amount)} around ${x.later.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : '';
+  const say = x.stale ? 'Your bank balance is too old to say. Sync your bank, then come back.'
+    : x.short > 0.005 ? `Checking is <b class="tone-bad">${fmt(x.short)}</b> short of what’s due by ${until}. Pay the minimums first.`
     : x.amount < 1 ? `Nothing extra right now. Bills due by ${until} and the ${fmt(x.keep)} you keep use up what’s in checking.`
-    : `On top of the minimums, and still covers bills due by ${until}.`;
+    : `On top of the minimums${x.bills.length ? `, and still covers your usual bills through ${until}` : `. No usual bills found through ${until}`}.${big}`;
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="v2-safe-title">Safe to pay now</h3><button type="button" class="nw-link" data-safe-edit aria-expanded="${editing}">${editing ? 'Cancel' : `Keep ${fmt(x.keep).replace(/\.00$/, '')} ›`}</button></div>
     ${editing ? `<div class="v2s-edit"><label for="v2s-keep">Always keep in checking</label><div class="money-input-wrap"><input id="v2s-keep" type="number" inputmode="decimal" min="0" step="10" value="${x.keep}"></div><button type="button" class="primary" data-safe-save>Save</button></div>` : ''}
-    <p class="v2s-amt${x.short > 0.005 ? ' bad' : ''}">${fmt(x.amount)}</p>
+    <p class="v2s-amt${!x.stale && x.short > 0.005 ? ' bad' : ''}">${x.stale ? 'Not sure' : fmt(x.amount)}</p>
     <p class="nw-muted">${say}</p>
     <div class="v2s-bar" aria-hidden="true"><i class="m" style="width:${w(x.mins)}"></i><i class="b" style="width:${w(x.billSum)}"></i><i class="k" style="width:${w(x.keep)}"></i><i class="s" style="width:${w(x.amount)}"></i></div>
     <details class="v2s-how"><summary>How ${fmt(x.checking)} in checking splits up</summary><ul>
@@ -10438,7 +10570,7 @@ function renderV2Safe() {
       ${part('k', 'Kept in checking', '', Math.min(x.keep, Math.max(0, x.checking - x.mins - x.billSum)))}
       ${part('s', 'Safe to pay', '', x.amount)}
       ${part('', 'Left over', 'more than you owe', x.amount > 0 && x.room - x.amount >= 1 ? x.room - x.amount : 0)}</ul>
-      <p class="nw-foot">Savings and set-aside gift cards aren’t counted.${x.logged > 0.005 ? ` ${fmt(x.logged)} you logged since the last bank sync is already taken out.` : ''} Bills are a guess from past months, so check for anything new.</p></details>
+      <p class="nw-foot">Savings and set-aside gift cards aren’t counted.${x.logged > 0.005 ? ` ${fmt(x.logged)} you marked as paid hasn’t left the bank yet, so it is already taken out.` : ''} Bills are a guess from past months, so check for anything new.</p></details>
     ${rows}
     <p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking balance from '}${bankData.at ? timeAgo(bankData.at) : 'an earlier sync'}.</p>`);
 }
@@ -10451,6 +10583,7 @@ document.addEventListener('click', e => {
     document.getElementById('card-select').value = row.dataset.safeCard;
     const type = document.getElementById('type-select'); type.value = 'payment'; type.dispatchEvent(new Event('change'));
     document.getElementById('amount-input').value = row.dataset.safeAmt;
+    document.body.dataset.logPrefill = row.dataset.safeAmt;
     return;
   }
   if (e.target.closest('[data-safe-edit]')) {
@@ -10480,7 +10613,8 @@ function renderV2Plan() {
   const strategy = v2Strategy();
   const active = cards.filter(c => !c.deleted && !c.archived && c.balance > 0.005);
   if (!active.length) {
-    setHtmlIfChanged(top, `<p class="k">You’re</p><p class="date">Debt-free</p><p class="v2p-sub">Every card is paid off. Nothing to plan.</p>`);
+    setHtmlIfChanged(top, cards.some(c => !c.deleted) ? `<p class="k">You’re</p><p class="date">Debt-free</p><p class="v2p-sub">Every card is paid off. Nothing to plan.</p>`
+      : `<p class="k">Your plan</p><p class="date">Add a card first</p><p class="v2p-sub">Then this page shows when you’ll be debt-free and what to pay each month.</p><button type="button" class="nw-link" data-add-card>Add a card ›</button>`);
     setHtmlIfChanged(body, '');
     return;
   }
@@ -10508,7 +10642,9 @@ function renderV2Plan() {
 
   // This month: how the money splits, and how much of each balance it clears
   const minsNow = active.reduce((a, c) => a + minDueNow(c), 0);
-  const amount = Math.max(budget, minsNow);
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const paid = history.filter(h => !h.deleted && h.type === 'payment' && new Date(h.date) >= monthStart).reduce((a, h) => a + h.amount, 0);
+  const amount = Math.max(budget - paid, minsNow, 0);
   const alloc = calculateAllocation(amount, strategy);
   const rows = (alloc.plan || []).filter(p => p.amount > 0.005 || p.minAlreadyPaid).map(p => {
     const extra = Math.max(0, p.amount - p.minimumPaid);
@@ -10524,19 +10660,20 @@ function renderV2Plan() {
   const total = (alloc.plan || []).reduce((a, p) => a + p.amount, 0);
   const sa = reserves.filter(x => !x.deleted).reduce((a, x) => a + x.amount, 0);
   // Where the money comes from: checking from the bank when we have it, else what's set aside
-  const chk = (bankData.accounts || []).filter(a => (a.current != null || a.available != null) && !['savings', 'cd', 'money market'].includes(a.subtype));
-  const inChecking = chk.reduce((t, a) => t + (a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0)), 0);
+  const chk = checkingAccounts();
+  const inChecking = chk.length ? checkingNow().checking : 0;
   const extra = manualCashPlaces((bankData.accounts || []).filter(a => a.current != null || a.available != null));
   const extraSum = extra.reduce((t, a) => t + a.current, 0);
   const have = inChecking + extraSum;
   const from = `Checking has ${fmt(inChecking)}${extra.length ? `, plus ${extra.map(a => `${fmt(a.current)} on ${esc(a.name)}`).join(' and ')}` : ''}`;
-  const cashLine = chk.length ? `<p class="nw-muted v2-sa">${have >= total - 0.005
+  const cashLine = chk.length && total > 0.005 ? `<p class="nw-muted v2-sa">${have >= total - 0.005
     ? `${from}: enough for this month with <b class="tone-good">${fmt(have - total)}</b> left.`
     : `${from}: <b class="tone-bad">${fmt(total - have)}</b> short of this month.`}</p>` : '';
   const saLine = chk.length ? cashLine : sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
   const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
   setHtmlIfChanged(body, `
-    <div class="nw-head"><h3 id="v2-plan-title">This month</h3><span class="nw-total">${fmt(total)}</span></div>
+    <div class="nw-head"><h3 id="v2-plan-title">${paid > 0.005 ? 'Left this month' : 'This month'}</h3><span class="nw-total">${fmt(total)}</span></div>
+    ${paid > 0.005 ? `<p class="nw-muted">${total > 0.005 ? `You’ve paid ${fmt(paid)} of ${fmt(budget)} so far.` : `Done for the month: you’ve paid ${fmt(paid)}.`}</p>` : ''}
     ${warn}${saLine}<div class="v2-plan-rows">${rows}</div>
     ${alloc.leftover > 0.005 ? `<p class="nw-muted">Left over: ${fmt(alloc.leftover)}</p>` : ''}`);
 
@@ -11035,7 +11172,11 @@ if (V2) {
         const f = document.querySelector(`.v2-fold[data-fold="${o.dataset.v2OpenFold}"]`);
         if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       });
-      document.getElementById('strategy-select').addEventListener('change', () => { try { renderV2Plan(); renderV2Hero(); } catch (e) {} });
+      applyPlanStrategy();
+      document.getElementById('strategy-select').addEventListener('change', () => {
+        if (v2Strategy() !== planPrefs.strat) setPlanPrefs({ strat: v2Strategy() });
+        try { renderV2Plan(); renderV2Hero(); renderV2Safe(); } catch (e) {}
+      });
       // Rewards: new top, which-card grid, card faces; the log form folds under the top
       const rwp = document.querySelector('[data-tab-panel="rewards"]');
       if (rwp) {

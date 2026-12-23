@@ -155,6 +155,29 @@ for (const size of sizes) {
       if (sp.amount !== 0 || sp.short !== 40) out.push(`safeToPay with 90 = ${sp.amount}, short ${sp.short}; expected 0, 40`);
       bank(90000); sp = safeToPay();
       if (Math.abs(sp.amount - (totalOwed() - 30)) > 0.01) out.push(`safeToPay ${sp.amount} should stop at what is owed`);
+      // Bills that must be held back: (name, days ago, amount, category) seen twice or more
+      const ago = d => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - d); return x.toLocaleDateString('en-CA'); };
+      const billCase = (what, txs, want) => {
+        bankData = { at: new Date().toISOString(), accounts: [{ id: 'chk', subtype: 'checking', available: 3000, current: 3000 }],
+          transactions: txs.map(([name, d, amount, category], i) => ({ id: 'b' + i, accountId: 'chk', name, date: ago(d), amount, category: category || 'RENT_AND_UTILITIES' })) };
+        const got = safeToPay().billSum;
+        if (Math.abs(got - want) > 0.01) out.push(`Safe to pay holds ${got} for ${what}, expected ${want}`);
+      };
+      billCase('Zelle rent', [['Zelle to J Doe JPM99a1', 25, 1500, 'TRANSFER_OUT'], ['Zelle to J Doe JPM77b2', 55, 1500, 'TRANSFER_OUT']], 1500);
+      billCase('a car loan', [['Auto Finance', 25, 450, 'LOAN_PAYMENTS'], ['Auto Finance', 55, 450, 'LOAN_PAYMENTS']], 450);
+      billCase('rent named by month', [['RENT NOV', 25, 1500], ['RENT OCT', 55, 1500]], 1500);
+      billCase('two bills with one name', [['Insurance', 25, 300], ['Insurance', 20, 180], ['Insurance', 55, 300], ['Insurance', 50, 180]], 480);
+      billCase('a weekly charge', [3, 10, 17, 24, 31].map(d => ['Daycare', d, 60]), 120);
+      billCase('a bill that varies', [['Power', 25, 100], ['Power', 55, 150]], 100);
+      billCase('a card payment', [['Credit Card Autopay', 25, 200, 'LOAN_PAYMENTS'], ['Credit Card Autopay', 55, 200, 'LOAN_PAYMENTS']], 0);
+      billCase('everyday shopping', [2, 5, 9, 12, 16, 21, 27, 33, 40, 46].map(d => ['Grocer', d, 20 + d]), 0);
+      // A logged payment stays out until the bank shows it, and is never taken out twice
+      history.push({ id: 'tw', cardId: 'tA', type: 'payment', amount: 150, date: new Date(Date.now() - 20 * 36e5).toISOString() });
+      bank(1000); bankData.transactions = [];
+      if (safeToPay().checking !== 850) out.push(`checking with a payment still on its way = ${safeToPay().checking}, expected 850`);
+      bankData.transactions = [{ id: 'w', accountId: bankData.accounts[0].id, name: 'Payment', date: ago(0), amount: 150, category: 'LOAN_PAYMENTS' }];
+      if (safeToPay().checking !== 1000) out.push(`checking once the payment left = ${safeToPay().checking}, expected 1000`);
+      history.pop();
       bankData = { at: null, accounts: [], transactions: [] };
       if (safeToPay() !== null) out.push('safeToPay without a checking account should be null');
       bankData = bankWas; planPrefs = prefsWas;
