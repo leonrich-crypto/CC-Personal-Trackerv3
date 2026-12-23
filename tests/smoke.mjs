@@ -36,6 +36,10 @@ for (const size of sizes) {
   const errors = [];
   const network = [];
   page.on('pageerror', e => errors.push(e.message));
+  // The app catches errors in its render hooks so one block can't blank the page. They must still fail here.
+  page.on('console', m => {
+    if (['error', 'warning'].includes(m.type()) && !/Failed to load resource|net::ERR|CORS policy/.test(m.text())) errors.push(`console ${m.type()}: ${m.text()}`);
+  });
   page.on('requestfailed', r => network.push(new URL(r.url()).host));
   if (chartPath) {
     const body = fs.readFileSync(chartPath, 'utf8');
@@ -109,6 +113,23 @@ for (const size of sizes) {
       const a = calculateAllocation(35, 'snowball');
       if (a.error || Math.abs(a.plan.reduce((s, p) => s + p.amount, 0) - 35) > 0.01) out.push('calculateAllocation(): paid minimums should not block a $35 plan');
       if (!(usualMonthlyMinimums() >= 105)) out.push(`usualMonthlyMinimums() = ${usualMonthlyMinimums()}, should count every card's usual minimum`);
+      // A paid mark must end when the next statement closes, or the next bill is hidden.
+      const day = n => iso(new Date(Date.now() + n * 864e5)), when = n => new Date(Date.now() + n * 864e5).toISOString();
+      const mark = (paid, stmt, dueIn) => minDueNow({ id: 'tM', name: 'M', balance: 500, apr: 20, min: 35, dueDate: day(dueIn), lastStatementDate: stmt == null ? null : day(stmt), lastMinPaidAt: when(paid) });
+      const marks = [mark(-3, -10, 12), mark(-12, -4, 21), mark(-3, null, 40), mark(-20, null, 12)].join(',');
+      if (marks !== '0,35,0,35') out.push(`paid marks = ${marks}, expected 0,35,0,35 (this bill paid, new bill after it, and the same without a statement date)`);
+      if (statementLeft({ id: 'tB', balance: 500, statementBalance: 600, lastStatementDate: iso(stmt) }) !== 500) out.push('statementLeft() subtracts a payment twice');
+      // Due on the 31st: Feb 28, then back to Mar 31.
+      const feb = pushDueDateOneCycle({ dueDate: '2027-01-31', cycleAnchor: '2027-01-31' }), mar = pushDueDateOneCycle({ dueDate: feb, cycleAnchor: '2027-01-31' });
+      if (feb !== '2027-02-28' || mar !== '2027-03-31') out.push(`due on the 31st goes to ${feb}, then ${mar}`);
+      cards.push({ id: 'tD', name: 'D', balance: -200, apr: 20, min: 0 });
+      if (totalOwed() !== 3100) out.push(`totalOwed() = ${totalOwed()}, a credit on one card should not lower the total`);
+      cards.pop();
+      // Avalanche must never cost more interest than Snowball, also when a 0% deal ends partway.
+      const promo = new Date(); promo.setMonth(promo.getMonth() + 4);
+      cards[0].apr = 29.99; cards[0].promoApr = 0; cards[0].promoUntil = iso(promo); cards[1].balance = 1500;
+      const av = v2Sim(300, 'avalanche').totalInterest, sn = v2Sim(300, 'snowball').totalInterest;
+      if (av > sn + 0.01) out.push(`avalanche interest ${av} > snowball ${sn} with a 0% deal ending`);
     } finally {
       cards.splice(0, cards.length, ...saved);
       history.splice(0, history.length, ...savedHist);

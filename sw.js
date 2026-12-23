@@ -2,7 +2,7 @@
 // - Opens offline: keeps a copy of the page, but always prefers the live version.
 // - Shows due-date reminders sent by the cc-push Worker, even when the app is closed.
 
-const CACHE = 'payoff-tracker-v6';
+const CACHE = 'payoff-tracker-v7';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
@@ -28,8 +28,11 @@ self.addEventListener('fetch', (event) => {
     try {
       // no-cache: always ask GitHub whether the page changed (it says to reuse it for 10 minutes).
       const fresh = await fetch(req, { cache: 'no-cache' });
-      const copy = fresh.clone();
-      caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
+      // Keep only a good copy of the app itself: never an error page or another file on the site.
+      const path = new URL(req.url).pathname, root = new URL(self.registration.scope).pathname;
+      const isApp = path === root || path === root + 'index.html';
+      if (isApp && !fresh.ok) return (await caches.match('./index.html')) || fresh;
+      if (isApp) { const copy = fresh.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {}); }
       return fresh;
     } catch (e) {
       return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();

@@ -2629,6 +2629,7 @@ const CH = {
   tipBg: '#18212F', tipBorder: '#2E3A52', tipTitle: '#9CC6FF', tipBody: '#EDF1F8'
 };
 let pushTimer = null;
+var cardSnap = {};  // each card as last saved, so saveData() can tell which ones you changed
 const CARD_CATEGORIES = ['Main spending', 'Groceries', 'Dining & restaurants', 'Gas & transit', 'Travel', 'Cashback (general)', 'Balance transfer', 'Emergency / backup', 'Other'];
 
 
@@ -2845,26 +2846,39 @@ function localISO(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-function advanceDueDate(dateStr) {
-  let d = new Date(dateStr + 'T00:00:00');
+// Moves a date by whole months. A 31st lands on a shorter month's last day instead of
+// rolling into the month after; `day` is the day to aim for (a bill's usual due day).
+function addMonths(d, n, day) {
+  const t = new Date(d.getFullYear(), d.getMonth() + n, 1, d.getHours(), d.getMinutes());
+  t.setDate(Math.min(day || d.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
+  return t;
+}
+// A card due on the 31st shows Feb 28 in February; its usual day comes from the first due date on file.
+function dueDayOf(card) {
+  const d = new Date(card.dueDate + 'T00:00:00');
+  const usual = card.cycleAnchor ? new Date(card.cycleAnchor + 'T00:00:00').getDate() : 0;
+  const lastOfMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return d.getDate() === lastOfMonth && usual > lastOfMonth ? usual : d.getDate();
+}
+function advanceDueDate(card) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  while (d < today) {
-    d.setMonth(d.getMonth() + 1);
-  }
+  const first = new Date(card.dueDate + 'T00:00:00'), day = dueDayOf(card);
+  if (isNaN(first)) return card.dueDate;
+  let d = first;
+  for (let n = 1; d < today; n++) d = addMonths(first, n, day);
   return localISO(d);
 }
 
-function pushDueDateOneCycle(dateStr) {
-  let d = new Date(dateStr + 'T00:00:00');
-  d.setMonth(d.getMonth() + 1);
-  return localISO(d);
+function pushDueDateOneCycle(card) {
+  return localISO(addMonths(new Date(card.dueDate + 'T00:00:00'), 1, dueDayOf(card)));
 }
 
 cards.forEach(c => {
-  if (c.dueDate) c.dueDate = advanceDueDate(c.dueDate);
+  if (c.dueDate) c.dueDate = advanceDueDate(c);
 });
-saveData();
+// Opening the app is not an edit: saving here must not make this device look newest to sync.
+saveLocalOnly();
 
 function lightenColor(hex, amt) {
   const num = parseInt(hex.replace('#', ''), 16);
@@ -2881,7 +2895,17 @@ function fmt(n) {
   return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// Sync merges card by card, so every changed card carries the time it changed.
+function cardFingerprint(c) { return JSON.stringify({ ...c, updatedAt: undefined }); }
+function rememberCards() { cardSnap = {}; cards.forEach(c => { cardSnap[c.id] = cardFingerprint(c); }); }
+function stampChangedCards() {
+  const now = new Date().toISOString();
+  cards.forEach(c => { if (cardSnap[c.id] !== cardFingerprint(c)) c.updatedAt = now; });
+  rememberCards();
+}
+
 function saveData() {
+  stampChangedCards();
   localStorage.setItem('cc-tracker-cards-v2', JSON.stringify(cards));
   localStorage.setItem('cc-tracker-history-v2', JSON.stringify(history));
   localStorage.setItem('cc-tracker-reserves-v2', JSON.stringify(reserves));
@@ -2898,7 +2922,7 @@ function saveData() {
 }
 
 function totalOwed() {
-  return cards.reduce((s, c) => s + c.balance, 0);
+  return cards.reduce((s, c) => s + Math.max(0, Number(c.balance) || 0), 0); // a credit on one card doesn't pay another
 }
 
 function monthNet() {
@@ -3048,7 +3072,7 @@ function renderCards() {
     if (c.dueDate) {
       const d = new Date(c.dueDate + 'T00:00:00');
       dueLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      const daysAway = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+      const daysAway = Math.round((d - today) / (1000 * 60 * 60 * 24));
       dueSoon = daysAway >= 0 && daysAway <= 7 && minDueNow(c) > 0.005;
     }
 
@@ -3089,7 +3113,7 @@ function renderCards() {
       ${c.balance > 0.005 ? `
       <div class="full-payoff-actions">
         ${minDueNow(c) > 0.005 ? `<button class="mark-paid-btn card-pay-min-btn" data-card-id="${c.id}" title="Pay minimum: ${fmt(minDueNow(c))}">Pay min · ${fmt(minDueNow(c))}</button>` : ''}
-        ${hasStatement && c.statementBalance < c.balance - 0.005 ? `<button class="mark-paid-btn card-pay-statement-btn" data-card-id="${c.id}" title="Pay statement balance: ${fmt(Math.min(c.statementBalance, c.balance))}">Pay statement · ${fmt(Math.min(c.statementBalance, c.balance))}</button>` : ''}
+        ${statementLeft(c) > 0.005 && statementLeft(c) < c.balance - 0.005 ? `<button class="mark-paid-btn card-pay-statement-btn" data-card-id="${c.id}" title="Pay statement balance: ${fmt(statementLeft(c))}">Pay statement · ${fmt(statementLeft(c))}</button>` : ''}
         <button class="mark-paid-btn full-pay-btn" data-card-id="${c.id}">Pay in full</button>
         <button class="dismiss-btn full-dismiss-btn" data-card-id="${c.id}" title="You already paid this card off. Marks it paid without logging a new payment.">Already paid</button>
       </div>` : `<div class="paid-status"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>No balance due</div>`}
@@ -3648,9 +3672,8 @@ function getEffectiveApr(card, monthsFromNow) {
   if (card.promoUntil && card.promoApr != null && card.promoApr !== '') {
     const checkDate = new Date();
     checkDate.setHours(0, 0, 0, 0);
-    checkDate.setMonth(checkDate.getMonth() + monthsFromNow);
     const promoEnd = new Date(card.promoUntil + 'T00:00:00');
-    if (checkDate <= promoEnd) return parseFloat(card.promoApr);
+    if (addMonths(checkDate, monthsFromNow) <= promoEnd) return parseFloat(card.promoApr);
   }
   // An unknown APR (e.g. a Plaid-synced card whose issuer didn't report a
   // rate) should never be treated as 0% -- that would falsely deprioritize
@@ -3947,7 +3970,7 @@ function getUpcomingCards() {
     .filter(c => c.balance > 0.005 && c.dueDate)
     .map(c => {
       const d = new Date(c.dueDate + 'T00:00:00');
-      const daysAway = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+      const daysAway = Math.round((d - today) / (1000 * 60 * 60 * 24));
       return { ...c, daysAway, dueLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) };
     })
     .filter(c => c.daysAway >= 0 && c.daysAway <= 14)
@@ -4096,6 +4119,34 @@ function markCardCycleHandled(card) {
   }
   card.lastHandledCycleIndex = idx;
   card.lastMinPaidCycle = getCardCycleKey(card, new Date());
+  card.lastMinPaidAt = new Date().toISOString();
+}
+
+// Is the "minimum paid" mark still about the current bill? It ends when the next statement
+// closes, so the next bill is never hidden. (It used to last a rolling 30 days, which could.)
+function minPaidMarkHolds(c) {
+  let at = c.lastMinPaidAt;
+  if (!at && c.lastMinPaidCycle && c.lastMinPaidCycle === getCardCycleKey(c, new Date())) {
+    // Marked before the app kept the time: go by the last logged payment.
+    at = history.filter(h => h.cardId === c.id && h.type === 'payment' && !h.deleted).map(h => String(h.date)).sort().pop();
+  }
+  if (!at) return false;
+  const paidDay = localDay(at), today = localISO(new Date());
+  if (!c.lastStatementDate && !c.dueDate) return Date.now() - new Date(at) < 25 * 864e5;
+  // Latest closing day so far: the bank's last statement date and the same day in later months
+  // (its newest one may not have synced yet), or about 25 days before the due date.
+  const first = new Date((c.lastStatementDate || c.dueDate) + 'T00:00:00');
+  if (!c.lastStatementDate) { first.setDate(first.getDate() - 25); while (localISO(first) > today) first.setTime(addMonths(first, -1).getTime()); }
+  let close = first;
+  for (let k = 1; k < 60 && localISO(addMonths(first, k)) <= today; k++) close = addMonths(first, k);
+  return paidDay >= localISO(close);
+}
+// Undoing the payment that made the mark takes the mark off again.
+function clearMinPaidMark(card, entry) {
+  const at = card.lastMinPaidAt;
+  if (at ? Math.abs(new Date(at) - new Date(entry.date)) > 5000 : !entry.previousDueDate) return;
+  card.lastMinPaidAt = null;
+  card.lastMinPaidCycle = null;
 }
 
 // Legacy calendar-month key, kept only as an ultimate fallback for cards missing a due date entirely
@@ -4123,7 +4174,7 @@ function showReminder(text, sub) {
 function dismissDueDate(cardId) {
   const card = cards.find(c => c.id === cardId);
   if (!card || !card.dueDate) return;
-  card.dueDate = pushDueDateOneCycle(card.dueDate);
+  card.dueDate = pushDueDateOneCycle(card);
   markCardCycleHandled(card);
   saveData();
   render();
@@ -4141,7 +4192,7 @@ function markCardPaid(cardId) {
   const previousDueDate = card.dueDate;
   card.balance = Math.max(0, card.balance - payAmount);
   if (card.dueDate) {
-    card.dueDate = pushDueDateOneCycle(card.dueDate);
+    card.dueDate = pushDueDateOneCycle(card);
   }
   markCardCycleHandled(card);
   let reserveEntryIds;
@@ -4163,12 +4214,13 @@ function markCardPaid(cardId) {
 
 function payStatementBalance(cardId) {
   const card = cards.find(c => c.id === cardId);
-  if (!card || !(card.statementBalance > 0.005) || card.balance <= 0.005) return;
-  const amount = Math.min(card.statementBalance, card.balance);
+  if (!card) return;
+  const amount = statementLeft(card);
+  if (amount <= 0.005) return;
   const previousDueDate = card.dueDate;
   card.balance = Math.max(0, card.balance - amount);
   if (card.dueDate) {
-    card.dueDate = pushDueDateOneCycle(card.dueDate);
+    card.dueDate = pushDueDateOneCycle(card);
   }
   markCardCycleHandled(card);
   let reserveEntryIds;
@@ -4196,7 +4248,7 @@ function payFullBalance(cardId) {
   const previousDueDate = card.dueDate;
   card.balance = 0;
   if (card.dueDate) {
-    card.dueDate = pushDueDateOneCycle(card.dueDate);
+    card.dueDate = pushDueDateOneCycle(card);
   }
   markCardCycleHandled(card);
   let reserveEntryIds;
@@ -4223,7 +4275,7 @@ function alreadyPaidFullBalance(cardId) {
   const previousDueDate = card.dueDate;
   card.balance = 0;
   if (card.dueDate) {
-    card.dueDate = pushDueDateOneCycle(card.dueDate);
+    card.dueDate = pushDueDateOneCycle(card);
   }
   markCardCycleHandled(card);
   history.push({
@@ -4274,8 +4326,7 @@ function renderPace() {
   }
 
   const monthsLeft = Math.ceil(owed / avg);
-  const target = new Date();
-  target.setMonth(target.getMonth() + monthsLeft);
+  const target = addMonths(new Date(), monthsLeft);
   const targetLabel = target.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
   text.textContent = `Debt-free by about ${targetLabel} (~${monthsLeft} month${monthsLeft === 1 ? '' : 's'}), based on your average of ${fmt(avg)}/month`;
@@ -4699,7 +4750,8 @@ function renderInsights() {
   } else if (avg > 0) {
     const steps = Math.ceil(owed / avg);
     const t = new Date();
-    if (paceMode === 'month') t.setMonth(t.getMonth() + steps); else t.setDate(t.getDate() + steps * 30);
+    t.setDate(paceMode === 'month' ? 1 : t.getDate() + steps * 30);
+    if (paceMode === 'month') t.setMonth(t.getMonth() + steps);
     const monthsAway = paceMode === 'month' ? steps : Math.max(1, Math.round(steps * 30 / 30.44));
     hero = `<p class="i-big">${t.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>
             <p class="i-sub">About ${monthsAway} month${monthsAway === 1 ? '' : 's'} away at ${fmt(avg)} ${unit} (${basisLabel} average).</p>`;
@@ -4790,7 +4842,8 @@ function nwDebtFree() {
   if (avg <= 0) return { label: 'Not yet', sub: '' };
   const steps = Math.ceil(owed / avg);
   const t = new Date();
-  if (mode === 'month') t.setMonth(t.getMonth() + steps); else t.setDate(t.getDate() + steps * 30);
+  t.setDate(mode === 'month' ? 1 : t.getDate() + steps * 30);
+  if (mode === 'month') t.setMonth(t.getMonth() + steps);
   return { label: t.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), avg };
 }
 
@@ -4850,9 +4903,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id
 function saveCreditScore() {
   const v = Math.round(parseFloat(document.getElementById('nw-score-in').value));
   if (!(v >= 300 && v <= 850)) { showReminder('Check the score', 'Credit scores run from 300 to 850.'); return; }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localISO(new Date());
   // One entry per day: a second save the same day replaces the first
-  creditScores.forEach(x => { if (!x.deleted && (x.date || '').slice(0, 10) === today) { x.deleted = true; x.deletedAt = new Date().toISOString(); } });
+  creditScores.forEach(x => { if (!x.deleted && localDay(x.date) === today) { x.deleted = true; x.deletedAt = new Date().toISOString(); } });
   creditScores.push({ id: 'cs_' + Date.now(), score: v, date: new Date().toISOString() });
   const box = document.getElementById('nw-score'); if (box) box.dataset.scoreOpen = '0';
   saveData(); render();
@@ -4928,9 +4981,12 @@ function renderNwMonth() {
   const max = Math.max(1, cur.charged, cur.paid);
   const w = v => v > 0.005 ? Math.max(2, v / max * 100).toFixed(1) + '%' : '0';
   const net = cur.paid - cur.charged;
-  const verdict = Math.abs(net) < 0.5 ? 'You paid off about what you used.'
-    : net > 0 ? `You paid off <b class="tone-good">${fmt(net)}</b> more than you used. Your debt went down.`
-    : `You used <b class="tone-bad">${fmt(-net)}</b> more than you paid off. Your debt went up.`;
+  // What you owe can move differently from the bars (a payment still posting), so it is measured on its own.
+  const owedChange = totalOwed() - owedAt(new Date(now.getFullYear(), now.getMonth(), 1));
+  const owedTxt = Math.abs(owedChange) < 0.5 ? 'You owe about the same as on the 1st.' : `You owe ${fmt(Math.abs(owedChange))} ${owedChange < 0 ? 'less' : 'more'} than on the 1st.`;
+  const verdict = (Math.abs(net) < 0.5 ? 'You paid off about what you used.'
+    : net > 0 ? `You paid off <b class="tone-good">${fmt(net)}</b> more than you used.`
+    : `You used <b class="tone-bad">${fmt(-net)}</b> more than you paid off.`) + ' ' + owedTxt;
   const lastLine = last && (last.charged > 0.005 || last.paid > 0.005)
     ? `<p class="nw-foot">${last.label}: ${fmt(last.charged)} used, ${fmt(last.paid)} paid off.</p>` : '';
   // Usage against the combined credit limit: this month's use, and what is owed now
@@ -5088,11 +5144,12 @@ function manualCashPlaces(accts) {
   const known = (accts || []).flatMap(a => [a.institution, a.name]).filter(Boolean).map(x => String(x).toLowerCase());
   const by = {};
   reserves.filter(r => !r.deleted && r.bank).forEach(r => {
-    const k = String(r.bank).trim(); const lk = k.toLowerCase();
+    const lk = normalizeBankKey(String(r.bank));
     if (!lk || known.some(n => n.includes(lk) || lk.includes(n))) return;
-    by[k] = (by[k] || 0) + (Number(r.amount) || 0);
+    const e = by[lk] || (by[lk] = { name: String(r.bank).trim(), v: 0 });
+    e.v += Number(r.amount) || 0;
   });
-  return Object.entries(by).filter(([, v]) => v > 0.005).map(([name, v]) => ({ name, current: Math.round(v * 100) / 100, manual: true }));
+  return Object.values(by).filter(e => e.v > 0.005).map(e => ({ name: e.name, current: Math.round(e.v * 100) / 100, manual: true }));
 }
 
 function renderNwCash() {
@@ -5637,27 +5694,19 @@ function updateTypeHint() {
 document.getElementById('type-select').addEventListener('change', updateTypeHint);
 updateTypeHint();
 
-function getStrategyOrder(list, strategy) {
+// Who gets the extra money first. In a simulation, pass the month and the balances at that
+// point: a card whose 0% ends partway, or that has been paid down, changes the order.
+function getStrategyOrder(list, strategy, month = 0, balances = null) {
+  const apr = c => getEffectiveApr(c, month);
+  const bal = c => balances ? balances[c.id] : c.balance;
+  const promoEnd = c => c.promoUntil && apr(c) <= 0.005 ? new Date(c.promoUntil + 'T00:00:00').getTime() : null;
   const promoTieBreak = (a, b) => {
-    const aPromo = isInPromoPeriod(a) && getEffectiveApr(a, 0) <= 0.005;
-    const bPromo = isInPromoPeriod(b) && getEffectiveApr(b, 0) <= 0.005;
-    if (aPromo && bPromo) {
-      const ad = a.promoUntil ? new Date(a.promoUntil + 'T00:00:00').getTime() : Infinity;
-      const bd = b.promoUntil ? new Date(b.promoUntil + 'T00:00:00').getTime() : Infinity;
-      if (ad !== bd) return ad - bd;
-    }
-    return 0;
+    const ad = promoEnd(a), bd = promoEnd(b);
+    return ad != null && bd != null ? ad - bd : 0;
   };
-
-  if (strategy === 'snowball') return [...list].sort((a, b) => (a.balance - b.balance) || promoTieBreak(a, b));
-  if (strategy === 'hybrid') return [...list].sort((a, b) => {
-    const diff = (b.balance * getEffectiveApr(b)) - (a.balance * getEffectiveApr(a));
-    return diff || promoTieBreak(a, b);
-  });
-  return [...list].sort((a, b) => {
-    const diff = getEffectiveApr(b) - getEffectiveApr(a);
-    return diff || promoTieBreak(a, b);
-  });
+  if (strategy === 'snowball') return [...list].sort((a, b) => (bal(a) - bal(b)) || promoTieBreak(a, b));
+  if (strategy === 'hybrid') return [...list].sort((a, b) => (bal(b) * apr(b) - bal(a) * apr(a)) || promoTieBreak(a, b));
+  return [...list].sort((a, b) => (apr(b) - apr(a)) || promoTieBreak(a, b));
 }
 
 function getStrategyLabel(strategy) {
@@ -5674,9 +5723,9 @@ function allocateBalancedZeroApr(zeroCards, remaining, pay, budget, monthsFromNo
   let eligible = zeroCards.filter(c => remaining[c.id] > 0.005);
 
   while (budget > 0.005 && eligible.length) {
-    const today = new Date();
+    let today = new Date();
     today.setHours(0, 0, 0, 0);
-    today.setMonth(today.getMonth() + monthsFromNow);
+    today = addMonths(today, monthsFromNow);
 
     const urgencyRaw = eligible.map(c => {
       if (!c.promoUntil) return 0;
@@ -6110,6 +6159,7 @@ function unpayEntry(entryId) {
     } else {
       card.balance = Math.max(0, card.balance - entry.amount);
     }
+    if (entry.type === 'payment') clearMinPaidMark(card, entry);
     if (entry.previousDueDate) {
       card.dueDate = entry.previousDueDate;
     }
@@ -6218,7 +6268,7 @@ function minDueNow(c) {
   const bal = Math.max(0, Number(c.balance) || 0);
   if (bal <= 0.005) return 0;
   const usual = Math.max(0, Number(c.min) || 0);
-  if (c.lastMinPaidCycle && c.lastMinPaidCycle === getCardCycleKey(c, new Date())) return 0;
+  if (minPaidMarkHolds(c)) return 0;
   const paid = paidSinceStatement(c);
   const today = new Date().toLocaleDateString('en-CA');
   if (c.minDue != null && c.minDueFor && c.minDueFor === c.dueDate && c.dueDate >= today) {
@@ -6240,9 +6290,9 @@ function minDueNow(c) {
 // What's left of the last statement balance (pay this by the due date to
 // avoid interest): the statement minus payments made since it closed.
 function statementLeft(c) {
-  const stmt = Math.max(0, Math.min(Number(c.statementBalance) || 0, Number(c.balance) || 0));
-  const paid = paidSinceStatement(c);
-  return paid == null ? stmt : Math.max(0, Math.round((stmt - paid) * 100) / 100);
+  // The balance already has those payments in it, so it only caps the result.
+  const left = (Number(c.statementBalance) || 0) - (paidSinceStatement(c) || 0);
+  return Math.round(Math.max(0, Math.min(left, Number(c.balance) || 0)) * 100) / 100;
 }
 
 // A card's minimum in a plan month. Month 1 is this bill (what's still owed,
@@ -6328,7 +6378,7 @@ function simulateAvalanche(monthlyBudget, strategy) {
 
     // Interest-bearing cards get strategic priority.
     const interestCards = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months) > 0.005);
-    const interestOrder = getStrategyOrder(interestCards, strategy);
+    const interestOrder = getStrategyOrder(interestCards, strategy, months, balances);
     for (const c of interestOrder) {
       if (remainingBudget <= 0.005) break;
       const pay = Math.min(remainingBudget, balances[c.id]);
@@ -6394,7 +6444,7 @@ function simulateUpToMonth(monthlyBudget, monthCount, strategy) {
         remaining -= pay;
       }
     });
-    order.forEach(c => {
+    getStrategyOrder(cards, strategy, month, balances).forEach(c => {
       if (remaining > 0 && balances[c.id] > 0) {
         const pay = Math.min(remaining, balances[c.id]);
         balances[c.id] -= pay;
@@ -6443,8 +6493,7 @@ function renderTarget(targetDateStr) {
     let statusText;
     let statusColor;
     if (paidOff) {
-      const payoffDate = new Date(now);
-      payoffDate.setMonth(payoffDate.getMonth() + payoffMonthNum);
+      const payoffDate = addMonths(now, payoffMonthNum);
       statusText = `Paid off ${payoffDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`;
       statusColor = 'var(--success)';
     } else {
@@ -6601,8 +6650,7 @@ function renderWhatIf() {
   const strategy = document.getElementById('strategy-select').value;
   const sim = simulateAvalanche(val, strategy);
   const minOnly = simulateMinimumOnly();
-  const target = new Date();
-  target.setMonth(target.getMonth() + sim.months);
+  const target = addMonths(new Date(), sim.months);
   const saved = Math.max(0, minOnly.totalInterest - sim.totalInterest);
   const sooner = Math.max(0, minOnly.months - sim.months);
   const mo = fmtDuration;
@@ -6768,6 +6816,7 @@ document.getElementById('undo-btn').addEventListener('click', () => {
     } else {
       card.balance = Math.max(0, card.balance - last.amount);
     }
+    if (last.type === 'payment') clearMinPaidMark(card, last);
     if (last.previousDueDate) {
       card.dueDate = last.previousDueDate;
     }
@@ -7832,7 +7881,7 @@ document.getElementById('loyalty-add-btn').addEventListener('click', () => {
   const existing = loyaltyPrograms.find(p => !p.deleted && p.name.toLowerCase() === name.toLowerCase());
   if (existing) {
     existing.balance = balance;
-    existing.lastUpdated = new Date().toISOString();
+    existing.lastUpdated = existing.updatedAt = new Date().toISOString();
     if (valueCents != null) existing.valueCents = valueCents;
   } else {
     loyaltyPrograms.push({
@@ -7863,6 +7912,7 @@ document.getElementById('loyalty-import-btn').addEventListener('click', () => {
     if (existing) {
       existing.balance = balance;
       existing.lastUpdated = lastUpdated;
+      existing.updatedAt = new Date().toISOString();
       updated++;
     } else {
       loyaltyPrograms.push({
@@ -7993,14 +8043,14 @@ document.getElementById('save-btn').addEventListener('click', async () => {
 });
 
 window.addEventListener('beforeunload', () => {
-  saveData();
+  saveLocalOnly();
 });
 
 document.getElementById('export-btn').addEventListener('click', () => {
   const backup = {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
-    cards, history, reserves, rewards, achievements, celebrated
+    ...buildSyncPayload()  // everything that syncs; the bank and sync codes are never in it
   };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -8044,6 +8094,39 @@ document.getElementById('export-csv-btn').addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
+// Loads a backup. Deletes are sticky in sync, so anything deleted since the backup comes back
+// under a new id, or the next sync would remove it again.
+function restoreBackup(data) {
+  const now = new Date().toISOString();
+  const bring = (current, saved, tag) => {
+    const gone = new Set(current.filter(x => x.deleted).map(x => String(x.id)));
+    return safeEntries(saved).map((x, i) => !x.deleted && gone.has(String(x.id)) ? { ...x, id: `${tag}${Date.now()}_${i}`, updatedAt: now } : { ...x, ...(x.deleted ? {} : { updatedAt: now }) });
+  };
+  const before = new Map(cards.map(c => [c.id, c]));
+  cards = safeEntries(data.cards).map(c => {
+    const live = before.get(c.id);
+    const out = { ...c };
+    if (isCardDeleted(c.id)) setCardDeletion(c.id, false, c.name);
+    // A linked card keeps the bank's current numbers; old ones would be logged as new charges.
+    if (live && live.plaidAccountId) [...CARD_BANK_ONLY, ...CARD_SHARED].forEach(k => { if (live[k] !== undefined) out[k] = live[k]; });
+    else if (out.plaidAccountId) delete out.lastPlaidBalance;
+    return out;
+  });
+  history = bring(history, data.history, 'rh_');
+  // Payments point at the set-aside entries they used, so those keep up with new ids.
+  const oldReserves = safeEntries(data.reserves), newReserves = bring(reserves, data.reserves, 'rs_');
+  const moved = new Map(oldReserves.map((x, i) => [x.id, newReserves[i].id]));
+  history.forEach(h => { if (Array.isArray(h.reserveEntryIds)) h.reserveEntryIds = h.reserveEntryIds.map(id => moved.has(id) ? moved.get(id) : id); });
+  reserves = newReserves;
+  rewards = bring(rewards, data.rewards, 'rr_');
+  achievements = safeEntries(data.achievements);
+  celebrated = Array.isArray(data.celebrated) ? data.celebrated : [];
+  // Older backups don't have these; keep what is here.
+  if (Array.isArray(data.loyaltyPrograms)) loyaltyPrograms = bring(loyaltyPrograms, data.loyaltyPrograms, 'rl_');
+  if (Array.isArray(data.creditScores)) creditScores = bring(creditScores, data.creditScores, 'rc_');
+  adoptBankData(data);
+}
+
 document.getElementById('import-btn').addEventListener('click', () => {
   document.getElementById('import-file').click();
 });
@@ -8057,16 +8140,11 @@ document.getElementById('import-file').addEventListener('change', (e) => {
       const data = JSON.parse(reader.result);
       if (!Array.isArray(data.cards)) throw new Error('missing cards');
       if (!confirm('Replace everything currently saved here with this backup file?')) { e.target.value = ''; return; }
-      cards = data.cards;
-      history = Array.isArray(data.history) ? data.history : [];
-      reserves = Array.isArray(data.reserves) ? data.reserves : [];
-      rewards = Array.isArray(data.rewards) ? data.rewards : [];
-      achievements = Array.isArray(data.achievements) ? data.achievements : [];
-      celebrated = Array.isArray(data.celebrated) ? data.celebrated : [];
+      restoreBackup(data);
       saveData();
       render();
       renderReserves();
-      showReminder('Backup restored', 'Your cards, history, set-aside cash, rewards, and achievements were loaded from the file.');
+      showReminder('Backup restored', 'Everything in the file was loaded. Linked cards keep the latest numbers from your bank.');
     } catch (err) {
       alert("Couldn't read that file — make sure it's a backup exported from this tracker.");
     }
@@ -8162,18 +8240,27 @@ function buildSyncPayload() {
   // device only (cc-tracker-plaid-app-secret) and never goes to Supabase.
 }
 
+// Ids and colours go straight into the page's HTML, so entries that come from outside
+// (the cloud copy, a backup file) must not carry characters that could break out of it.
+function safeEntries(arr) {
+  return (Array.isArray(arr) ? arr : []).filter(x => x && typeof x === 'object' && !/["'<>&]/.test(`${x.id ?? ''}${x.cardId ?? ''}`))
+    .map(x => 'color' in x && !/^#[0-9a-f]{6}$/i.test(x.color || '') ? { ...x, color: '#4FA3FF' } : x);
+}
+
 function mergeArraysById(localArr, cloudArr) {
   const map = new Map();
   (Array.isArray(localArr) ? localArr : []).forEach(item => { if (item && item.id !== undefined) map.set(item.id, item); });
-  (Array.isArray(cloudArr) ? cloudArr : []).forEach(item => {
-    if (!item || item.id === undefined) return;
+  safeEntries(cloudArr).forEach(item => {
+    if (item.id === undefined) return;
     const existing = map.get(item.id);
     if (!existing) {
       map.set(item.id, item);
     } else {
       // Same entry on both sides — if either device marked it hidden/deleted, keep it hidden.
       // An entry edited later (newer updatedAt) wins its fields; otherwise the cloud copy does.
-      const localNewer = existing.updatedAt && (!item.updatedAt || new Date(existing.updatedAt) > new Date(item.updatedAt));
+      // Miles and points programs were stamped lastUpdated, so that counts too.
+      const at = x => Date.parse(x.updatedAt || x.lastUpdated) || 0;
+      const localNewer = at(existing) > at(item);
       map.set(item.id, {
         ...(localNewer ? { ...item, ...existing } : { ...existing, ...item }),
         deleted: !!(existing.deleted || item.deleted),
@@ -8273,7 +8360,41 @@ function mergeCardDeletions(localDeletions, cloudDeletions) {
   return Array.from(map.values());
 }
 
-function mergeCardsAndTombstones(localCards, localDeletions, cloudCards, cloudDeletions, cloudIsNewer) {
+// The same card on both sides. What only the bank knows comes from the newer bank sync, what
+// you typed from the newer edit, and fields either can change from whichever happened last.
+const CARD_BANK_ONLY = ['lastPlaidBalance', 'minDue', 'minDueFor', 'minDueAt', 'lastStatementDate', 'plaidMask', 'plaidInstitution', 'plaidApr'];
+const CARD_SHARED = ['balance', 'dueDate', 'min', 'statementBalance', 'limit'];
+function mergeCard(local, cloud, localSync, cloudSync, cloudIsNewer) {
+  const t = x => Date.parse(x) || 0;
+  const lu = t(local.updatedAt), cu = t(cloud.updatedAt);
+  const linked = !!(local.plaidAccountId || cloud.plaidAccountId);
+  const ls = linked ? t(localSync) : 0, cs = linked ? t(cloudSync) : 0;
+  const typedLocal = lu !== cu ? lu > cu : !cloudIsNewer;
+  const bankLocal = ls !== cs ? ls > cs : typedLocal;
+  const lm = Math.max(lu, ls), cm = Math.max(cu, cs);
+  const sharedLocal = lm !== cm ? lm > cm : bankLocal;
+  const out = { ...(typedLocal ? local : cloud) };
+  const other = typedLocal ? cloud : local;
+  const take = (keys, from) => keys.forEach(k => { if (from[k] !== undefined) out[k] = from[k]; });
+  if (linked) take(CARD_BANK_ONLY, bankLocal ? local : cloud);
+  take(CARD_SHARED, sharedLocal ? local : cloud);
+  // The bank link itself, and a rate the bank filled in, are never lost to an older copy.
+  if (!out.plaidAccountId && other.plaidAccountId) out.plaidAccountId = other.plaidAccountId;
+  const alt = [...new Set([...(out.plaidAltIds || []), ...(other.plaidAltIds || [])])];
+  if (alt.length) out.plaidAltIds = alt;
+  if ((out.apr == null || out.aprNeedsReview) && other.apr != null && !other.aprNeedsReview) { out.apr = other.apr; delete out.aprNeedsReview; }
+  return out;
+}
+
+function mergeCardsAndTombstones(localCards, localDeletions, cloudCards, cloudDeletions, cloudIsNewer, localSync, cloudSync) {
+  if (Array.isArray(cloudCards)) {
+    cloudCards = safeEntries(cloudCards);
+    const inCloud = new Map(cloudCards.map(c => [c.id, c]));
+    const merged = new Map(localCards.filter(c => inCloud.has(c.id)).map(c => [c.id, mergeCard(c, inCloud.get(c.id), localSync, cloudSync, cloudIsNewer)]));
+    // From here on both sides hold the same version of a shared card; only the order can differ.
+    localCards = localCards.map(c => merged.get(c.id) || c);
+    cloudCards = cloudCards.map(c => merged.get(c.id) || c);
+  }
   const mergedDeletions = mergeCardDeletions(localDeletions, cloudDeletions);
   const isDeleted = (id) => {
     const rec = mergedDeletions.find(d => d.id === id);
@@ -8297,62 +8418,58 @@ function mergeCardsAndTombstones(localCards, localDeletions, cloudCards, cloudDe
 }
 
 async function pushToCloud(cfg) {
-  const localTs = localStorage.getItem('cc-tracker-data-ts') || new Date().toISOString();
-  const payload = buildSyncPayload();
-
   // Pull fresh right before pushing and merge against it, instead of blindly
   // overwriting -- this is the fix for the race above, extended to every
   // synced field (not just cards) since the same unconditional-overwrite
   // risk applies to any of them if two devices/Workers write close together.
-  try {
-    const row = await pullFromCloud(cfg);
-    if (row && row.payload) {
-      const cloudTs = row.updated_at;
-      const cloudIsNewer = !!cloudTs && new Date(cloudTs) > new Date(localTs);
-      const merged = mergeCardsAndTombstones(
-        payload.cards, payload.cardDeletions,
-        row.payload.cards, row.payload.cardDeletions,
-        cloudIsNewer
-      );
-      payload.cards = merged.cards;
-      payload.cardDeletions = merged.cardDeletions;
-      payload.history = mergeArraysById(payload.history, row.payload.history);
-      payload.reserves = mergeArraysById(payload.reserves, row.payload.reserves);
-      payload.rewards = mergeArraysById(payload.rewards, row.payload.rewards);
-      payload.achievements = mergeArraysById(payload.achievements, row.payload.achievements);
-      payload.loyaltyPrograms = mergeArraysById(payload.loyaltyPrograms, row.payload.loyaltyPrograms);
-      payload.creditScores = mergeArraysById(payload.creditScores, row.payload.creditScores);
-      payload.celebrated = Array.from(new Set([...(payload.celebrated || []), ...(row.payload.celebrated || [])]));
-      if (row.payload.lastOpenedAt && new Date(row.payload.lastOpenedAt) > new Date(payload.lastOpenedAt)) {
-        payload.lastOpenedAt = row.payload.lastOpenedAt;
-      }
-      if (row.payload.lastPlaidSyncAt && (!payload.lastPlaidSyncAt || new Date(row.payload.lastPlaidSyncAt) > new Date(payload.lastPlaidSyncAt))) {
-        payload.lastPlaidSyncAt = row.payload.lastPlaidSyncAt;
-      }
-      // Bank accounts and transactions: keep the newest copy (only the Worker writes them).
-      if (adoptBankData(row.payload)) renderNw();
-      if (bankData.at) Object.assign(payload, { bankAccounts: bankData.accounts, bankTransactions: bankData.transactions, bankDataAt: bankData.at });
-      // Reflect the merge back into local state too, so this device's own
-      // view stays consistent with what was actually pushed.
-      const cardsChanged = JSON.stringify(merged.cards) !== JSON.stringify(cards);
-      cards = merged.cards;
-      cardDeletions = merged.cardDeletions;
-      history = payload.history;
-      reserves = payload.reserves;
-      rewards = payload.rewards;
-      achievements = payload.achievements;
-      loyaltyPrograms = payload.loyaltyPrograms;
-      creditScores = payload.creditScores || [];
-      celebrated = payload.celebrated;
-      lastOpenedAt = payload.lastOpenedAt;
-      lastPlaidSyncAt = payload.lastPlaidSyncAt;
-      saveLocalOnly();
-      if (cardsChanged) { render(); renderDeletedCards(); }
+  // If that pull fails, the push stops here: overwriting blind could erase entries only the
+  // cloud has. The data is already saved on this device and the push is tried again later.
+  const row = await pullFromCloud(cfg);
+  // Built after the pull, so an edit made while waiting is included.
+  const localTs = localStorage.getItem('cc-tracker-data-ts') || new Date().toISOString();
+  const payload = buildSyncPayload();
+  if (row && row.payload) {
+    const cloudTs = row.updated_at;
+    const cloudIsNewer = !!cloudTs && new Date(cloudTs) > new Date(localTs);
+    const merged = mergeCardsAndTombstones(
+      payload.cards, payload.cardDeletions,
+      row.payload.cards, row.payload.cardDeletions,
+      cloudIsNewer, payload.lastPlaidSyncAt, row.payload.lastPlaidSyncAt
+    );
+    payload.cards = merged.cards;
+    payload.cardDeletions = merged.cardDeletions;
+    payload.history = mergeArraysById(payload.history, row.payload.history);
+    payload.reserves = mergeArraysById(payload.reserves, row.payload.reserves);
+    payload.rewards = mergeArraysById(payload.rewards, row.payload.rewards);
+    payload.achievements = mergeArraysById(payload.achievements, row.payload.achievements);
+    payload.loyaltyPrograms = mergeArraysById(payload.loyaltyPrograms, row.payload.loyaltyPrograms);
+    payload.creditScores = mergeArraysById(payload.creditScores, row.payload.creditScores);
+    payload.celebrated = Array.from(new Set([...(payload.celebrated || []), ...(row.payload.celebrated || [])]));
+    if (row.payload.lastOpenedAt && new Date(row.payload.lastOpenedAt) > new Date(payload.lastOpenedAt)) {
+      payload.lastOpenedAt = row.payload.lastOpenedAt;
     }
-  } catch (err) {
-    // If the pre-push pull fails (offline, etc.), fall back to pushing local
-    // state as-is rather than blocking the save entirely.
-    console.error('Pre-push merge pull failed, pushing local state as-is:', err);
+    if (row.payload.lastPlaidSyncAt && (!payload.lastPlaidSyncAt || new Date(row.payload.lastPlaidSyncAt) > new Date(payload.lastPlaidSyncAt))) {
+      payload.lastPlaidSyncAt = row.payload.lastPlaidSyncAt;
+    }
+    // Bank accounts and transactions: keep the newest copy (only the Worker writes them).
+    if (adoptBankData(row.payload)) renderNw();
+    if (bankData.at) Object.assign(payload, { bankAccounts: bankData.accounts, bankTransactions: bankData.transactions, bankDataAt: bankData.at });
+    // Reflect the merge back into local state too, so this device's own
+    // view stays consistent with what was actually pushed.
+    const cardsChanged = JSON.stringify(merged.cards) !== JSON.stringify(cards);
+    cards = merged.cards;
+    cardDeletions = merged.cardDeletions;
+    history = payload.history;
+    reserves = payload.reserves;
+    rewards = payload.rewards;
+    achievements = payload.achievements;
+    loyaltyPrograms = payload.loyaltyPrograms;
+    creditScores = payload.creditScores || [];
+    celebrated = payload.celebrated;
+    lastOpenedAt = payload.lastOpenedAt;
+    lastPlaidSyncAt = payload.lastPlaidSyncAt;
+    saveLocalOnly();
+    if (cardsChanged) { render(); renderDeletedCards(); }
   }
 
   const ts = new Date().toISOString();
@@ -8361,6 +8478,7 @@ async function pushToCloud(cfg) {
   }]);
   localStorage.setItem('cc-tracker-data-ts', ts);
   localStorage.setItem('cc-tracker-last-cloud-ts', ts);
+  if (!pushTimer) localStorage.removeItem('cc-tracker-push-pending');
   return ts;
 }
 
@@ -8368,7 +8486,9 @@ function scheduleCloudPush() {
   const cfg = getSyncConfig();
   if (!cfg) return;
   if (pushTimer) clearTimeout(pushTimer);
+  localStorage.setItem('cc-tracker-push-pending', '1');  // cleared once a push gets through
   pushTimer = setTimeout(() => {
+    pushTimer = null;
     pushToCloud(cfg).then(ts => {
       setSyncStatusText(`Synced ${timeAgo(ts)}`);
       showSyncError(null);
@@ -8379,7 +8499,7 @@ function scheduleCloudPush() {
   }, 1500);
 }
 
-async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: true }) {
+async function checkForNewerCloudData(cfg, { applyIfNewer = true, rethrow = false } = {}) {
   try {
     const row = await pullFromCloud(cfg);
     if (!row) return;
@@ -8394,7 +8514,7 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
     const cardMerge = mergeCardsAndTombstones(
       cards, cardDeletions,
       cloudPayload.cards, cloudPayload.cardDeletions,
-      cloudIsNewerForCards
+      cloudIsNewerForCards, lastPlaidSyncAt, cloudPayload.lastPlaidSyncAt
     );
     if (JSON.stringify(cardMerge.cards) !== JSON.stringify(cards)) changed = true;
     if (JSON.stringify(cardMerge.cardDeletions) !== JSON.stringify(cardDeletions)) changed = true;
@@ -8440,6 +8560,7 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
     creditScores = mergedCreditScores;
 
     if (changed) {
+      rememberCards(); // merged, not edited here
       saveData(); // persists locally and schedules pushing the merged (now-complete) set back up
       render();
       renderReserves();
@@ -8450,13 +8571,18 @@ async function checkForNewerCloudData(cfg, { applyIfNewer } = { applyIfNewer: tr
     localStorage.setItem('cc-tracker-last-cloud-ts', cloudTs);
     setSyncStatusText(`Synced ${timeAgo(cloudTs)}`);
     showSyncError(null);
+    // An earlier push didn't get through (offline, or the app closed first): try again.
+    if (!pushTimer && localStorage.getItem('cc-tracker-push-pending')) scheduleCloudPush();
   } catch (err) {
+    if (rethrow) throw err;
     showSyncError("Couldn't reach your sync database — check your connection. Your data is still safe locally.");
     console.error(err);
   }
 }
 
+// Saves without counting as an edit: nothing is stamped newer and nothing is pushed.
 function saveLocalOnly() {
+  rememberCards();
   localStorage.setItem('cc-tracker-cards-v2', JSON.stringify(cards));
   localStorage.setItem('cc-tracker-history-v2', JSON.stringify(history));
   localStorage.setItem('cc-tracker-reserves-v2', JSON.stringify(reserves));
@@ -8938,36 +9064,10 @@ document.getElementById('sync-connect-btn').addEventListener('click', async () =
   btn.textContent = 'Connecting…';
   const cfg = { url, key, code };
   try {
-    const row = await pullFromCloud(cfg);
-    if (row) {
-      // Merge instead of forcing an either/or choice — nothing on either device gets lost.
-      const cloudPayload = row.payload || {};
-      const localTs = localStorage.getItem('cc-tracker-data-ts');
-      if (!localTs || new Date(row.updated_at) > new Date(localTs)) {
-        if (Array.isArray(cloudPayload.cards) && cards.length === 0) {
-          // This device has no cards of its own yet — safe to just take the cloud's.
-          cards = cloudPayload.cards;
-        }
-      }
-      history = mergeArraysById(history, cloudPayload.history);
-      reserves = mergeArraysById(reserves, cloudPayload.reserves);
-      rewards = mergeArraysById(rewards, cloudPayload.rewards);
-      achievements = mergeArraysById(achievements, cloudPayload.achievements);
-      celebrated = Array.from(new Set([...(celebrated || []), ...(cloudPayload.celebrated || [])]));
-      saveData();
-      const ts = localStorage.getItem('cc-tracker-data-ts');
-      await supabaseRequest(cfg, 'POST', { 'Prefer': 'resolution=merge-duplicates,return=minimal' }, [{
-        sync_code: cfg.code, payload: buildSyncPayload(), updated_at: ts
-      }]);
-      localStorage.setItem('cc-tracker-last-cloud-ts', ts);
-    } else {
-      const ts = localStorage.getItem('cc-tracker-data-ts') || new Date().toISOString();
-      localStorage.setItem('cc-tracker-data-ts', ts);
-      await supabaseRequest(cfg, 'POST', { 'Prefer': 'resolution=merge-duplicates,return=minimal' }, [{
-        sync_code: cfg.code, payload: buildSyncPayload(), updated_at: ts
-      }]);
-      localStorage.setItem('cc-tracker-last-cloud-ts', ts);
-    }
+    // Same merge as every later sync: nothing on either side is lost, and a failed read stops
+    // here before anything is written.
+    await checkForNewerCloudData(cfg, { rethrow: true });
+    await pushToCloud(cfg);
     setSyncConfig(cfg);
     renderSyncUI();
     render();
@@ -9361,8 +9461,7 @@ function buildReminderSchedule() {
     const dueNow = minDueNow(c);
     for (let cycle = 0; cycle < 2; cycle++) {
       if (cycle === 0 && !(dueNow > 0.005)) continue;   // this bill's minimum is paid (or there is none)
-      const due = new Date(c.dueDate + 'T09:00:00');
-      if (cycle) due.setMonth(due.getMonth() + cycle);
+      const due = addMonths(new Date(c.dueDate + 'T09:00:00'), cycle, dueDayOf(c));
       REMINDER_DAYS.forEach(d => {
         const at = new Date(due); at.setDate(at.getDate() - d);
         if (at.getTime() < now - 3600000 || at.getTime() > horizon) return;
@@ -10039,7 +10138,7 @@ function v2Sim(budget, strategy) {
     const paid = {}; active.forEach(c => { paid[c.id] = 0; });
     active.forEach(c => { const pay = Math.min(planMinimum(c, months, start[c.id], interestOf[c.id]), balances[c.id], left); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; });
     const ic = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months) > 0.005);
-    for (const c of getStrategyOrder(ic, strategy)) { if (left <= 0.005) break; const pay = Math.min(left, balances[c.id]); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; }
+    for (const c of getStrategyOrder(ic, strategy, months, balances)) { if (left <= 0.005) break; const pay = Math.min(left, balances[c.id]); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; }
     const zc = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months) <= 0.005);
     allocateBalancedZeroApr(zc, balances, paid, left, months);
     cards.forEach(c => { if (payoff[c.id] == null && c.balance > 0.005 && balances[c.id] <= 0.01) payoff[c.id] = months; });
@@ -10216,16 +10315,23 @@ function rewardsCheck(days = 90) {
   const since = Date.now() - days * 86400000;
   const rows = {};
   let missed = 0, earned = 0;
-  (bankData.transactions || []).forEach(t => {
-    if (t.pending || !(t.amount > 0) || (t.category && NOT_SPENDING.includes(t.category))) return;
+  // Rotating 5% stops at $1,500 a quarter, then pays the base rate.
+  const rotated = {};
+  const capKey = (c, d) => `${c.id}|${quarterKey(d)}`;
+  const capped = (c, rate, d) => rate && rate.rotating && (rotated[capKey(c, d)] || 0) >= 1500 ? { pct: cardRateProfile(c).base, rotating: false } : rate;
+  [...(bankData.transactions || [])].sort((x, y) => String(x.date).localeCompare(String(y.date))).forEach(t => {
+    // Interest and fees earn nothing
+    if (t.pending || !(t.amount > 0) || t.category === 'BANK_FEES' || (t.category && NOT_SPENDING.includes(t.category))) return;
     const a = bankAccountFor(t.accountId);
     if (a.kind !== 'card') return;
-    const d = txnDay(t);
-    if (d.getTime() < since) return;
     const card = live.find(c => c.id === a.cardId);
+    if (!card) return;
+    const d = txnDay(t);
     const b = spendBucket(t);
-    const used = cardRate(card, b, d);
-    const best = bestCardFor(b, d, known);
+    const used = capped(card, cardRate(card, b, d), d);
+    if (used && used.rotating) rotated[capKey(card, d)] = (rotated[capKey(card, d)] || 0) + t.amount;
+    if (d.getTime() < since) return;
+    const best = known.map(c => ({ card: c, ...capped(c, cardRate(c, b, d), d) })).sort((x, y) => y.pct - x.pct)[0];
     const r = rows[b] || (rows[b] = { bucket: b, spend: 0, byCard: {}, missed: 0, earned: 0 });
     r.spend += t.amount;
     r.byCard[a.cardId] = (r.byCard[a.cardId] || 0) + t.amount;
@@ -10301,7 +10407,7 @@ function renderV2Rewards() {
       const dot = c => `<i class="dot" style="background:${esc((c && c.color) || '#5B6B7F')}"></i>`;
       const line = r.missed >= 0.5 && best && (!usedNow || best.pct > usedNow.pct)
         ? `<span class="s swap">${dot(best.card)}Switch to ${esc(best.card.name)}, ${best.pct}%${best.rotating ? ' (activate it)' : ''}</span><span class="g tone-good">+${fmt(r.missed)}</span>`
-        : `<span class="s">${dot(mostly)}${mostly ? esc(mostly.name) : 'Your card'}${usedNow ? `, ${usedNow.pct}%` : ''}</span><span class="g ok">Best card ✓</span>`;
+        : `<span class="s">${dot(mostly)}${mostly ? esc(mostly.name) : 'Your card'}${usedNow ? `, ${usedNow.pct}%` : ''}</span>${r.missed >= 0.5 ? `<span class="g">Missed ${fmt(r.missed)}</span>` : '<span class="g ok">Best card ✓</span>'}`;
       return `<div class="v2rw-crow"><div class="t"><span class="n">${SPEND_BUCKETS[r.bucket]}</span><span class="a">${fmt(r.spend)}</span></div><div class="b">${line}</div></div>`;
     }).join('');
     const more = list.length > 5 ? `<button type="button" class="nw-link" data-v2-rw-all>${open ? 'Show less' : `Show all ${list.length}`}</button>` : '';

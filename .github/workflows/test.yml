@@ -27,3 +27,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: App smoke test (demo mode, phone and desktop)
         run: node tests/smoke.mjs
+      - name: Sync and backup tests (fake cloud)
+        run: node tests/sync.test.mjs
