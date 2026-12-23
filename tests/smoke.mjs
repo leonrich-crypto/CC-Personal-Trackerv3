@@ -96,6 +96,38 @@ for (const size of sizes) {
     if (!/\$0\.00/.test(paidNote[1]) && !paidNote[0].includes(`paid ${paidNote[1]}`)) errors.push(`Planner does not show the ${paidNote[1]} Trends says was paid`);
   }
 
+  // Debt chart lines sit where the numbers say, and hiding or moving a section works and can be undone.
+  if (hasTrends) {
+    const bad = await page.evaluate(async () => {
+      const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+      switchTab('trends');
+      for (const r of ['m', '90', '0']) {
+        document.querySelector(`#trend-range [data-range="${r === '90' ? '90' : r}"]`).click();
+        await wait(500);
+        const owe = chart.data.datasets.find(d => d.label === 'You owe'), plan = chart.data.datasets.find(d => d.label === 'Plan');
+        if (!plan) { out.push(`No plan line on ${r}`); continue; }
+        const i = owe.data.findLastIndex(v => v != null), pt = chart.getDatasetMeta(chart.data.datasets.indexOf(owe)).data[i];
+        if (Math.abs(owe.data[i] - totalOwed()) > 0.02) out.push(`Chart ${r} ends at ${owe.data[i]}, owed ${totalOwed()}`);
+        if (Math.abs(pt.y - chart.scales.y.getPixelForValue(owe.data[i])) > 2 || Math.abs(pt.x - chart.scales.x.getPixelForValue(i)) > 2) out.push(`Chart ${r} is drawn in the wrong place`);
+        if (r === '0' && plan.data[plan.data.length - 1] > 1) out.push('Plan line does not reach zero');
+        if (r === 'm' && !chart.data.datasets.some(d => d.label === 'Last month')) out.push('No last month line');
+      }
+      if (document.getElementById('nw-interest').hidden) out.push('Interest missing');
+      if (!document.querySelector('#nw-spend .nw-cat .d')) out.push('No change per category');
+      switchTab('overview'); openV2('layout');
+      const shown = id => document.getElementById(id).getBoundingClientRect(), tap = k => document.querySelector(`[data-lay="overview|${k}"]`).click();
+      tap('safe|up'); tap('safe|up'); tap('cash|sw');
+      if (!(shown('v2-safe').top < shown('nw-cards').top)) out.push('Moving a section did nothing');
+      if (shown('nw-cash').height) out.push('Hidden section still shows');
+      if (document.querySelector('[data-lay="overview|due|sw"]')) out.push('Due soon can be hidden');
+      document.querySelector('[data-lay="reset||"]').click();
+      if (!(shown('nw-cards').top < shown('v2-safe').top) || !shown('nw-cash').height) out.push('Standard layout did not come back');
+      closeV2();
+      return out;
+    });
+    errors.push(...bad);
+  }
+
   // Money functions return sane numbers on demo data.
   const checks = await page.evaluate(() => {
     try {

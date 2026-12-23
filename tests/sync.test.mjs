@@ -145,12 +145,13 @@ const full = () => ({ payload: { cards: [card({ balance: 400, lastPlaidBalance: 
 // 9. Each plan setting syncs by its own time: a newer cushion here must not undo a newer amount from elsewhere.
 {
   const cloud = { row: full() };
-  cloud.row.payload.planPrefs = { budget: 900, keep: 100, strat: 'snowball', at: ago(1), t: { budget: ago(1), keep: ago(9), strat: ago(1) } };
+  cloud.row.payload.planPrefs = { budget: 900, keep: 100, strat: 'snowball', at: ago(1), t: { budget: ago(1), keep: ago(9), strat: ago(1), layout: ago(1) },
+    layout: { trends: { order: ['score', 'nope', '<img>'], off: ['spend'] }, overview: { off: ['due'] }, evil: { off: ['x'] } } };
   const p = await device(cloud, synced({ 'cc-tracker-cards-v2': [card()], 'cc-tracker-data-ts': ago(24),
     'cc-tracker-plan-prefs': { budget: 500, keep: 350, strat: 'avalanche', at: ago(0.5), t: { budget: ago(20), keep: ago(0.5), strat: ago(20) } } }));
   await wait(p, 3500);
-  const got = await p.evaluate(() => [planPrefs.budget, planPrefs.keep, v2Strategy()].join());
-  check('each plan setting keeps its newest change', got === '900,350,snowball', got);
+  const got = await p.evaluate(() => [planPrefs.budget, planPrefs.keep, v2Strategy(), Object.keys(planPrefs.layout).join('+'), planPrefs.layout.trends.order.slice(0, 2).join('+'), planPrefs.layout.trends.off.join('+')].join());
+  check('each plan setting keeps its newest change', got === '900,350,snowball,trends,score+debt,spend', got);
 }
 // 10. Reset clears this device and turns sync off, so the old data can't come back; the cloud copy stays.
 {

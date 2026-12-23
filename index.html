@@ -2235,6 +2235,86 @@
   html.v2 body #v2-settings .v2-row { min-height: 48px; }
   html.v2 body #v2-settings .v2-title { margin: 0 0 16px; }
 
+  html.v2 body #v2-settings .v2-row .lbl { white-space: nowrap; }
+  html.v2 body #v2-settings .v2-row .val { flex: 0 1 auto; max-width: none; min-width: 0; }
+  /* A page's name sits in the bar only, like iPhone Settings; the big title is for the first screen */
+  html.v2 body #v2-settings .v2-page:not([data-page="root"]) > .v2-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+  html.v2 body #v2-settings .v2-page:not([data-page="root"]) { padding-top: 12px; }
+  html.v2 body #v2-settings .v2-row.act { color: var(--accent); }
+  html.v2 body #v2-settings .v2-row.lay .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  html.v2 body #v2-settings .v2-row.lay { gap: 0; padding-right: 12px; cursor: default; }
+  html.v2 body #v2-settings .v2-row.lay.off .lbl { color: var(--text-muted); }
+  html.v2 body #v2-settings .mv { flex: none; width: 40px; height: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-secondary); }
+  html.v2 body #v2-settings .mv svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  html.v2 body #v2-settings .mv[disabled] { opacity: .25; }
+  html.v2 body #v2-settings .lay .val { flex: none; width: 60px; text-align: right; font-size: var(--t-sub); }
+  html.v2 body #v2-settings .sw { position: relative; flex: none; width: 50px; height: 30px; min-height: 30px; margin-left: 10px; padding: 0; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--text-primary) 22%, transparent); transition: background-color .2s ease-out; }
+  html.v2 body #v2-settings .sw::after { content: ''; position: absolute; inset: -7px 0; }
+  html.v2 body #v2-settings .sw i { position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+  html.v2 body #v2-settings .sw[aria-checked="true"] { background: var(--success); }
+  html.v2 body #v2-settings .sw[aria-checked="true"] i { transform: translateX(20px); }
+  @media (prefers-reduced-motion: reduce) { html.v2 body #v2-settings .sw, html.v2 body #v2-settings .sw i { transition: none; } }
+  html.v2 body .v2-edit { display: block; width: 100%; text-align: center; margin: 18px 0 4px; min-height: 44px; font-weight: 400; }
+  .v2-own-order > .nw-grid > .v2-group { display: none !important; }
+  @media (min-width: 900px) { html.v2 .nw-grid.v2-own { display: block; } }
+  html.v2 .nw-grid.v2-own[hidden], html.v2 #v2-bycard[hidden] { display: none; }
+
+  /* Debt chart: what the lines are, and whether you're on plan */
+  html.v2 body #v2-chart-note .say { font-size: var(--t-sub); color: var(--text-secondary); margin: 0 0 2px; }
+  html.v2 body #v2-chart-note .say b { font-weight: 600; }
+  #v2-chart-keyrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 6px; }
+  html.v2 body #v2-chart-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: var(--t-foot); color: var(--text-secondary); }
+  html.v2 #trend-legend .legend-item:last-child { display: none !important; }
+  #v2-chart-key span { display: inline-flex; align-items: center; gap: 6px; }
+  #v2-chart-key i { width: 18px; border-top: 2.5px solid var(--accent); }
+  #v2-chart-key i.p { border-top: 2px dashed var(--success); }
+  #v2-chart-key i.l { border-top: 2px dotted var(--text-secondary); }
+  html.v2 body #v2-chart-foot { margin: 10px 0 0; }
+
+  html.v2 body .nw-cats.has-d .nw-cat { grid-template-columns: 108px minmax(20px, 1fr) auto 50px; gap: 8px; }
+  html.v2 body .nw-cat .d { font-size: var(--t-foot); color: var(--text-muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  html.v2 body .nw-cat .d.up { color: var(--warning); }
+  html.v2 body .nw-cat .d.dn { color: var(--success); }
+  html.v2 .v2-int { height: 120px; }
+  html.v2 .v2-int .pair i { width: 22px; background: var(--warning); }
+  html.v2 body .v2-int .m b { font-size: var(--t-foot); font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+
+  /* Bank connection: your banks first, one clear block each, then the actions as rows */
+  html.v2 body #v2-settings #plaid-box { display: flex; flex-direction: column; padding: 0 !important; background: none !important; }
+  html.v2 body #v2-settings #plaid-box > * { max-width: none; }
+  html.v2 body #v2-settings #plaid-connections-list { order: 1; margin: 0 0 22px; border: 0; border-radius: 14px; background: var(--surface); }
+  html.v2 body #v2-settings #plaid-secret-setup { order: 2; padding: 16px 16px 4px; border-radius: 14px; background: var(--surface); margin-bottom: 22px; }
+  html.v2 body #v2-settings .bank-actions-row { order: 3; display: block; margin: 0; border-radius: 14px; background: var(--surface); overflow: hidden; }
+  html.v2 body #v2-settings #plaid-last-sync { order: 4; margin: 8px 16px 0; }
+  html.v2 body #v2-settings #plaid-status { order: 5; margin: 4px 16px 0; }
+  html.v2 body #v2-settings #plaid-last-sync:empty, html.v2 body #v2-settings #plaid-status:empty { display: none; }
+  html.v2 body #v2-settings #plaid-sync-details { order: 6; margin: 22px 0 0; padding: 4px 16px; border-radius: 14px; background: var(--surface); }
+  html.v2 body #v2-settings #plaid-secret-change-wrap { order: 7; margin: 22px 0 0 !important; }
+  html.v2 body #v2-settings #plaid-disconnect-wrap { order: 8; margin: 22px 0 0 !important; }
+  html.v2 body #v2-settings .bank-actions-row button, html.v2 body #v2-settings :is(#plaid-secret-change-wrap, #plaid-disconnect-wrap) button { display: block; width: 100%; min-height: 48px; margin: 0; padding: 0 16px; border: 0; border-radius: 0; background: var(--surface); color: var(--accent); text-align: left; text-decoration: none; font-size: var(--t-body); font-weight: 400; }
+  html.v2 body #v2-settings #plaid-disconnect-btn { color: var(--danger) !important; }
+  html.v2 body #v2-settings :is(#plaid-secret-change-wrap, #plaid-disconnect-wrap) button { border-radius: 14px; }
+  html.v2 body #v2-settings :is(#plaid-sync-btn, #plaid-connect-btn, .bank-signin) { color: var(--accent) !important; }
+  html.v2 body #v2-settings #plaid-sync-btn { font-weight: 600; }
+  html.v2 body #v2-settings #plaid-sync-btn + #plaid-connect-btn { background: linear-gradient(var(--v2-line), var(--v2-line)) no-repeat 16px 0 / calc(100% - 16px) 1px, var(--surface); }
+  html.v2 body #v2-settings .bank-row { flex-wrap: wrap; align-items: flex-start; gap: 0 10px; padding: 12px 16px 4px; border: 0; }
+  html.v2 body #v2-settings .bank-row + .bank-row { background: linear-gradient(var(--v2-line), var(--v2-line)) no-repeat 16px 0 / calc(100% - 16px) 1px; }
+  html.v2 body #v2-settings .bank-row .bank-dot { margin-top: 7px; }
+  html.v2 body #v2-settings .bank-main { flex: 1 1 calc(100% - 30px); }
+  html.v2 body #v2-settings .bank-main b { font-size: var(--t-body); font-weight: 600; white-space: normal; }
+  html.v2 body #v2-settings .bank-main small { font-size: var(--t-sub); }
+  html.v2 body #v2-settings .bank-row .bank-row-actions { width: 100%; padding-left: 18px; gap: 22px; }
+  html.v2 body #v2-settings .bank-row .bank-row-actions button { min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--t-sub); font-weight: 400; text-decoration: none; }
+  html.v2 body #v2-settings .bank-row .bank-row-actions .bank-signin { font-weight: 600; }
+  html.v2 body #v2-settings .bank-row .bank-row-actions [data-disconnect-item] { color: var(--text-secondary); }
+
+  /* Settings pages: actions as list rows, not loose buttons */
+  html.v2 body #v2-settings .data-actions { display: block; margin: -16px; }
+  html.v2 body #v2-settings .data-actions button { display: block; width: 100%; min-height: 48px; padding: 0 16px; border: 0; border-radius: 0; background: none; text-align: left; font-size: var(--t-body); font-weight: 400; color: var(--accent); }
+  html.v2 body #v2-settings .data-actions button + button, html.v2 body #v2-settings .data-danger .reset-link { background: linear-gradient(var(--v2-line), var(--v2-line)) no-repeat 16px 0 / calc(100% - 16px) 1px; }
+  html.v2 body #v2-settings .data-danger { display: block; margin: 16px -16px -16px; padding: 0; border: 0; }
+  html.v2 body #v2-settings .data-danger .reset-link { display: block; width: 100%; min-height: 48px; padding: 0 16px; margin: 0; text-align: left; text-decoration: none; font-size: var(--t-body); }
+
   /* Light mode: four small texts that were under 4.5:1 */
   html.v2:not([data-theme="dark"]) body .tone-ok { color: var(--success) !important; }
   html.v2:not([data-theme="dark"]) body .txn-icon:is(.in, .down) { color: color-mix(in srgb, var(--success) 80%, var(--text-primary)); }
@@ -2743,7 +2823,7 @@
       <button class="reset-link" id="plaid-disconnect-btn" style="color:var(--danger)">Disconnect all banks</button>
     </p>
     <p id="plaid-secret-change-wrap" style="margin:6px 0 0;display:none">
-      <button class="reset-link" id="plaid-secret-change-btn" type="button">Change app secret</button>
+      <button class="reset-link" id="plaid-secret-change-btn" type="button">Change bank key</button>
     </p>
   </div>
 
@@ -2897,7 +2977,7 @@ if (DEMO_MODE) {
       [21, 'demo-acct-everyday', 58.4, 'Fuel Stop', 'TRANSPORTATION'], [24, 'demo-acct-travel', 212.3, 'Air Lines', 'TRAVEL'],
       [27, 'demo-acct-everyday', 96.12, 'Green Basket Market', 'FOOD_AND_DRINK'], [38, 'demo-chk', 1100, 'Rent', 'RENT_AND_UTILITIES'],
       [33, 'demo-acct-everyday', 120.5, 'Outlet Store', 'GENERAL_MERCHANDISE'], [36, 'demo-acct-travel', 64, 'Bistro Nine', 'FOOD_AND_DRINK'],
-      [40, 'demo-acct-everyday', 47.25, 'Fuel Stop', 'TRANSPORTATION'], [33, 'demo-chk', 15.99, 'StreamBox', 'ENTERTAINMENT'], [54, 'demo-chk', 58.9, 'Power and Light', 'RENT_AND_UTILITIES']
+      [40, 'demo-acct-everyday', 47.25, 'Fuel Stop', 'TRANSPORTATION'], [10, 'demo-acct-everyday', 17.42, 'Interest charge on purchases', 'BANK_FEES'], [41, 'demo-acct-everyday', 21.08, 'Interest charge on purchases', 'BANK_FEES'], [71, 'demo-acct-everyday', 26.9, 'Interest charge on purchases', 'BANK_FEES'], [33, 'demo-chk', 15.99, 'StreamBox', 'ENTERTAINMENT'], [54, 'demo-chk', 58.9, 'Power and Light', 'RENT_AND_UTILITIES']
     ];
     // The bank lists the same card payments the history has
     demoHistory.filter(h => h.type === 'payment').forEach(h => {
@@ -4866,6 +4946,7 @@ function getTrendRange() {
   try {
     const v = localStorage.getItem('cc-tracker-trend-range');
     if (v === '30' || v === '90' || v === '0') return Number(v);
+    if (v === 'm') return 30;   // the new look's Month view
   } catch (e) {}
   return 90;
 }
@@ -5446,8 +5527,18 @@ function renderNwSpend() {
   const cats = byCategory(thisMonth);
   const top = cats.slice(0, 5);
   const max = Math.max(1, ...top.map(c => c[1]));
+  // Up or down on the same days last month, once the bank's list reaches back that far
+  const reach = txns.reduce((m, t) => Math.min(m, txnDay(t).getTime()), Infinity) <= lastStart.getTime() + 2 * 864e5;
+  const was = Object.fromEntries(byCategory(spendingBetween(lastStart, lastSameDay)));
+  const v2on = document.documentElement.classList.contains('v2');   // runs before V2 is set
+  const chg = (name, amt) => {
+    if (!v2on || !reach) return '';
+    const d = amt - (was[name] || 0);
+    if (Math.abs(d) < 1) return '<span class="d">Same</span>';
+    return `<span class="d ${d > 0 ? 'up' : 'dn'}" aria-label="${fmt(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than last month">${d > 0 ? '▲' : '▼'} $${Math.round(Math.abs(d)).toLocaleString()}</span>`;
+  };
   const bars = top.map(([name, amt]) => `
-    <div class="nw-cat"><span class="k">${esc(name)}</span><span class="bar"><i style="width:${Math.max(3, amt / max * 100).toFixed(1)}%"></i></span><span class="v">${fmt(amt)}</span></div>`).join('');
+    <div class="nw-cat"><span class="k">${esc(name)}</span><span class="bar"><i style="width:${Math.max(3, amt / max * 100).toFixed(1)}%"></i></span><span class="v">${fmt(amt)}</span>${chg(name, amt)}</div>`).join('');
   const recent = [...txns].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 25);
   const listHtml = recent.map(t => {
     const acct = bankAccountFor(t.accountId);
@@ -5470,7 +5561,7 @@ function renderNwSpend() {
     <div class="nw-head"><h3 id="nw-spend-title">Spending in ${monthName}</h3></div>
     <div class="nw-spend-top"><span class="nw-big">${fmt(spent)}</span></div>
     ${vs ? `<p class="nw-muted">${vs}</p>` : ''}
-    ${bars ? `<div class="nw-cats">${bars}</div>` : '<p class="nw-muted">No purchases yet this month.</p>'}`;
+    ${bars ? `<div class="nw-cats${v2on && reach ? ' has-d' : ''}">${bars}</div>${v2on && reach ? '<p class="nw-foot">Arrows compare with the same days last month.</p>' : ''}` : '<p class="nw-muted">No purchases yet this month.</p>'}`;
   let headEl = box.querySelector('.nw-spend-head');
   if (!headEl) {
     box.innerHTML = `<div class="nw-spend-head"></div>
@@ -8487,6 +8578,12 @@ function setSyncConfig(cfg) {
   else localStorage.removeItem('cc-tracker-sync-config');
 }
 
+// What each tab can show, hide and reorder (new look). [id, name, CSS selector, always on]
+const V2_LAYOUT = {
+  overview: { name: 'Overview', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['all', 'Card details', '#nw-allcards']] },
+  trends: { name: 'Trends', move: true, items: [['debt', 'Debt over time', '#v2-debt'], ['flow', 'Used vs paid off', '#nw-month'], ['spend', 'Spending', '#nw-spend'], ['interest', 'Interest charged', '#nw-interest'], ['recap', 'Monthly recap', '#nw-recap-link'], ['credit', 'Credit used', '#nw-credit'], ['score', 'Credit score', '#nw-score'], ['more', 'More detail', '#overview-more']] },
+  rewards: { name: 'Rewards', move: false, items: [['months', 'Earned each month', '#v2-rw > #rw-months'], ['check', 'Card check', '#v2-rw > .v2rw-check'], ['best', 'Which card to use', '#v2-rw > .v2rw-best'], ['bycard', 'By card', '#v2-rw > .v2rw-cards'], ['miles', 'Miles and points', '#loyalty-box'], ['recent', 'Recent activity', '#rw-activity']] }
+};
 // The monthly plan amount and what to keep in checking. One small object, newest change wins,
 // so the debt-free date is the same on every device.
 let planPrefs = cleanPlanPrefs(readJson('cc-tracker-plan-prefs'));
@@ -8494,16 +8591,30 @@ if (!planPrefs.at) {   // before Dec 23, 2026 only the amount was kept, on each 
   const old = parseFloat(localStorage.getItem('cc-tracker-plan-budget'));
   if (old > 0) planPrefs = cleanPlanPrefs({ budget: old, at: '2026-12-01T00:00:00.000Z' });
 }
+// Only names this version knows; null when it is the standard layout for a tab
+function cleanLayout(l) {
+  const out = {};
+  if (!l || typeof l !== 'object') return out;
+  Object.keys(V2_LAYOUT).forEach(t => {
+    const ids = V2_LAYOUT[t].items.map(x => x[0]), pick = a => [...new Set((Array.isArray(a) ? a : []).filter(x => ids.includes(x)))];
+    const have = l[t] || {}, order = pick(have.order);
+    ids.forEach(x => { if (!order.includes(x)) order.push(x); });
+    const off = pick(have.off).filter(x => !V2_LAYOUT[t].items.find(i => i[0] === x)[3]);
+    if (off.length || order.join() !== ids.join()) out[t] = { order, off };
+  });
+  return out;
+}
 function cleanPlanPrefs(p) {
   const out = {};
   if (!p || typeof p !== 'object' || isNaN(new Date(p.at))) return out;
   if (Number(p.budget) > 0) out.budget = Number(p.budget);
   if (p.keep != null && Number(p.keep) >= 0) out.keep = Number(p.keep);
   if (['avalanche', 'snowball', 'hybrid'].includes(p.strat)) out.strat = p.strat;
+  if (p.layout && typeof p.layout === 'object') out.layout = cleanLayout(p.layout);
   out.at = String(p.at).slice(0, 30);
   // When each one was set, so changing the cushion here can't undo a newer plan amount from elsewhere
   out.t = {};
-  ['budget', 'keep', 'strat'].forEach(k => {
+  ['budget', 'keep', 'strat', 'layout'].forEach(k => {
     if (out[k] == null) return;
     const at = p.t && p.t[k];
     out.t[k] = at && !isNaN(new Date(at)) ? String(at).slice(0, 30) : out.at;
@@ -8516,15 +8627,15 @@ function adoptPlanPrefs(p) {
   if (!c.at) return false;
   const next = { ...planPrefs, t: { ...(planPrefs.t || {}) } };
   let changed = false;
-  ['budget', 'keep', 'strat'].forEach(k => {
+  ['budget', 'keep', 'strat', 'layout'].forEach(k => {
     if (c[k] == null || (next.t[k] && new Date(c.t[k]) <= new Date(next.t[k]))) return;
-    if (next[k] !== c[k]) changed = true;
+    if (JSON.stringify(next[k]) !== JSON.stringify(c[k])) changed = true;
     next[k] = c[k]; next.t[k] = c.t[k];
   });
   if (!next.at || new Date(c.at) > new Date(next.at)) next.at = c.at;
   planPrefs = next;
   localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs));
-  if (changed) applyPlanStrategy();
+  if (changed) { applyPlanStrategy(); if (window.v2ApplyLayout) v2ApplyLayout(); }
   return changed;
 }
 function applyPlanStrategy() {
@@ -8535,7 +8646,7 @@ function applyPlanStrategy() {
 }
 function setPlanPrefs(change, quiet) {
   const at = new Date().toISOString(), t = { ...(planPrefs.t || {}) };
-  ['budget', 'keep', 'strat'].forEach(k => { if (change[k] != null) t[k] = at; });
+  ['budget', 'keep', 'strat', 'layout'].forEach(k => { if (change[k] != null) t[k] = at; });
   planPrefs = { ...planPrefs, ...change, at, t };
   try { localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs)); } catch (e) {}
   if (!quiet) saveData();
@@ -8953,7 +9064,7 @@ function plaidFetchHeaders(extra) {
   return { 'x-app-secret': getPlaidAppSecret(), ...(extra || {}) };
 }
 
-// Set when a Worker answers 401 (the secret changed in Cloudflare) or Leon taps "Change app secret".
+// Set when a Worker answers 401 (the secret changed in Cloudflare) or Leon taps "Change bank key".
 var plaidSecretRejected = false, plaidSecretChanging = false;
 function refreshPlaidSecretSetupUI() {
   const setupBox = document.getElementById('plaid-secret-setup');
@@ -9278,7 +9389,9 @@ function renderBankList(connections) {
     if (c.bankAccounts) extra.push(`${c.bankAccounts} bank account${c.bankAccounts === 1 ? '' : 's'}`);
     if (c.transactions === 'ok') extra.push('transactions on');
     else if (c.transactions === 'pending') extra.push('transactions loading');
-    if (st.kind === 'ok') sub = [`${st.cards} card${st.cards === 1 ? '' : 's'}`, ...extra].join(', ') + ', up to date';
+    if (st.kind === 'ok') sub = document.documentElement.classList.contains('v2')
+      ? [st.cards || !c.bankAccounts ? `${st.cards} card${st.cards === 1 ? '' : 's'}` : '', ...extra.filter(x => x !== 'transactions on')].filter(Boolean).join(', ')
+      : [`${st.cards} card${st.cards === 1 ? '' : 's'}`, ...extra].join(', ') + ', up to date';
     else if (st.kind === 'login') sub = twice ? 'Connected twice. Sign in again, or remove this one.' : 'Sign in again to keep syncing';
     else if (st.kind === 'error') sub = `Couldn’t sync: ${st.error || 'unknown problem'}`;
     else sub = ['Connected', ...extra].join(', ');
@@ -10350,6 +10463,7 @@ function setLook(on) {
   location.replace(u.toString());
 }
 const V2_PAGES = {
+  layout: { title: 'What you see', box: 'v2-layout', foot: 'Hide what you don’t use, and move what matters to the top. The same on every synced device. Hidden sections keep their data.' },
   bank: { title: 'Bank connection', box: 'plaid-box', foot: 'Balances, due dates and statements come from your banks. Checked once a day, or tap Sync now.' },
   sync: { title: 'Sync', box: 'sync-box', foot: 'Keeps your phone and computer the same. Use the same sync code on each device.' },
   lock: { title: 'App lock', box: 'lock-box', foot: 'Asks for Face ID when the app opens. It hides the screen; it doesn’t encrypt your data.' },
@@ -10361,9 +10475,13 @@ const V2_PAGES = {
 function v2Status(key) {
   try {
     if (key === 'bank') {
-      const t = (document.getElementById('plaid-last-sync') || {}).textContent || '';
-      return lastPlaidSyncAt ? t.replace(/^Last (bank )?sync(ed)?:?\s*/i, '') || 'Connected' : 'Not connected';
+      const last = lastBankSync();
+      if (last && (last.errors || []).some(x => x.login)) return 'Sign in needed';
+      if (!lastPlaidSyncAt) return 'Not connected';
+      const ago = timeAgo(lastPlaidSyncAt);
+      return ago === 'just now' ? 'Just now' : ago;
     }
+    if (key === 'layout') return Object.keys(planPrefs.layout || {}).length ? 'Yours' : 'Standard';
     if (key === 'sync') return getSyncConfig() ? 'On' : 'Off';
     if (key === 'lock') return getLockCfg() ? 'On' : 'Off';
     if (key === 'reminders') return getRemCfg() ? 'On' : 'Off';
@@ -10393,10 +10511,12 @@ function renderV2Settings() {
     <h1 class="v2-title">Settings</h1>
     <p class="v2-gl">Connections</p>
     <div class="v2-group">${row('bank')}${row('sync')}</div>
-    <p class="v2-gl">This phone</p>
-    <div class="v2-group">${row('lock')}${row('reminders')}
+    <p class="v2-gl">Look</p>
+    <div class="v2-group">${row('layout')}
       <div class="v2-row" style="cursor:default"><span class="lbl">Theme</span><span class="v2-seg" role="group" aria-label="Theme"><button type="button" data-v2-theme="auto" class="${theme === 'auto' ? 'on' : ''}">Auto</button><button type="button" data-v2-theme="dark" class="${theme === 'dark' ? 'on' : ''}">Dark</button><button type="button" data-v2-theme="light" class="${theme === 'light' ? 'on' : ''}">Light</button></span></div>
     </div>
+    <p class="v2-gl">This device</p>
+    <div class="v2-group">${row('lock')}${row('reminders')}</div>
     <p class="v2-gl">Cards and data</p>
     <div class="v2-group">${row('deleted')}${row('data')}${row('rwtools')}</div>
     <div class="v2-group"><button type="button" class="v2-row" data-v2-old><span class="lbl">Back to the old look</span></button></div>`);
@@ -10412,6 +10532,7 @@ function openV2(page) {
   document.getElementById('v2-back').textContent = page ? '‹ Settings' : '';
   document.getElementById('v2-bar-title').textContent = page ? V2_PAGES[page].title : '';
   if (!page) renderV2Settings();
+  if (page === 'layout') renderV2Layout();
   if (page === 'deleted') { try { renderDeletedCards(); } catch (e) {} }
   const dcEmpty = document.getElementById('v2-dc-empty');
   if (dcEmpty) dcEmpty.hidden = cardDeletions.some(d => d.deleted && !d.forgotten);
@@ -10504,28 +10625,31 @@ function v2PlanBudget() {
 }
 function v2Strategy() { const el = document.getElementById('strategy-select'); return el ? el.value : 'avalanche'; }
 // Same month-by-month plan as simulateAvalanche, but it also notes the month each card is paid off.
-function v2Sim(budget, strategy) {
-  const balances = {}, payoff = {};
-  cards.forEach(c => { balances[c.id] = c.balance; });
+// from = { bal, ago }: start from earlier balances, that many months back (for the planned line)
+function v2Sim(budget, strategy, from) {
+  const balances = {}, payoff = {}, ago = from ? from.ago : 0;
+  cards.forEach(c => { balances[c.id] = from ? from.bal[c.id] || 0 : c.balance; });
+  const totals = [Object.values(balances).reduce((a, b) => a + Math.max(0, b), 0)];
   let totalInterest = 0, months = 0;
   while (Object.values(balances).some(b => b > 0.01) && months < 600) {
     months++;
     const start = {}, interestOf = {};
     cards.forEach(c => {
       start[c.id] = balances[c.id]; interestOf[c.id] = 0;
-      if (balances[c.id] > 0) { const i = balances[c.id] * (getEffectiveApr(c, months) / 100 / 12); balances[c.id] += i; interestOf[c.id] = i; totalInterest += i; }
+      if (balances[c.id] > 0) { const i = balances[c.id] * (getEffectiveApr(c, months - ago) / 100 / 12); balances[c.id] += i; interestOf[c.id] = i; totalInterest += i; }
     });
     let left = budget;
     const active = cards.filter(c => balances[c.id] > 0.005);
     const paid = {}; active.forEach(c => { paid[c.id] = 0; });
-    active.forEach(c => { const pay = Math.min(planMinimum(c, months, start[c.id], interestOf[c.id]), balances[c.id], left); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; });
-    const ic = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months) > 0.005);
+    active.forEach(c => { const pay = Math.min(planMinimum(c, from ? months + 1 : months, start[c.id], interestOf[c.id]), balances[c.id], left); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; });
+    const ic = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months - ago) > 0.005);
     for (const c of getStrategyOrder(ic, strategy, months, balances)) { if (left <= 0.005) break; const pay = Math.min(left, balances[c.id]); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; }
-    const zc = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months) <= 0.005);
+    const zc = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months - ago) <= 0.005);
     allocateBalancedZeroApr(zc, balances, paid, left, months);
     cards.forEach(c => { if (payoff[c.id] == null && c.balance > 0.005 && balances[c.id] <= 0.01) payoff[c.id] = months; });
+    totals.push(Object.values(balances).reduce((a, x) => a + Math.max(0, x), 0));
   }
-  return { months, totalInterest, payoff };
+  return { months, totalInterest, payoff, totals };
 }
 function v2MonthLabel(n, long) { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() + n); return t.toLocaleDateString('en-US', { month: long ? 'long' : 'short', year: 'numeric' }); }
 function v2PlanFinish(budget) {
@@ -11065,7 +11189,7 @@ function v2Collapse(el, close, reopen) {
 }
 
 // Overview summaries: one line each, tap to open
-const V2_SUMS = ['nw-month', 'nw-score', 'nw-credit', 'nw-cash', 'nw-spend'];   // nw-flow is part of nw-month now
+const V2_SUMS = ['nw-month', 'nw-score', 'nw-credit', 'nw-cash', 'nw-spend', 'nw-interest'];   // nw-flow is part of nw-month now
 function v2OpenSums() { try { return JSON.parse(localStorage.getItem('cc-tracker-nw-open') || '["nw-month"]'); } catch (e) { return []; } }
 function renderV2Sums() {
   const open = v2OpenSums();
@@ -11078,6 +11202,7 @@ function renderV2Sums() {
     try {
       if (id === 'nw-credit') { const b = el.querySelector('.nw-big'), r = el.querySelector('.nw-badge'); v = b ? `${b.textContent.trim()} used${r ? ' · ' + r.textContent.trim() : ''}` : ''; }
       if (id === 'nw-spend') { const b = el.querySelector('.nw-big'); v = b ? b.textContent.trim() : ''; }
+      if (id === 'nw-interest') v = `${fmt(parseFloat(el.dataset.now || '0'))} this month`;
       if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; }
       if (id === 'nw-score') { const sc = liveScores()[0]; v = sc ? `${sc.score} · ${creditScoreRating(sc.score).name}` : 'Add yours'; if (sc && Date.now() - new Date(sc.date) > 32 * 864e5) v = `${sc.score} · update due`; }
     } catch (e) {}
@@ -11145,22 +11270,164 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 
 // Debt over time: one total line; "By card" shows the stack
 let v2ChartByCard = false;
+// Where the plan said you would be. It starts on the 1st of the month the plan amount was last set
+// (this month if it never was), from what each card owed that day, with no new charges.
+function v2PlanLine() {
+  const first = history.filter(h => !h.deleted).reduce((m, h) => Math.min(m, new Date(h.date).getTime()), Infinity);
+  if (!isFinite(first)) return null;
+  const now = new Date(), setAt = planPrefs.t && planPrefs.t.budget ? new Date(planPrefs.t.budget) : now;
+  let start = new Date(Math.min(setAt, now)); start = new Date(start.getFullYear(), start.getMonth(), 1, 12);
+  if (first > start.getTime()) { start = new Date(first); start.setHours(23, 59, 0, 0); }
+  const bal = {};
+  cards.forEach(c => { bal[c.id] = getCardStartBalance(c.id); });
+  history.forEach(h => { if (!h.deleted && new Date(h.date) < start && bal[h.cardId] != null) bal[h.cardId] += h.type === 'payment' ? -h.amount : h.amount; });
+  const MONTH = 30.4375 * 864e5;
+  const sim = v2Sim(v2PlanBudget(), v2Strategy(), { bal, ago: Math.max(0, Math.round((now - start) / MONTH)) });
+  if (sim.months >= 600 || !(sim.totals[0] > 0.5)) return null;
+  const at = d => {
+    const m = (d - start) / MONTH;
+    if (m < -0.04) return null;
+    const i = Math.floor(Math.max(0, m)), a = sim.totals[i], b = sim.totals[i + 1];
+    return a == null ? 0 : b == null ? a : a + (b - a) * (Math.max(0, m) - i);
+  };
+  return { start, at, months: sim.months };
+}
 function v2StyleChart() {
   if (!chart || !chart.data) return;
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8CC3FC';
-  chart.data.datasets.forEach(ds => {
-    if (ds.label === 'Total') {
-      ds.borderColor = accent; ds.borderWidth = 2.5;
-      ds.backgroundColor = v2ChartByCard ? 'transparent' : accent + '26';
-      ds.fill = v2ChartByCard ? false : 'origin';
-      ds.pointHoverBackgroundColor = accent;
-    } else ds.hidden = !v2ChartByCard;
+  const css = getComputedStyle(document.documentElement), accent = css.getPropertyValue('--accent').trim() || '#8CC3FC';
+  const soft = css.getPropertyValue('--text-secondary').trim() || '#9A9AAE';
+  const month = getTrendRange() === 30, byCard = v2ChartByCard && !month;
+  const ds = chart.data.datasets, total = ds.find(d => d.label === 'Total' || d.label === 'You owe');
+  const line = (label, data, color, dash) => ({ label, data, stack: label, borderColor: color, backgroundColor: 'transparent', borderWidth: 2, borderDash: dash, borderCapStyle: 'round', fill: false, tension: 0, spanGaps: false, pointRadius: 0, pointHoverRadius: 3, pointHoverBackgroundColor: color });
+  let plan = null; try { plan = v2PlanLine(); } catch (e) { console.warn('plan line', e); }
+  const now = new Date(), noon = n => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 12);
+  let hasLast = false;
+  if (!chart.$v2) {
+    chart.$v2 = true;
+    if (month) {
+      // This month day by day, last month on the same days
+      const y = now.getFullYear(), m = now.getMonth(), days = new Date(y, m + 1, 0).getDate(), lastDays = new Date(y, m, 0).getDate();
+      const first = history.filter(h => !h.deleted).reduce((a, h) => Math.min(a, new Date(h.date).getTime()), Infinity);
+      const round = v => v == null ? null : Math.round(v * 100) / 100, seq = Array.from({ length: days }, (_, i) => i + 1);
+      chart.data.labels = seq.map(d => new Date(y, m, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+      ds.splice(0, ds.length, total);
+      total.data = seq.map(d => d > now.getDate() ? null : d === now.getDate() ? round(totalOwed()) : round(owedAt(new Date(y, m, d + 1))));
+      const last = seq.map(d => d > lastDays || new Date(y, m - 1, d + 1).getTime() <= first ? null : round(owedAt(new Date(y, m - 1, d + 1))));
+      if (last.some(v => v != null)) ds.push(line('Last month', last, soft, [1, 5]));
+      if (plan) ds.push(line('Plan', seq.map(d => round(plan.at(new Date(y, m, d, 12)))), css.getPropertyValue('--success').trim(), [7, 5]));
+      chart.options.scales.y.beginAtZero = false;
+    } else if (plan) {
+      // Look ahead: a month on 3M, all the way to debt-free on All
+      const back = chart.data.labels.length - 1;
+      const toEnd = Math.ceil((plan.start - now) / 864e5 + plan.months * 30.4375);
+      const ahead = getTrendRange() === 0 ? Math.min(1100, Math.max(30, toEnd)) : 30;
+      for (let i = 1; i <= ahead; i++) chart.data.labels.push(TREND_LABEL.format(noon(i)));
+      ds.push(line('Plan', chart.data.labels.map((_, i) => { const v = plan.at(noon(i - back)); return v == null ? null : Math.round(v * 100) / 100; }), css.getPropertyValue('--success').trim(), [7, 5]));
+    }
+    chart.options.plugins.tooltip.filter = i => i.parsed.y != null && (['You owe', 'Plan', 'Last month'].includes(i.dataset.label) || i.parsed.y > 0.005);
+  }
+  hasLast = ds.some(d => d.label === 'Last month');
+  ds.forEach(d => {
+    if (d === total) {
+      d.label = 'You owe'; d.borderColor = accent; d.borderWidth = 2.5;
+      d.backgroundColor = byCard || month ? 'transparent' : accent + '26';
+      d.fill = byCard || month ? false : 'origin';
+      d.pointHoverBackgroundColor = accent;
+    } else if (d.label !== 'Plan' && d.label !== 'Last month') d.hidden = !byCard;
   });
+  chart.stop();   // the first drawing may still be moving towards its old size
   chart.update('none');
+  document.querySelectorAll('#trend-range button').forEach(b => b.classList.toggle('active', b.dataset.range === (month ? 'm' : String(getTrendRange()))));
   const legend = document.getElementById('trend-legend');
-  if (legend) legend.hidden = !v2ChartByCard;
+  if (legend) legend.hidden = !byCard;
   const tog = document.getElementById('v2-bycard');
-  if (tog) { tog.textContent = v2ChartByCard ? 'Total' : 'By card'; tog.setAttribute('aria-pressed', String(v2ChartByCard)); }
+  if (tog) { tog.hidden = month; tog.textContent = byCard ? 'Total' : 'By card'; tog.setAttribute('aria-pressed', String(byCard)); }
+  // Ahead or behind, in words, and what each line is
+  const note = document.getElementById('v2-chart-note');
+  if (!note) return;
+  const should = plan ? plan.at(now) : null, diff = should == null ? 0 : totalOwed() - should;
+  const since = plan ? plan.start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  const say = !plan ? (totalOwed() > 0.01 ? 'Your monthly amount doesn’t cover the minimums, so there’s no plan line yet.' : '')
+    : Math.abs(diff) < 10 ? 'You’re right on plan.'
+    : diff > 0 ? `<b class="tone-warn">${fmt(diff)} behind plan</b> so far.`
+    : `<b class="tone-good">${fmt(-diff)} ahead of plan</b> so far.`;
+  setHtmlIfChanged(note, say ? `<p class="say">${say}</p>` : '');
+  setHtmlIfChanged(document.getElementById('v2-chart-key'), `<span><i class="o"></i>You owe</span>${plan ? '<span><i class="p"></i>Plan</span>' : ''}${hasLast ? '<span><i class="l"></i>Last month</span>' : ''}`);
+  setHtmlIfChanged(document.getElementById('v2-chart-foot'), plan ? `The plan is ${fmt(v2PlanBudget())} a month from ${since} with no new charges. It had you at ${fmt(should)} by today.` : '');
+}
+
+// Interest your card banks charged, month by month, from their transaction lists
+function isInterestCharge(t) { return /INTEREST_CHARGE/.test(t.detail || '') || /\binterest\b/i.test(t.name || ''); }
+function renderV2Interest() {
+  const box = document.getElementById('nw-interest');
+  if (!box) return;
+  const list = (bankData.transactions || []).filter(t => !t.pending && bankAccountFor(t.accountId).kind === 'card');
+  box.hidden = !list.length;
+  if (!list.length) return;
+  const now = new Date(), oldest = list.reduce((m, t) => Math.min(m, txnDay(t).getTime()), Infinity);
+  let months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1), end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+    if (end.getTime() <= oldest) continue;
+    months.push({ label: d.toLocaleDateString('en-US', { month: 'short' }), v: Math.max(0, list.filter(t => isInterestCharge(t) && txnDay(t) >= d && txnDay(t) < end).reduce((s, t) => s + t.amount, 0)) });
+  }
+  const sum = months.reduce((s, m) => s + m.v, 0), top = Math.max(1, ...months.map(m => m.v)), cur = months[months.length - 1];
+  box.dataset.now = String(cur.v);
+  const span = months.length > 1 ? `since ${months[0].label}` : 'this month';
+  setHtmlIfChanged(box, `<div class="nw-head"><h3>Interest charged</h3></div>
+    <p class="nw-muted">${sum > 0.005 ? `<b>${fmt(sum)}</b> ${span}, on all cards your banks list.` : `Your banks list no interest charges ${span}.`}</p>
+    ${sum > 0.005 ? `<div class="nw-bars v2-int" role="img" aria-label="${months.map(m => `${m.label}: ${fmt(m.v)}`).join('. ')}">${months.map(m => `<div class="m"><b>${m.v > 0.005 ? '$' + Math.round(m.v) : '$0'}</b><div class="pair"><i style="height:${m.v > 0.005 ? Math.max(4, m.v / top * 100).toFixed(1) : 0}%"></i></div><span>${m.label}</span></div>`).join('')}</div>
+    <p class="nw-foot">This month may still grow: banks usually add interest when a statement closes.</p>` : ''}`);
+}
+
+// ----- What each tab shows, and in what order -----
+let v2Home = null;
+function v2TabLayout(t) { return (planPrefs.layout || {})[t] || { order: V2_LAYOUT[t].items.map(x => x[0]), off: [] }; }
+function v2ApplyLayout() {
+  if (!v2Home) return;
+  let css = '';
+  Object.keys(V2_LAYOUT).forEach(t => {
+    const L = v2TabLayout(t), items = V2_LAYOUT[t].items, sel = id => items.find(x => x[0] === id)[2];
+    L.off.forEach(id => { css += `html.v2 body ${sel(id)}{display:none!important}`; });
+    if (!V2_LAYOUT[t].move) return;
+    const std = L.order.join() === items.map(x => x[0]).join(), wrap = v2Home[t].wrap;
+    if (std) { if (wrap.childElementCount) items.forEach(([id]) => { const h = v2Home[t].at[id]; if (h) h.mark.after(h.el); }); }
+    else { const want = L.order.map(id => v2Home[t].at[id]).filter(Boolean).map(h => h.el); if (want.some((el, i) => wrap.children[i] !== el)) want.forEach(el => wrap.appendChild(el)); }
+    wrap.hidden = std;
+    wrap.parentElement.classList.toggle('v2-own-order', !std);
+    // A group heading with nothing left under it goes too
+    if (t === 'trends') [['.g-month', ['flow', 'spend', 'interest', 'recap']], ['.g-credit', ['credit', 'score']]].forEach(([c, ids]) => { if (ids.every(x => L.off.includes(x))) css += `html.v2 body ${c}{display:none!important}`; });
+  });
+  document.getElementById('v2-layout-css').textContent = css;
+  try { if (chart) chart.resize(); } catch (e) {}
+}
+function renderV2Layout() {
+  const box = document.getElementById('v2-layout');
+  if (!box) return;
+  const arrow = up => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>`;
+  setHtmlIfChanged(box, Object.keys(V2_LAYOUT).map(t => {
+    const L = v2TabLayout(t), T = V2_LAYOUT[t];
+    return `<p class="v2-gl" id="v2-lay-${t}">${T.name}</p><div class="v2-group">${L.order.map((id, i) => {
+      const [, name, , locked] = T.items.find(x => x[0] === id), on = !L.off.includes(id);
+      const mv = (d, dis) => `<button type="button" class="mv" data-lay="${t}|${id}|${d}" aria-label="Move ${name} ${d}"${dis ? ' disabled' : ''}>${arrow(d === 'up')}</button>`;
+      return `<div class="v2-row lay${on ? '' : ' off'}"><span class="lbl">${name}</span>${T.move ? mv('up', i === 0) + mv('down', i === L.order.length - 1) : ''}${locked ? '<span class="val">Always</span>' : `<button type="button" class="sw" role="switch" aria-checked="${on}" data-lay="${t}|${id}|sw" aria-label="Show ${name}"><i></i></button>`}</div>`;
+    }).join('')}</div>`;
+  }).join('') + (Object.keys(planPrefs.layout || {}).length ? '<div class="v2-group"><button type="button" class="v2-row act" data-lay="reset||">Back to the standard layout</button></div>' : ''));
+}
+function v2LayoutTap(b) {
+  const key = b.dataset.lay, [t, id, what] = key.split('|');
+  const next = JSON.parse(JSON.stringify(planPrefs.layout || {}));
+  if (t === 'reset') setPlanPrefs({ layout: {} });
+  else {
+    const L = JSON.parse(JSON.stringify(v2TabLayout(t))), i = L.order.indexOf(id), j = what === 'up' ? i - 1 : i + 1;
+    if (what === 'sw') L.off = L.off.includes(id) ? L.off.filter(x => x !== id) : [...L.off, id];
+    else { if (j < 0 || j >= L.order.length) return; [L.order[i], L.order[j]] = [L.order[j], L.order[i]]; }
+    next[t] = L;
+    setPlanPrefs({ layout: cleanLayout(next) });
+  }
+  v2ApplyLayout(); renderV2Layout();
+  const again = document.querySelector(`[data-lay="${key}"]`);
+  if (again) (again.disabled ? again.parentElement.querySelector('.mv:not([disabled])') : again).focus({ preventScroll: true });
 }
 
 // Due soon swipe: drag a row left to reach "Already paid"
@@ -11226,10 +11493,13 @@ if (V2) {
       const box = document.getElementById(V2_PAGES[k].box);
       const page = sheet.querySelector(`.v2-page[data-page="${k}"]`);
       if (box && page) page.insertBefore(box, page.querySelector('.v2-foot'));
+      else if (page && k === 'layout') { const d = document.createElement('div'); d.id = 'v2-layout'; page.insertBefore(d, page.querySelector('.v2-foot')); }
     });
         const dcPage = sheet.querySelector('.v2-page[data-page="deleted"]');
     if (dcPage) { const e = document.createElement('p'); e.className = 'v2-empty'; e.id = 'v2-dc-empty'; e.textContent = 'No deleted cards.'; dcPage.insertBefore(e, dcPage.querySelector('.v2-foot')); }
     sheet.addEventListener('click', (e) => {
+      const ly = e.target.closest('[data-lay]');
+      if (ly) { v2LayoutTap(ly); return; }
       const o = e.target.closest('[data-v2-open]');
       if (o) { openV2(o.dataset.v2Open); return; }
       const th = e.target.closest('[data-v2-theme]');
@@ -11262,10 +11532,11 @@ if (V2) {
       const tr2 = document.createElement('div');
       tr2.className = 'tab-panel'; tr2.dataset.tabPanel = 'trends';
       document.querySelector('[data-tab-panel="planner"]').after(tr2);
-      tr2.appendChild(ov.querySelector('.dash-grid'));
+      const dg = ov.querySelector('.dash-grid'); dg.id = 'v2-debt'; tr2.appendChild(dg);
+      const inr = document.createElement('section'); inr.className = 'nw-card'; inr.id = 'nw-interest'; inr.hidden = true; ov.appendChild(inr);
       const tGrid = document.createElement('div'); tGrid.className = 'nw-grid'; tr2.appendChild(tGrid);
-      [['This month', ['nw-month', 'nw-spend', 'nw-recap-link']], ['Your credit', ['nw-credit', 'nw-score']]].forEach(([t, ids]) => {
-        const h = document.createElement('h2'); h.className = 'v2-group'; h.textContent = t; tGrid.appendChild(h);
+      [['This month', ['nw-month', 'nw-spend', 'nw-interest', 'nw-recap-link']], ['Your credit', ['nw-credit', 'nw-score']]].forEach(([t, ids]) => {
+        const h = document.createElement('h2'); h.className = 'v2-group ' + (ids[0] === 'nw-month' ? 'g-month' : 'g-credit'); h.textContent = t; tGrid.appendChild(h);
         ids.forEach(id => { const el = document.getElementById(id); if (el) tGrid.appendChild(el); });
       });
       const om = document.getElementById('overview-more'); if (om) tr2.appendChild(om);
@@ -11279,7 +11550,15 @@ if (V2) {
         const b = document.createElement('button');
         b.type = 'button'; b.id = 'v2-bycard'; b.className = 'nw-link';
         b.addEventListener('click', () => { v2ChartByCard = !v2ChartByCard; v2StyleChart(); });
-        tb.before(b);
+        const keyRow = document.createElement('div'); keyRow.id = 'v2-chart-keyrow';
+        keyRow.innerHTML = '<p id="v2-chart-key"></p>'; keyRow.appendChild(b);
+        const foot = document.createElement('p'); foot.id = 'v2-chart-foot'; foot.className = 'nw-foot';
+        document.querySelector('.chart-block .chart-box').after(foot);
+        const m1 = tb.querySelector('[data-range="30"]'); m1.dataset.range = 'm'; m1.textContent = 'Month';
+        const n = document.createElement('div'); n.id = 'v2-chart-note';
+        document.getElementById('trend-legend').before(n, keyRow);
+        const base = renderChart;
+        renderChart = function () { base.apply(this, arguments); try { v2StyleChart(); } catch (e) { console.warn('v2 chart', e); } };
       }
       const pl = document.querySelector('[data-tab-panel="planner"]');
       const plan = document.createElement('section');
@@ -11382,6 +11661,22 @@ if (V2) {
       }
       const pick = document.getElementById('strategy-pick');
       if (pick) { const c = document.createElement('p'); c.id = 'v2-strat-cmp'; c.className = 'nw-muted'; c.setAttribute('aria-live', 'polite'); (document.getElementById('strategy-note') || pick).after(c); }
+      // Remember where each section belongs, so a changed order can always go back
+      const st = document.createElement('style'); st.id = 'v2-layout-css'; document.head.appendChild(st);
+      v2Home = {};
+      Object.keys(V2_LAYOUT).forEach(t => {
+        const panel = document.querySelector(`[data-tab-panel="${t}"]`), at = {};
+        if (V2_LAYOUT[t].move) {
+          V2_LAYOUT[t].items.forEach(([id, , sel]) => { const el = document.querySelector(sel); if (!el) return; const mark = document.createComment(id); el.before(mark); at[id] = { el, mark }; });
+          const wrap = document.createElement('div'); wrap.className = 'nw-grid v2-own'; wrap.hidden = true; panel.prepend(wrap);
+          v2Home[t] = { at, wrap };
+        }
+        const ed = document.createElement('button');
+        ed.type = 'button'; ed.className = 'nw-link v2-edit'; ed.textContent = 'Choose what shows here';
+        ed.addEventListener('click', () => { openV2('layout'); const g = document.getElementById('v2-lay-' + t); if (g && t !== 'overview') g.scrollIntoView({ block: 'start' }); });
+        panel.appendChild(ed);
+      });
+      v2ApplyLayout();
     } catch (e) { console.warn('v2 layout', e); }
     // One hook for both
     const baseRenderV2 = render;
@@ -11389,6 +11684,7 @@ if (V2) {
       const r = baseRenderV2.apply(this, arguments);
       try { renderV2Hero(); } catch (e) { console.warn('v2 hero', e); }
       try { renderV2Safe(); } catch (e) { console.warn('v2 safe', e); }
+      try { renderV2Interest(); } catch (e) { console.warn('v2 interest', e); }
       try { renderV2Sums(); } catch (e) { console.warn('v2 sums', e); }
       try {
         const sl = document.getElementById('whatif-slider');
