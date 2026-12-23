@@ -29,7 +29,7 @@ async function device(cloud, store = {}) {
     cloud.row = { payload: row.payload, updated_at: row.updated_at }; cloud.posts = (cloud.posts || 0) + 1;
     return r.fulfill({ status: 201, headers: h, body: '' });
   });
-  await ctx.addInitScript(s => { if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))); } }, store);
+  await ctx.addInitScript(s => { if (location.protocol === 'file:' && window.name !== 'seeded') { window.name = 'seeded'; Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))); } }, store);
   const page = await ctx.newPage();
   page.on('pageerror', e => check(`page error: ${e.message}`, false));
   page.on('dialog', d => d.accept());
@@ -157,11 +157,15 @@ const full = () => ({ payload: { cards: [card({ balance: 400, lastPlaidBalance: 
   const cloud = { row: full() }; const before = JSON.stringify(cloud.row.payload.cards);
   const p = await device(cloud, synced({ 'cc-tracker-cards-v2': [card()], 'cc-tracker-data-ts': ago(24) }));
   await wait(p, 2500);
-  await p.evaluate(() => document.getElementById('reset-btn').click());
+  const had = await p.evaluate(() => [cards.length, !!localStorage.getItem('cc-tracker-sync-config')].join());
+  // A sync that finishes just after the tap must not write the old data back before the page reloads
+  await p.evaluate(() => { const c = JSON.stringify(cards), cfg = localStorage.getItem('cc-tracker-sync-config');
+    document.getElementById('reset-btn').click();
+    localStorage.setItem('cc-tracker-cards-v2', c); localStorage.setItem('cc-tracker-sync-config', cfg); });
   await wait(p, 4000);
   const left = await p.evaluate(() => [cards.length, !!localStorage.getItem('cc-tracker-sync-config')].join());
   const kept = JSON.parse(before).length === (cloud.row.payload.cards || []).filter(c => !c.deleted).length;
-  check('reset clears the device and leaves the cloud alone', left === '0,false' && kept, `${left} | ${kept}`);
+  check('reset clears the device and leaves the cloud alone', had === '1,true' && left === '0,false' && kept, `${had} | ${left} | ${kept}`);
 }
 await browser.close();
 process.exit(failed ? 1 : 0);

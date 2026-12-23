@@ -7074,7 +7074,7 @@ document.getElementById('reset-btn').addEventListener('click', () => {
   if (!confirm(`Erase everything on this device? Cards, payments, cash, rewards, credit scores, bank data and this device's sync and bank keys all go.${synced ? ' Your synced copy is not touched: turning sync back on with your sync code brings it back.' : ' There is no synced copy, so download a backup first if you may want it back.'}`)) return;
   // Every key, and sync off, so the old data can't come straight back
   const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-  if (keys.some(Boolean)) { erased = true; keys.filter(k => k && k.startsWith('cc-tracker')).forEach(k => localStorage.removeItem(k)); location.reload(); return; }
+  if (keys.some(Boolean)) { erased = true; keys.filter(k => k && k.startsWith('cc-tracker')).forEach(k => localStorage.removeItem(k)); Storage.prototype.setItem = () => {}; location.reload(); return; }   // a sync still running can't write it back
   cards = JSON.parse(JSON.stringify(seedCards));
   history = [];
   reserves = [];
