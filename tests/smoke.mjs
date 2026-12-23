@@ -1,6 +1,6 @@
 // Smoke test for the Credit Card Payoff Tracker.
 // Opens index.html in demo mode (fake data, nothing synced) at phone and desktop
-// size, visits every tab, opens the paycheck editor, and checks a few money
+// size, visits every tab, opens the sub-pages, and checks a few money
 // functions. Fails if the page throws any JavaScript error.
 //
 //   npm i -D playwright@1 && npx playwright install chromium   (once)
@@ -25,7 +25,8 @@ const chartPath = process.env.CHART_JS_PATH;
 
 const sizes = [
   { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-  { name: 'desktop', viewport: { width: 1440, height: 1000 } }
+  { name: 'desktop', viewport: { width: 1440, height: 1000 } },
+  { name: 'old look', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, query: '&v2=0' }
 ];
 
 let failed = false;
@@ -45,7 +46,7 @@ for (const size of sizes) {
     const body = fs.readFileSync(chartPath, 'utf8');
     await page.route('**/chart.umd.js', r => r.fulfill({ body, contentType: 'application/javascript' }));
   }
-  await page.goto(url);
+  await page.goto(url + (size.query || ''));
   await page.waitForTimeout(1500);
 
   const tabs = await page.$$eval('.tab-btn[data-tab]', els => [...new Set(els.map(e => e.dataset.tab))]);
@@ -56,15 +57,15 @@ for (const size of sizes) {
     if (active !== tab) errors.push(`Tab "${tab}" did not open (active: ${active})`);
   }
 
-  // Budget tab: open and close the paycheck editor.
-  if (tabs.includes('budget')) {
-    await page.click('.tab-btn[data-tab="budget"]:visible');
-    if (await page.isVisible('#pc-edit-btn')) {
-      await page.click('#pc-edit-btn');
-      if (!(await page.isVisible('#pc-form'))) errors.push('Paycheck editor did not open');
-      await page.click('#pc-cancel-btn');
-    }
+  // Sub-pages and Settings, then no broken values anywhere on screen.
+  for (const [tab, sel] of [['planner', '[data-v2-pview="cash"]'], ['rewards', '[data-v2-rwview], [data-v2-rview="cards"]'], ['overview', '#v2-gear']]) {
+    await page.click(`.tab-btn[data-tab="${tab}"]:visible`);
+    const el = page.locator(sel).last();
+    if (await el.count() && await el.isVisible()) { await el.click(); await page.waitForTimeout(250); }
+    const bad = await page.evaluate(() => (document.body.innerText.match(/.*(NaN|undefined|Infinity|Invalid Date).*/) || [])[0]);
+    if (bad) errors.push(`${tab} shows "${bad.slice(0, 80)}"`);
   }
+  await page.evaluate(() => { if (document.getElementById('v2-settings')) closeV2(); });
 
   // Monthly recap: opens from Overview, steps back a month, closes with Escape.
   await page.click('.tab-btn[data-tab="overview"]:visible');
@@ -91,12 +92,16 @@ for (const size of sizes) {
     if (!Number.isFinite(owed) || owed < 0) out.push(`totalOwed() = ${owed}`);
     const mo = simulateMinimumOnly();
     if (!Number.isFinite(mo.totalInterest) || mo.totalInterest > owed * 10) out.push(`simulateMinimumOnly() interest = ${mo.totalInterest}`);
-    if (typeof paycheckReady === 'function' && paycheckReady()) {
-      const s = paycheckSplit();
-      const parts = s.save + s.bills + s.paydown + s.spend;
-      if (Math.abs(parts - s.pay) > 0.01) out.push(`paycheckSplit() parts ${parts} != pay ${s.pay}`);
-      if (!(s.next > s.start)) out.push('payPeriodAt(): next payday is not after the last one');
+    // The two copies of the payoff math must agree, and the chart must end on what you owe now.
+    for (const k of ['avalanche', 'snowball', 'hybrid']) {
+      const a = simulateAvalanche(300, k), b = v2Sim(300, k);
+      if (a.months !== b.months || Math.abs(a.totalInterest - b.totalInterest) > 0.01) out.push(`${k}: simulateAvalanche ${a.months}/${a.totalInterest} vs v2Sim ${b.months}/${b.totalInterest}`);
     }
+    const trend = buildTrendData().totalSeries;
+    if (Math.abs(trend[trend.length - 1] - owed) > 0.02) out.push(`chart ends at ${trend[trend.length - 1]}, owed ${owed}`);
+    const sel = document.getElementById('card-select');
+    sel.value = cards[cards.length - 1].id; render();
+    if (sel.value !== String(cards[cards.length - 1].id)) out.push('a redraw changed the card picked in the log form');
     // Minimums: a paid bill needs nothing this month but still counts later.
     const iso = d => d.toLocaleDateString('en-CA');
     const due = new Date(Date.now() + 10 * 864e5), stmt = new Date(Date.now() - 15 * 864e5);

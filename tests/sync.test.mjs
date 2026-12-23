@@ -81,6 +81,22 @@ const full = () => ({ payload: { cards: [card({ balance: 400, lastPlaidBalance: 
   const c = cloud.row.payload.cards[0], g = [c.name, c.apr, c.balance, c.lastPlaidBalance].join();
   check('edit and bank sync at the same time both survive', g === 'Renamed,12.5,450,450', g);
 }
+// 4b. A sync that lands while a card editor is open doesn't lose the edit.
+{
+  const cloud = { row: full() };
+  const p = await device(cloud, synced({ 'cc-tracker-cards-v2': [card()], 'cc-tracker-data-ts': ago(24) }));
+  await wait(p);
+  await p.evaluate(() => document.querySelector('.due-date-row').click());
+  await p.evaluate(() => { document.querySelector('[id^="due-edit-"]').value = '2031-02-03'; });
+  const later = new Date(Date.now() + 500).toISOString(), pay = JSON.parse(JSON.stringify(cloud.row.payload));
+  pay.history.push({ id: 'h2', cardId: 'plaid_a', type: 'payment', amount: 5, date: ago(1) });
+  cloud.row = { payload: pay, updated_at: later };
+  await p.evaluate(() => checkForNewerCloudData(getSyncConfig()));
+  await p.evaluate(() => { const b = document.querySelector('.due-edit-row button'); if (b) b.click(); });
+  await wait(p);
+  const g = await p.evaluate(() => cards[0].dueDate);
+  check('an open editor survives a sync', g === '2031-02-03' && cloud.row.payload.cards[0].dueDate === g, g);
+}
 // 5. A failed read before a push must not overwrite; the push goes through later.
 {
   const cloud = { row: full() };
