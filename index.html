@@ -2321,6 +2321,9 @@
   html.v2 .txn-cat:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
   @media (pointer: coarse) { html.v2 body .meta-row.editable { min-height: 28px; align-items: center; } }
   html.v2 body .promo-end .u-info { flex: 1; grid-column: 2 / -1; }
+  html.v2 div.v2s-row { cursor: default; }
+  html.v2 body .bank-note { margin: 12px 0 0; font-size: var(--t-foot); line-height: 1.4; color: var(--text-secondary); }
+  html.v2 body .upcoming-row .u-actions .u-quiet { background: none !important; color: var(--text-secondary) !important; }
   .promo-end { border-color: color-mix(in srgb, var(--warning, #FAC775) 60%, transparent) !important; }
   html.v2 .v2-subs { list-style: none; margin: 6px 0 0; padding: 0; }
   html.v2 .v2-subs li, html.v2 .v2s-bills .b { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
@@ -3432,7 +3435,7 @@ function renderCards() {
             : `<span>Promo APR</span><span class="unset">None</span>`}
         </div>
       </div>
-      ${c.balance > 0.005 ? `
+      ${c.balance > 0.005 && bankTracked(c) ? `<p class="bank-note">Pay this card in your bank’s app. The balance updates here after your next sync.</p>` : c.balance > 0.005 ? `
       <div class="full-payoff-actions">
         ${minDueNow(c) > 0.005 ? `<button class="mark-paid-btn card-pay-min-btn" data-card-id="${c.id}" title="Pay minimum: ${fmt(minDueNow(c))}">Pay min · ${fmt(minDueNow(c))}</button>` : ''}
         ${statementLeft(c) > 0.005 && statementLeft(c) < c.balance - 0.005 ? `<button class="mark-paid-btn card-pay-statement-btn" data-card-id="${c.id}" title="Pay statement balance: ${fmt(statementLeft(c))}">Pay statement · ${fmt(statementLeft(c))}</button>` : ''}
@@ -4322,7 +4325,7 @@ function renderUpcomingBanner() {
     banner.innerHTML = '';
     return;
   }
-  const dueTotal = upcoming.reduce((s, c) => s + minDueNow(c), 0);
+  const dueTotal = upcoming.reduce((s, c) => s + (payWait(c) === 'waiting' ? 0 : minDueNow(c)), 0);
   const rows = upcoming.map(c => {
     const due = minDueNow(c);
     // A genuine $0 minimum (e.g. Chase reports "no minimum payment due right
@@ -4344,8 +4347,9 @@ function renderUpcomingBanner() {
     const d = new Date(c.dueDate + 'T00:00:00');
     // Autopay: calm until the date passes, a nudge for 3 days while it posts, then late like any other card
     const auto = !!c.autopay && hasMinDue, posting = auto && c.daysAway < 0 && c.daysAway >= -3;
-    const urgent = auto ? c.daysAway < -3 : c.daysAway <= 3;
-    const when = posting ? 'no payment seen yet, check your bank' : auto && c.daysAway < -3 ? `${-c.daysAway} days late, autopay didn’t show up` : c.daysAway < 0 ? `Due ${-c.daysAway} day${c.daysAway === -1 ? '' : 's'} late` : c.daysAway === 0 ? 'Due today' : c.daysAway === 1 ? 'Due tomorrow' : 'Due in ' + c.daysAway + ' days';
+    const tracked = hasMinDue && bankTracked(c), wait = hasMinDue ? payWait(c) : '';
+    const urgent = wait === 'waiting' ? false : wait === 'missing' ? true : auto ? c.daysAway < -3 : c.daysAway <= 3;
+    const when = wait === 'waiting' ? 'paid, waiting for your bank' : wait === 'missing' ? 'your bank hasn’t shown a payment yet, check it went through' : posting ? 'no payment seen yet, check your bank' : auto && c.daysAway < -3 ? `${-c.daysAway} days late, autopay didn’t show up` : c.daysAway < 0 ? `Due ${-c.daysAway} day${c.daysAway === -1 ? '' : 's'} late` : c.daysAway === 0 ? 'Due today' : c.daysAway === 1 ? 'Due tomorrow' : 'Due in ' + c.daysAway + ' days';
     const inner = `
       <div class="u-date" aria-label="${c.dueLabel}"><span>${d.toLocaleDateString('en-US', { month: 'short' })}</span><b>${d.getDate()}</b></div>
       <div class="u-info">
@@ -4353,19 +4357,25 @@ function renderUpcomingBanner() {
         <div class="u-due">${hasMinDue ? `<span class="u-min-inline">${auto ? `Autopay ${fmt(due)}` : `${fmt(due)} minimum`}</span> · ` : ''}${when.replace(/^Due /, hasMinDue ? '' : 'Due ')}</div>
       </div>
       ${hasMinDue ? `<div class="u-min">${fmt(due)}</div>` : ''}`;
+    if (wait === 'waiting') return `
+    <div class="upcoming-row">${inner}
+      <div class="u-actions"><button class="mark-paid-btn u-quiet" data-pay-wait="${c.id}" aria-label="${esc(c.name)}: not paid yet">Undo</button></div>
+    </div>`;
+    const payBtn = tracked ? `<button class="mark-paid-btn" data-pay-wait="${c.id}" aria-label="I paid ${esc(c.name)} at my bank">I paid</button>`
+      : `<button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(due)} payment to ${esc(c.name)}" aria-label="Log the ${fmt(due)} minimum on ${esc(c.name)} as paid">Log</button>`;
     // New look on a phone: "Already paid" sits behind the row; swipe left to reach it.
     if (hasMinDue && UPCOMING_SWIPE) {
       return `
     <div class="upcoming-row u-swipe${urgent ? ' urgent' : ''}">
       <button class="dismiss-btn u-swipe-act" data-card-id="${c.id}" tabindex="-1">Already paid</button>
       <div class="u-slide">${inner}
-        <div class="u-actions"><button class="mark-paid-btn" data-card-id="${c.id}" title="Log a ${fmt(due)} payment to ${esc(c.name)}" aria-label="Log the ${fmt(due)} minimum on ${esc(c.name)} as paid">Log</button></div>
+        <div class="u-actions">${payBtn}</div>
       </div>
     </div>`;
     }
     return `
     <div class="upcoming-row${urgent ? ' urgent' : ''}">${inner}
-      <div class="u-actions">${actions}</div>
+      <div class="u-actions">${tracked ? payBtn : actions}</div>
     </div>
   `;
   }).join('');
@@ -4386,7 +4396,8 @@ function renderUpcomingBanner() {
       ${rows}
     </section>
   `;
-  banner.querySelectorAll('.mark-paid-btn').forEach(btn => {
+  banner.querySelectorAll('[data-pay-wait]').forEach(btn => btn.addEventListener('click', () => togglePayWait(btn.dataset.payWait)));
+  banner.querySelectorAll('.mark-paid-btn:not([data-pay-wait])').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
       btn.disabled = true;
@@ -4474,6 +4485,24 @@ function markCardCycleHandled(card) {
 
 // Is the "minimum paid" mark still about the current bill? It ends when the next statement
 // closes, so the next bill is never hidden. (It used to last a rolling 30 days, which could.)
+// A card your bank keeps up to date: you pay it in the bank's app and the next sync brings the payment in,
+// so nothing asks you to log it here. Falls back to logging when the bank hasn't synced for a week.
+function bankTracked(c) {
+  try { return !!(c.plaidAccountId && document.documentElement.classList.contains('v2') && bankData.at && Date.now() - new Date(bankData.at) < 7 * 864e5); } catch (e) { return false; }
+}
+// "I paid": waits for the bank for 5 days. Changes no balance, minimum or due date.
+const PAY_WAIT_DAYS = 5;
+function payWait(c) {
+  if (!c.payWaitAt || c.payWaitFor !== c.dueDate || !bankTracked(c)) return '';
+  return Date.now() - new Date(c.payWaitAt) < PAY_WAIT_DAYS * 864e5 ? 'waiting' : 'missing';
+}
+function togglePayWait(id) {
+  const c = cards.find(x => String(x.id) === String(id));
+  if (!c) return;
+  if (payWait(c) === 'waiting') { delete c.payWaitAt; delete c.payWaitFor; }
+  else { c.payWaitAt = new Date().toISOString(); c.payWaitFor = c.dueDate; showReminder(`${c.name}: waiting for your bank`, 'This clears once a sync shows the payment. Your balance hasn’t changed.'); }
+  saveData(); render();
+}
 function minPaidMarkHolds(c) {
   let at = c.lastMinPaidAt;
   if (!at && c.lastMinPaidCycle && c.lastMinPaidCycle === getCardCycleKey(c, new Date())) {
@@ -10024,11 +10053,13 @@ function buildReminderSchedule() {
   cards.filter(c => c.balance > 0.005 && c.dueDate).forEach(c => {
     const dueNow = minDueNow(c);
     for (let cycle = 0; cycle < 2; cycle++) {
+      const waitEnd = cycle === 0 && payWait(c) === 'waiting' ? new Date(c.payWaitAt).getTime() + PAY_WAIT_DAYS * 864e5 : 0;
       if (cycle === 0 && !(dueNow > 0.005)) continue;   // this bill's minimum is paid (or there is none)
       const due = addMonths(new Date(c.dueDate + 'T09:00:00'), cycle, dueDayOf(c));
       REMINDER_DAYS.forEach(d => {
         const at = new Date(due); at.setDate(at.getDate() - d);
         if (at.getTime() < now - 3600000 || at.getTime() > horizon) return;
+        if (d > 0 && at.getTime() < waitEnd) return;   // you said it's paid; the due-day reminder stays in case it never lands
         items.push({ c, min: cycle === 0 ? dueNow : (c.min || 0), cycle, d, at: at.getTime(), due, iso: due.toLocaleDateString('en-CA'), dueLabel: due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) });
       });
     }
@@ -10693,7 +10724,8 @@ function renderNwCardFaces() {
       let md = 0; try { md = minDueNow(c); } catch (e) {}
       const due = c.dueDate ? new Date(c.dueDate + 'T00:00:00') : null;
       const days = due ? Math.round((due - today) / 86400000) : null;
-      if (md > 0.005 && days != null && days < 0) pill = `<span class="cf-pill late">${ico.warn}Payment overdue</span>`;
+      if (md > 0.005 && payWait(c) === 'waiting') pill = `<span class="cf-pill ok">${ico.ok}Paid, waiting for bank</span>`;
+      else if (md > 0.005 && days != null && days < 0) pill = `<span class="cf-pill late">${ico.warn}Payment overdue</span>`;
       else if (md > 0.005 && days != null && days <= 14) pill = `<span class="cf-pill due">${ico.warn}${fmt(md)} due ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`;
       else if (md <= 0.005) pill = `<span class="cf-pill ok">${ico.ok}No minimum due right now</span>`;
     }
@@ -10981,6 +11013,7 @@ function safeToPay() {
   const age = bankData.at ? (Date.now() - new Date(bankData.at)) / 864e5 : 99;
   return { checking, logged, mins, bills, billSum, later, keep, room: cents(room), amount, to, old: age, stale: age > SAFE_STALE_DAYS, short: cents(Math.max(0, mins + billSum - checking)) };
 }
+const v2PayNote = to => to.some(x => bankTracked(x.c)) ? '<p class="nw-foot">Pay in your bank’s app. This updates after your next sync.</p>' : '';
 function renderV2Safe() {
   const box = document.getElementById('v2-safe'), tip = document.getElementById('nw-tip');
   if (!box) return;
@@ -10996,8 +11029,8 @@ function renderV2Safe() {
   const smallest = Math.min(...cards.filter(c => c.balance > 0.005).map(c => c.balance));
   const why = c => v2Strategy() === 'snowball' && c.balance === smallest ? 'Your smallest balance' : getEffectiveApr(c, 0) > 0.005 ? `${Number(getEffectiveApr(c, 0))}% APR` : '0% right now';
   const rows = x.stale ? '' : x.to.slice(0, 3).map(({ c, pay, clears }) => `
-    <button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}">
-      <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span><small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span><span class="go">Log</span></button>`).join('');
+    <${bankTracked(c) ? 'div class="v2s-row"' : `button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"`}>
+      <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span><small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span>${bankTracked(c) ? '</div>' : '<span class="go">Log</span></button>'}`).join('') + v2PayNote(x.to.slice(0, 3));
   const old = x.old;
   const big = x.later && x.later.amount >= 100 && x.later.amount > x.keep ? ` Not held back: ${esc(x.later.name)}, about ${fmt(x.later.amount)} around ${x.later.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : '';
   const say = x.stale ? 'Your bank balance is too old to say. Sync your bank, then come back.'
@@ -11545,7 +11578,7 @@ function renderV2Once() {
     : amount >= owed - 0.005 ? `That pays everything off now and saves about <b class="tone-good">${fmt(a.interest)}</b> in interest.`
     : `Saves about <b class="tone-good">${fmt(Math.max(0, a.interest - b.interest))}</b> in interest${a.days - b.days >= 1 ? ` and finishes about <b class="tone-good">${v2Span(a.days - b.days)}</b> sooner` : ''}.`;
   setHtmlIfChanged(out, `<p class="nw-muted">${say}</p>${safe != null && amount > safe + 0.5 ? `<p class="nw-foot tone-warn">That’s more than the ${fmt(safe)} that’s safe to pay from checking now.</p>` : ''}
-    ${to.map(({ c, pay }) => `<button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span></span><span class="v">${fmt(pay)}</span><span class="go">Log</span></button>`).join('')}`);
+    ${to.map(({ c, pay }) => `<${bankTracked(c) ? 'div class="v2s-row"' : `button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"`}><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span></span><span class="v">${fmt(pay)}</span>${bankTracked(c) ? '</div>' : '<span class="go">Log</span></button>'}`).join('')}${v2PayNote(to)}`);
 }
 
 document.addEventListener('change', e => {

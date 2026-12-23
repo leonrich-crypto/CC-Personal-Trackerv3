@@ -79,6 +79,7 @@ Search by these names; line numbers drift.
 - One extra payment (`#v2-once`, in Change your plan): split by `v2SplitExtra()`, same rules as the plan.
 - Autopay (`card.autopay`, set by hand in Card details): Due soon stays calm until the date, asks you to check for 3 days after it, then shows late like any card. Never hide an unpaid one. Push reminders don't know about it yet.
 - Categories you correct (`planPrefs.cats`, per shop, both devices' lists add up): use `catOf(t)` for spending and card tips; bills, payments and payday read the bank's own `t.category`.
+- Leon pays in the bank's app and lets the next sync bring it in. The app can't move money. So bank-linked cards (`bankTracked(c)`: linked, synced in the last 7 days) never show a Log or Pay button. Due soon has "I paid" (`payWait(c)`, `card.payWaitAt`/`payWaitFor`): it waits 5 days for the bank, changes no money, then flags it. Only cards without a bank link use Log.
 - Regular charges (`regularCharges()`, `#nw-subs` on Trends) is only a list; `usualBillsSoon()` is what Safe to pay holds back. Bills added by hand are `planPrefs.bills` (`{n, a, d}`), skipped when the bank already shows the same one.
 - `statementNudge()` (Credit used) and the Low rate ending box (60 days ahead) use the same dates as the push reminders.
 - Sections left open are remembered per device (`V2_FOLDS`, `cc-tracker-folds`).

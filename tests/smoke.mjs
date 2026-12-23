@@ -181,6 +181,31 @@ for (const size of sizes) {
     errors.push(...bad);
   }
 
+  // Bank-linked cards: "I paid" waits for the bank and changes no money; it never hides a payment that doesn't land.
+  if (hasTrends) {
+    const bad = await page.evaluate(() => {
+      const out = [], c = cards.find(x => x.plaidAccountId && getUpcomingCards().some(u => u.id === x.id)), log = history.length, bal = c.balance, due = c.dueDate, md = minDueNow(c);
+      const row = () => [...document.querySelectorAll('.upcoming-row')].find(r => r.textContent.includes(c.name));
+      const btn = () => document.querySelector(`[data-pay-wait="${c.id}"]`), safe = safeToPay().amount;
+      if (!btn() || btn().textContent !== 'I paid') return ['Linked card should offer I paid'];
+      const pushes = () => buildReminderSchedule().filter(r => (r.title + r.body).includes(c.name)).length, p0 = pushes();
+      btn().click();
+      if (!/waiting for your bank/.test(row().textContent)) out.push('Waiting text missing');
+      if (c.balance !== bal || c.dueDate !== due || minDueNow(c) !== md || history.length !== log || safeToPay().amount !== safe) out.push('I paid must not change any money');
+      if (!(pushes() >= 1 && pushes() <= p0)) out.push('The due-day reminder must stay');
+      c.payWaitAt = new Date(Date.now() - 6 * 864e5).toISOString(); render();
+      if (!/hasn’t shown a payment/.test(row().textContent) || !row().classList.contains('urgent')) out.push('A payment that never lands must be flagged');
+      btn().click(); btn().click();
+      if (c.payWaitAt || btn().textContent !== 'I paid') out.push('Undo failed');
+      if (document.querySelector('#v2-safe button.v2s-row [style*="' + c.color + '"]')) out.push('Linked card still says Log in Safe to pay');
+      const at = bankData.at; bankData.at = new Date(Date.now() - 9 * 864e5).toISOString(); render();
+      if (btn()) out.push('With an old sync, logging should come back');
+      bankData.at = at; render();
+      return out;
+    });
+    errors.push(...bad);
+  }
+
   // Autopay, payday, one extra payment and hidden amounts.
   if (hasTrends) {
     const bad = await page.evaluate(() => {
