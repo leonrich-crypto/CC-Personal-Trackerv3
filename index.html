@@ -2460,6 +2460,98 @@
   html.v2:not([data-theme="dark"]) body .tone-ok { color: var(--success) !important; }
   html.v2:not([data-theme="dark"]) body .txn-icon:is(.in, .down) { color: color-mix(in srgb, var(--success) 80%, var(--text-primary)); }
   html.v2:not([data-theme="dark"]) body .rw-prog-ic { color: var(--text-primary); }
+  /* Mobile payoff overview. Keep the same card color across balances and rewards. */
+  html.v2[data-theme=dark] { --accent: #94ceff; --success: #76dab0; --warning: #f4bf72; }
+  html.v2 body .header-row h1 .v2-hi { font-size: 25px; }
+  html.v2 body .header-row h1 .v2-when { margin-top: 1px; }
+  html.v2 body #v2-hero { padding: 8px 2px 16px; }
+  html.v2 body #v2-hero .date { font-size: clamp(26px,8vw,32px); margin: 0 0 9px; overflow-wrap: anywhere; }
+  .balance-head, .due-window, .cf-top, .cf-bottom, .pay-line, #v2-chart-note {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .balance-head, .forecast-note, .due-window, #pay-limit { color: var(--text-secondary); font-size: 14px; }
+  .balance-head span + span { color: var(--accent); font-weight: 550; }
+  html.v2 body #v2-hero .forecast { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items:center; width: 100%; padding: 0; margin: 12px 0 4px; background: none; border: none; color: var(--text-secondary); text-align: left; font: inherit; font-size: 13px; }
+  #v2-hero .forecast b { display: block; color: var(--text-primary); font-size: 17px; font-weight: 600; }
+  #v2-hero .forecast b.tone-warn { color: var(--warning); }
+  .forecast-link { color: var(--accent); font-size: 24px; }
+  .forecast-note { font-size: 13px; }
+  html.v2 body .cf-rail .cf {
+    isolation: isolate; align-items: stretch; min-width: 0; gap: 8px;
+    background: linear-gradient(125deg, color-mix(in srgb, var(--c) 48%, #18202f), color-mix(in srgb, var(--c) 17%, #0b1220) 85%) !important;
+    box-shadow: inset 0 1px 1px #ffffff40, inset 0 0 0 1px #ffffff12, 0 3px 6px #0002 !important;
+  }
+  html.v2 #nw-cards .cf { flex-basis: calc(100% - 16px); max-width: 384px; min-height: 168px; padding: 17px 21px 14px; }
+  html.v2 body .cf-rail .cf::after {
+    content: ''; display: block; position: absolute; z-index: -1; pointer-events: none;
+    inset: -65% -35% -70% 38%; transform: rotate(28deg);
+    background: repeating-radial-gradient(ellipse at 80% 40%, transparent 0 8px, #ffffff23 8.5px, transparent 9.5px 12px);
+    mask-image: linear-gradient(120deg, transparent 14%, black 58%, transparent 95%);
+  }
+  html.v2 body .cf-rail .cf-top { align-items: flex-start; }
+  html.v2 body .cf-rail .cf-name { font-size: 17px; font-weight: 600; text-wrap: pretty; overflow-wrap: anywhere; }
+  .cf-chip { flex: none; width: 30px; height: 22px; border-radius: 5px; position: relative; opacity: .9;
+    background: linear-gradient(transparent 30%, #40556b88 31% 34%, transparent 35% 64%, #40556b88 65% 68%, transparent 69%), linear-gradient(125deg,#92a2b3,#eef4fe 48%,#8d9aaf); }
+  .cf-chip::before { content: ''; position: absolute; inset: 3px 8px; border: 1px solid #52607688; border-radius: 4px; background: linear-gradient(145deg,#eef3ff,#acb9c7); }
+  html.v2 body #nw-cards .cf .cf-amt { font-size: clamp(21px,6.5vw,26px) !important; }
+  html.v2 body .cf .cf-bal { flex-wrap: wrap; align-items: center; }
+  html.v2 body .cf .cf-bottom { flex-wrap: wrap; font-size: 13px; color: #f1f5fd; }
+  html.v2 body .cf .cf-bottom .cf-pill { background: none !important; padding: 0; }
+  html.v2 body .cf .cf-bottom .cf-sub { margin: 0; color: #e0e8f5; }
+  html.v2 body .cf .cf-bottom .late { color: #ffd5ca !important; }
+  html.v2 body .cf .cf-last4 { font-size: 13px; }
+  html.v2 body #upcoming-banner .due-window { margin: 0 0 7px; }
+  .due-window b { color: var(--text-primary); font-weight: 600; }
+  html.v2 #upcoming-banner .u-card { overflow-wrap: anywhere; }
+  html.v2 body #v2-safe .pay-line { flex-wrap: wrap; min-height: 44px; }
+  html.v2 body #v2-safe .v2s-pay { margin: 0; }
+  html.v2 body #v2-safe #v2s-pay, html.v2 body #v2-safe #pay-exact {
+    padding: 0; margin: 0; min-height: 44px; border: none; border-radius: 0; color: var(--text-primary); background: transparent;
+    font: 600 26px/1.2 var(--t-figure); font-variant-numeric: tabular-nums; letter-spacing: -.6px;
+  }
+  html.v2 body #v2-safe #v2s-pay { text-decoration: underline dotted var(--text-muted) 1px; text-underline-offset: 5px; }
+  html.v2 body #v2-safe #pay-exact { width: 170px; border-bottom: 1px solid var(--accent); }
+  #v2-safe .pay-line [hidden] { display: none !important; }
+  html.v2-hide #v2s-pay { pointer-events: none; }
+
+  html.v2 body #v2-chart-note { flex-wrap: wrap; margin: 4px 0; }
+  .chart-balance { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.55px; }
+  html.v2 body #v2-chart-note .say { margin: 0; font-size: 14px; }
+  html.v2 body #v2-chart-foot { margin: 4px 0 0; }
+  #v2-chart-foot summary { color: var(--accent); line-height: 44px; cursor: pointer; font-size: 14px; }
+  #v2-chart-foot p { margin: 0 0 8px; color: var(--text-secondary); font-size: 14px; }
+  @media(max-width: 700px) {
+    html.v2 body #v2-debt .chart-box { height: 205px; min-height: 0; flex: none; }
+    html.v2 body #v2-debt .chart-block { min-height: 0; min-width: 0; }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    #v2-hero .bar i { transition:width 220ms ease-out; }
+    .cf-rail { scroll-behavior: smooth; }
+  }
+  html.v2 body #nw-cards .cf-bottom .cf-sub { margin-left: auto; }
+  html.v2 body #upcoming-banner .u-actions button.mark-paid-btn { min-height: 44px; }
+  html.v2 body #upcoming-banner .u-actions button.mark-paid-btn::after { content: none; }
+  html.v2 body #upcoming-banner .u-slide { padding-block: 9px; }
+  html.v2 body #upcoming-banner .u-date { border-radius: 0 !important; border-left: 2px solid var(--accent) !important; padding-left: 7px !important; }
+  html.v2 body #upcoming-banner .urgent .u-date { border-color: var(--warning) !important; }
+  html.v2 body #v2-debt { margin-bottom: 0; gap: 0; }
+  html.v2 body #v2-debt .chart-block { padding-bottom: 4px; }
+  html.v2 body #v2-debt .block-head { margin-bottom: 4px; }
+  html.v2 body #v2-chart-foot { margin-top: 0; }
+  html.v2 body #v2-debt .block-head, html.v2 body #v2-chart-keyrow { flex-wrap: wrap; }
+  html.v2 body #v2-debt #trend-range { flex: none; margin-left: auto; }
+  html.v2 body #v2-debt .chart-box { width: 100%; max-width:100%; }
+  html.v2 body #v2-safe .v2s-low { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+  html.v2 body #v2-safe .v2s-low:has(.tone-bad) { display: block; }
+
+  html.v2 body #v2-debt .chart-box canvas { touch-action: pan-y; }
+  html.v2 body .v2rw-rail .v2rw-cf { flex-basis: max(66%, 207px); }
+  html.v2 body .cf-rail .cf-amt { overflow-wrap: anywhere; }
+  html.v2 body #v2-chart-note .say { text-wrap: pretty; }
+  @media(max-width: 359px) {
+    html.v2 body #v2-eye { display: grid; }
+    html.v2 body .header-row h1 .v2-hi { font-size: 21px; }
+  }
 </style>
 </head>
 <body>
@@ -4248,12 +4340,31 @@ function renderChart() {
   });
 
   chart = new Chart(ctx, {
+    plugins: window.v2Live ? [{
+      id: 'payoffGuide',
+      afterDatasetsDraw(c) {
+        const {ctx, chartArea: area, scales: {x}} = c;
+        const active = c.tooltip?.getActiveElements()?.[0];
+        const total = c.data.datasets.find(d => d.label === 'You owe');
+        if (!area || !total) return;
+        const today = total.data.findLastIndex(v => v != null);
+        if (today < 0) return;
+        const guide = x.getPixelForValue(active?.index ?? today);
+        ctx.save();
+        ctx.strokeStyle = total.borderColor;
+        ctx.globalAlpha = active ? .85 : .38;
+        ctx.lineWidth = 1;
+        if (!active) ctx.setLineDash([3, 4]);
+        ctx.beginPath(); ctx.moveTo(guide, area.top); ctx.lineTo(guide, area.bottom); ctx.stroke();
+        ctx.restore();
+      }
+    }] : [],
     type: 'line',
     data: { labels, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 400, easing: 'easeOutQuad' },
+      animation: { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320, easing: 'easeOutQuad' },
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
@@ -4482,14 +4593,16 @@ function renderUpcomingBanner() {
     </div>
   `;
   }).join('');
-  const strip = window.v2Live ? dueCalendar(banner.dataset.month === '1') : '';
+  const strip = window.v2Live && banner.dataset.calendar === '1' ? dueCalendar(banner.dataset.month === '1') : '';
   const oldStrip = banner.querySelector('.u-cal'), keepX = oldStrip ? oldStrip.scrollLeft : 0;
   banner.innerHTML = `
     <section class="upcoming-box" aria-labelledby="upcoming-title">
       <div class="block-head">
         <h3 id="upcoming-title">Due soon</h3>
-        ${dueTotal > 0.005 ? `<span class="u-total">${fmt(dueTotal)}${upcoming[0].daysAway < 0 ? ' late or due' : ''} in the next 14 days</span>` : ''}
+        ${window.v2Live ? `<button class="nw-link" type="button" data-toggle-dates aria-expanded="${!!strip}">${strip ? 'Close calendar' : 'Calendar'}</button>` : ''}
+        ${!window.v2Live && dueTotal > 0.005 ? `<span class="u-total">${fmt(dueTotal)}${upcoming[0].daysAway < 0 ? ' late or due' : ''} in the next 14 days</span>` : ''}
       </div>
+      ${window.v2Live && dueTotal > .005 ? `<div class="due-window"><span>${upcoming[0].daysAway < 0 ? 'Late or due in 14 days' : 'Next 14 days'}</span><b>${fmt(dueTotal)}</b></div>` : ''}
       ${strip}
       <div class="u-day" aria-live="polite" hidden></div>
       <div class="u-rows">${rows}</div>
@@ -4546,6 +4659,15 @@ function showDueDay(iso) {
 }
 document.getElementById('upcoming-banner').addEventListener('click', e => {
   const banner = e.currentTarget, d = e.target.closest('[data-due-day]');
+  if (e.target.closest('[data-toggle-dates]')) {
+    const open = banner.dataset.calendar !== '1';
+    banner.dataset.calendar = open ? '1' : '';
+    banner.dataset.month = open ? '1' : '';
+    banner.dataset.day = '';
+    renderUpcomingBanner();
+    banner.querySelector('[data-toggle-dates]')?.focus({preventScroll:true});
+    return;
+  }
   if (d) { showDueDay(d.dataset.dueDay === banner.dataset.day ? '' : d.dataset.dueDay); return; }
   if (e.target.closest('[data-due-month]')) { banner.dataset.month = banner.dataset.month === '1' ? '' : '1'; renderUpcomingBanner(); banner.querySelector('[data-due-month]').focus({ preventScroll: true }); }
 });
@@ -5548,7 +5670,7 @@ function renderNwMonth() {
     limitHtml = `<div class="nw-lim">
       <div class="t"><span>Combined limit</span><span class="v">${fmt(u.limit)}</span></div>
       <span class="bar" aria-hidden="true"><i class="o" style="width:${Math.min(100, u.pct).toFixed(1)}%"></i><i class="m" style="width:${Math.min(100, monthPct).toFixed(1)}%"></i></span>
-      <div class="l"><span><i class="o"></i>Owed now ${fmt(u.used)}, <b class="tone-${r.tone}">${pctTxt(u.pct)}</b></span><span><i class="m"></i>Used in ${mon} ${pctTxt(monthPct)}</span></div>
+      <div class="l"><span><i class="o"></i>${window.v2Live ? 'Current balance' : `Owed now ${fmt(u.used)}, <b class="tone-${r.tone}">${pctTxt(u.pct)}</b>`}</span><span><i class="m"></i>Used in ${mon} ${pctTxt(monthPct)}</span></div>
     </div>`;
   }
   box.dataset.net = String(Math.round(net * 100) / 100);
@@ -6009,17 +6131,16 @@ function renderNwGreeting() {
   sub.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-// New look header: date, year and time, and a welcome
+// New look header: screen name and short date
 function v2Greeting() {
   const h1 = document.getElementById('app-title');
   const sub = document.getElementById('app-sub');
   if (!h1 || !sub) return;
   const now = new Date();
-  const when = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-    + ' · ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  // Overview says hello; the other tabs say where you are
-  const hi = { planner: 'Planner', trends: 'Trends', rewards: 'Rewards', more: 'Activity' }[document.body.dataset.tab] || 'Welcome back';
-  setHtmlIfChanged(h1, `<span class="v2-when">${when}</span><span class="v2-hi">${hi}</span>`);
+
+  // Keep the active screen name visible.
+  const hi = { planner: 'Planner', trends: 'Trends', rewards: 'Rewards', more: 'Activity' }[document.body.dataset.tab] || 'Overview';
+  setHtmlIfChanged(h1, `<span class="v2-hi">${hi}</span><span class="v2-when">${now.toLocaleDateString("en-US", {weekday:"short",month:"short",day:"numeric"})}</span>`);
   sub.textContent = '';
 }
 
@@ -10822,7 +10943,7 @@ function animateIn() {
       .forEach(el => { if (el.getBoundingClientRect().top < vh) countUp(el); });
   }, 40);
   // charts draw themselves in again
-  if (panel.contains(document.getElementById('debt-chart'))) {
+  if (!window.v2Live && panel.contains(document.getElementById('debt-chart'))) {
     [typeof chart !== 'undefined' ? chart : null, typeof barChart !== 'undefined' ? barChart : null].forEach(c => {
       if (c && typeof c.reset === 'function') {
         try {
@@ -11049,36 +11170,24 @@ function renderV2Hero() {
   let peak = owed;
   try { const t = buildTrendData().totalSeries; if (t && t.length) peak = Math.max(peak, ...t); } catch (e) {}
   const pct = peak > 0.01 ? Math.max(0, Math.min(100, (peak - owed) / peak * 100)) : 0;
-  // The plan's date, the same one Planner shows. Recent pace is only a note, when it is slower.
-  const budget = v2PlanBudget();
-  const fin = owed > 0.01 ? v2PlanFinish(budget) : null;
+  const budget = v2PlanBudget(), clear = owed <= 0.01;
+  const fin = clear ? null : v2PlanFinish(budget);
   const pace = nwDebtFree();
-  let note = '';
-  if (owed > 0.01 && !fin) note = `${fmt(budget)} a month doesn’t cover the minimums. Pay at least ${fmt(Math.ceil(usualMonthlyMinimums()))} to start bringing it down.`;
-  else if (fin) {
-    const planEnd = new Date(); planEnd.setDate(1); planEnd.setMonth(planEnd.getMonth() + fin.months);
-    const behind = pace.when ? (pace.when.getFullYear() - planEnd.getFullYear()) * 12 + pace.when.getMonth() - planEnd.getMonth() : 0;
-    note = `If you pay ${fmt(budget)} a month and add no new charges.`
-      + (pace.label === 'Not yet' ? ' Lately new charges have kept up with your payments.' : behind >= 2 ? ` At your recent pace it’s ${pace.label}.` : '');
-  }
-  const net = document.getElementById('month-net');
-  const netTxt = net ? net.textContent.trim() : '';
-  const up = net && /up|danger|bad/.test(net.className + netTxt);
-  let moved = '';
-  try {
-    const m = fin ? v2DateMoved() : null;
-    if (m) {
-      const day = m.since.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), { paid, charged } = m.flow;
-      const why = charged < 0.5 && paid < 0.5 ? '' : m.days > 0 && paid >= charged ? `: ${fmt(paid)} of ${fmt(budget)} paid so far` : `: ${fmt(paid)} paid, ${fmt(charged)} used`;
-      moved = Math.abs(m.days) < 3 ? `<span class="moved">Same track as on ${day}</span>`
-        : `<span class="moved"><b class="${m.days > 0 ? 'tone-bad' : 'tone-good'}">${v2Span(m.days)} ${m.days > 0 ? 'later' : 'sooner'}</b> than on ${day}${why}</span>`;
-    }
-  } catch (e) { console.warn('date moved', e); }
+  const now = new Date();
+  const months = pace.when && (pace.when.getFullYear() - now.getFullYear()) * 12 + pace.when.getMonth() - now.getMonth();
+  const forecast = !pace.when ? 'No payoff yet' : months === fin?.months ? 'On target' : pace.label;
+  const note = fin ? `${fmt(budget).replace(/\.00$/, '')}/mo · No new charges`
+    : budget < usualMonthlyMinimums() - .005 ? `Raise the plan to at least ${fmt(Math.ceil(usualMonthlyMinimums()))}/mo to cover minimums.`
+    : 'Adjust your plan to see a payoff date.';
   setHtmlIfChanged(el, `
-    <p class="k">${owed <= 0.01 ? 'You’re' : 'Debt-free by'}</p>
-    <p class="date">${esc(owed <= 0.01 ? 'Debt-free' : fin ? fin.long : 'Not with this amount')}</p>
-    <div class="bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
-    <div class="facts"><span><b>${fmt(owed)}</b> left · ${pct.toFixed(0)}% paid off</span>${moved || (netTxt ? `<span class="${up ? 'up' : 'down'}">${esc(netTxt)}</span>` : '')}${note ? `<span class="note">${esc(note)}</span>` : ''}</div>`);
+    <div class="balance-head"><span>Total owed</span><span>${clear ? 'Debt-free' : pct.toFixed(0) + '% paid off'}</span></div>
+    <p class="date">${fmt(owed)}</p>
+    <div class="bar" aria-hidden="true"><i style="width:${clear ? 100 : pct.toFixed(1)}%"></i></div>
+    ${clear ? '' : `<button type="button" class="forecast" aria-label="Open payoff plan">
+      <span>Target<b>${fin ? esc(fin.label) : 'Adjust plan'}</b></span>
+      <span>At this pace<b class="${fin && (!pace.when || months > fin.months) ? 'tone-warn' : ''}">${esc(forecast)}</b></span>
+      <span class="forecast-link" aria-hidden="true">›</span></button>
+      <div class="forecast-note">${esc(note)}</div>`}`);
 }
 
 function renderNwCardFaces() {
@@ -11099,15 +11208,15 @@ function renderNwCardFaces() {
       const days = due ? Math.round((due - today) / 86400000) : null;
       if (md > 0.005 && payWait(c) === 'waiting') pill = `<span class="cf-pill ok">${ico.ok}Paid, waiting for bank</span>`;
       else if (md > 0.005 && days != null && days < 0) pill = `<span class="cf-pill late">${ico.warn}Payment overdue</span>`;
-      else if (md > 0.005 && days != null && days <= 14) pill = `<span class="cf-pill due">${ico.warn}${fmt(md)} due ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`;
-      else if (md <= 0.005) pill = `<span class="cf-pill ok">${ico.ok}No minimum due right now</span>`;
+      else if (md > 0.005 && days != null && Number.isFinite(days)) pill = `<span class="cf-pill due">${days <= 3 && !c.autopay ? ico.warn : ''}Due ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`;
+      else if (md <= 0.005) pill = `<span class="cf-pill ok">${ico.ok}No minimum due</span>`;
     }
     const last4 = c.plaidMask || c.mask || '';
     return `
-      <button type="button" class="cf" data-nw-card="${esc(String(c.id))}" style="--c:${esc(c.color || '#4FA3FF')}" aria-label="${esc(c.name)}, ${fmt(c.balance)}. Show details">
-        <span class="cf-name">${esc(c.name)}${sub ? `<span class="cf-sub">${sub}</span>` : ''}</span>
-        <span><span class="cf-lbl">Balance</span><span class="cf-bal"><span class="cf-amt">${fmt(c.balance)}</span>${last4 ? `<span class="cf-last4">${esc(String(last4))}</span>` : ''}</span></span>
-        ${pill}
+      <button type="button" class="cf" data-nw-card="${esc(String(c.id))}" style="--c:${esc(c.color || '#4FA3FF')}" >
+        <span class="cf-top"><span class="cf-name">${esc(c.name)}</span><span class="cf-chip" aria-hidden="true"></span></span>
+        <span class="cf-bal"><span class="cf-amt">${fmt(c.balance)}</span>${last4 ? `<span class="cf-last4">•• ${esc(String(last4).slice(-4))}</span>` : ''}</span>
+        <span class="cf-bottom">${pill || '<span>Balance</span>'}${sub ? `<span class="cf-sub">${sub}</span>` : ''}</span>
       </button>`;
   }).join('');
   setHtmlIfChanged(box, `
@@ -11417,13 +11526,17 @@ function renderV2Safe() {
   const slide = document.activeElement && document.activeElement.id === 'v2s-slide';
   const synced = `<p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking synced '}${checkingSeenAt() ? timeAgo(checkingSeenAt()) : 'earlier'}.${old > 2 || checkingAccounts().some(a => a.liveAt === bankData.at) ? '' : ' New deposits can take a day or two to show.'}</p>`;
   setHtmlIfChanged(box, `
-    <div class="nw-head"><h3 id="v2-safe-title">Safe to pay now</h3><button type="button" class="nw-link" data-safe-edit aria-expanded="${editing}">${editing ? 'Cancel' : `Keep ${fmt(x.keep).replace(/\.00$/, '')} ›`}</button></div>
+    <div class="nw-head"><h3 id="v2-safe-title">${can && pay < x.amount ? 'Payment preview' : 'Safe to pay now'}</h3><button type="button" class="nw-link" data-safe-edit aria-expanded="${editing}">${editing ? 'Cancel' : `Keep ${fmt(x.keep).replace(/\.00$/, '')} ›`}</button></div>
     ${editing ? `<div class="v2s-edit"><label for="v2s-keep">Always keep in checking</label><div class="money-input-wrap"><input id="v2s-keep" type="number" inputmode="decimal" min="0" step="10" value="${x.keep}"></div><button type="button" class="primary" data-safe-save>Save</button></div>
     <div class="v2s-bills"><p class="hd">Bills the app misses</p>${(planPrefs.bills || []).map((b, i) => `<div class="b"><span class="n"><span class="nm">${esc(b.n)}</span><small>Day ${b.d} of each month</small></span><span class="v">${fmt(b.a)}</span><button type="button" data-bill-del="${i}" aria-label="Remove ${esc(b.n)}">Remove</button></div>`).join('')}
       <div class="add"><input id="v2b-n" type="text" maxlength="40" placeholder="Name" aria-label="Bill name"><input id="v2b-a" type="number" inputmode="decimal" min="0" placeholder="Amount" aria-label="Amount"><input id="v2b-d" type="number" inputmode="numeric" min="1" max="31" placeholder="Day" aria-label="Day of the month"><button type="button" class="primary" data-bill-add>Add</button></div></div>` : ''}
-    <p class="v2s-amt${!x.stale && x.short > 0.005 ? ' bad' : ''}">${x.stale ? 'Not sure' : fmt(x.amount)}</p>
-    ${can ? `<div class="v2s-pay"><label for="v2s-slide">Pay <b id="v2s-pay">${fmt(pay)}</b></label>
-      <input type="range" id="v2s-slide" min="1" max="${x.amount}" step="any" value="${pay}" aria-valuetext="${fmt(pay)}"></div><div id="v2s-out">${safePayOut(x, pay)}</div>` : `<p class="nw-muted">${say}</p>${x.stale || x.short > 0.005 ? '' : safeLow(x, 0)}`}
+    ${can ? `<div class="v2s-pay">
+      <div class="pay-line">
+        <button type="button" id="v2s-pay" title="Enter exact amount" aria-label="Enter an exact payment preview">${fmt(pay)}</button>
+        <input hidden id="pay-exact" type="number" min="1" max="${x.amount}" step="0.01" inputmode="decimal" enterkeyhint="done" aria-label="Payment preview amount">
+        <span id="pay-limit" ${pay >= x.amount ? 'hidden' : ''}>Max ${fmt(x.amount)}</span>
+      </div>
+      <input type="range" aria-label="Payment preview" id="v2s-slide" min="1" max="${x.amount}" step="any" value="${pay}" aria-valuetext="${fmt(pay)}"></div><div id="v2s-out">${safePayOut(x, pay)}</div>` : `<p class="v2s-amt${!x.stale && x.short > 0.005 ? ' bad' : ''}">${x.stale ? 'Not sure' : fmt(x.amount)}</p><p class="nw-muted">${say}</p>${x.stale || x.short > 0.005 ? '' : safeLow(x, 0)}`}
     <details class="v2s-how"><summary>How ${fmt(x.checking)} in checking splits up</summary>
       <div class="v2s-bar" aria-hidden="true"><i class="m" style="width:${w(x.mins)}"></i><i class="b" style="width:${w(x.billSum)}"></i><i class="k" style="width:${w(x.keep)}"></i><i class="s" style="width:${w(x.amount)}"></i></div>
       ${can ? `<p class="nw-muted">${say}</p>` : ''}<ul>
@@ -11443,13 +11556,13 @@ function safePayOut(x, pay) {
   const rows = to.map(({ c, pay, clears }) => `
     <${bankTracked(c) ? 'div class="v2s-row"' : `button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"`}>
       <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span><small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span>${bankTracked(c) ? '</div>' : '<span class="go">Log</span></button>'}`).join('');
-  return `${e ? `<p class="nw-muted">Saves about <b class="tone-good">${fmt(e.saved)}</b> in interest${e.days >= 1 ? `, done <b class="tone-good">${v2Span(e.days)}</b> sooner` : ''}.</p>` : ''}${safeLow(x, pay)}${rows}${v2PayNote(to)}`;
+  return `${e ? `<p class="nw-muted">Save about <b class="tone-good">${fmt(e.saved)}</b> in interest${e.days >= 1 ? ` · <b class="tone-good">${v2Span(e.days)}</b> sooner` : ''}.</p>` : ''}${safeLow(x, pay)}${rows}${v2PayNote(to)}`;
 }
 function safeLow(x, pay) {
   const l = lowBeforePayday(x.checking, pay);
   if (!l) return '';
   const on = l.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `<p class="nw-muted v2s-low">${l.low < 0 ? `Checking runs <b class="tone-bad">about ${fmt(-l.low)} short</b> before payday, around ${on}.` : `Checking gets as low as about <b>${fmt(l.low)}</b> before payday, around ${on}.`}</p>`;
+  return `<p class="nw-muted v2s-low">${l.low < 0 ? `Checking runs <b class="tone-bad">about ${fmt(-l.low)} short</b> before payday, around ${on}.` : `Est. checking low · ${on} <b>${fmt(l.low)}</b>`}</p>`;
 }
 // Interest and days saved by paying these amounts now, against the plan as it stands
 function v2ExtraEffect(to) {
@@ -11471,9 +11584,42 @@ function v2ExtraEffect(to) {
   document.addEventListener('input', e => {
     if (e.target.id !== 'v2s-slide') return;
     const i = e.target, max = parseFloat(i.max), raw = parseFloat(i.value), v = raw > max - 5 ? max : Math.max(1, Math.round(raw / 10) * 10), b = box();
+    showPayment(b, v);
+  });
+  function showPayment(b, v) {
+    const i = b.querySelector('#v2s-slide'), max = Number(i.max);
+    i.value = v;
+    b.querySelector('#pay-limit').hidden = v >= max;
+    b.querySelector('#v2-safe-title').textContent = v >= max ? 'Safe to pay now' : 'Payment preview';
     b.dataset.pay = v >= max ? '' : String(v);   // all the way right means "all of it", also after the amount changes
     document.getElementById('v2s-pay').textContent = fmt(v); i.setAttribute('aria-valuetext', fmt(v));
     setHtmlIfChanged(document.getElementById('v2s-out'), safePayOut(b._x, v));
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#v2s-pay') || v2Hidden()) return;
+    const b = box(), input = b.querySelector('#pay-exact');
+    input.value = b.querySelector('#v2s-slide').value;
+    input.hidden = false;
+    b.querySelector('#v2s-pay').hidden = true;
+    input.focus({preventScroll:true});
+    input.select();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.id !== 'pay-exact' || !['Enter','Escape'].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === 'Escape') e.target.value = '';
+    if (e.target.value && !e.target.reportValidity()) return;
+    e.target.blur();
+    box().querySelector('#v2s-pay')?.focus({preventScroll:true});
+  });
+  document.addEventListener('focusout', e => {
+    const input = e.target;
+    if (input.id !== 'pay-exact') return;
+    const b = box();
+    if (input.value && input.validity.valid) showPayment(b, input.valueAsNumber);
+    else if (input.value) showReminder('Amount unchanged', 'Enter an amount between $1 and the safe maximum.');
+    input.hidden = true;
+    b.querySelector('#v2s-pay').hidden = false;
   });
 })();
 document.addEventListener('click', e => {
@@ -11804,7 +11950,7 @@ function renderV2Rewards() {
   const faces = host.querySelector('.v2rw-cards');
   setHtmlIfChanged(faces, list.length ? `<div class="nw-head"><h3>By card</h3></div><div class="cf-rail v2rw-rail">${list.map(c => `
     <button type="button" class="cf v2rw-cf" data-v2-rw-log="${esc(String(c.id))}" style="--c:${esc(c.color || '#4FA3FF')}" aria-label="${esc(c.name)}, ${fmt(byCard[c.id] || 0)} earned. Log rewards for this card">
-      <span class="cf-name">${esc(c.name)}</span>
+      <span class="cf-top"><span class="cf-name">${esc(c.name)}</span><span class="cf-chip" aria-hidden="true"></span></span>
       <span><span class="cf-lbl">Earned</span><span class="cf-bal"><span class="cf-amt">${fmt(byCard[c.id] || 0)}</span></span></span>
     </button>`).join('')}</div>` : '');
 
@@ -12053,6 +12199,7 @@ function v2SetHidden(on) {
   const root = document.documentElement, can = !!(window.CSS && CSS.highlights && window.Highlight);
   root.classList.toggle('v2-hide', on); root.classList.toggle('v2-hide-blur', on && !can);
   if (v2HideObs) { v2HideObs.disconnect(); v2HideObs = null; }
+  if (on && document.activeElement?.id === 'pay-exact') document.activeElement.blur();
   if (on) { v2PaintHidden(); v2HideObs = new MutationObserver(v2PaintHidden); v2HideObs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   else if (can) CSS.highlights.delete('v2-money');
   const b = document.getElementById('v2-eye');
@@ -12091,6 +12238,13 @@ function v2StyleChart() {
       for (let i = 1; i <= ahead; i++) chart.data.labels.push(TREND_LABEL.format(noon(i)));
       ds.push(line('Plan', chart.data.labels.map((_, i) => { const v = plan.at(noon(i - back)); return v == null ? null : Math.round(v * 100) / 100; }), css.getPropertyValue('--success').trim(), [7, 5]));
     }
+    chart.options.plugins.tooltip.callbacks.footer = items => {
+      const actual = items.find(i => i.dataset.label === 'You owe');
+      const target = items.find(i => i.dataset.label === 'Plan');
+      if (!actual || !target) return '';
+      const gap = actual.parsed.y - target.parsed.y;
+      return Math.abs(gap) < 10 ? 'On plan' : fmt(Math.abs(gap)) + (gap > 0 ? ' behind plan' : ' ahead of plan');
+    };
     chart.options.plugins.tooltip.filter = i => i.parsed.y != null && (['You owe', 'Plan', 'Last month'].includes(i.dataset.label) || i.parsed.y > 0.005);
   }
   hasLast = ds.some(d => d.label === 'Last month');
@@ -12103,6 +12257,7 @@ function v2StyleChart() {
     } else if (d.label !== 'Plan' && d.label !== 'Last month') d.hidden = !byCard;
   });
   chart.stop();   // the first drawing may still be moving towards its old size
+  chart.canvas.setAttribute('aria-label', byCard ? 'Debt by card over time' : 'Total balance over time' + (plan ? ' compared with the payoff plan' : ''));
   chart.update('none');
   document.querySelectorAll('#trend-range button').forEach(b => b.classList.toggle('active', b.dataset.range === (month ? 'm' : String(getTrendRange()))));
   const legend = document.getElementById('trend-legend');
@@ -12116,11 +12271,22 @@ function v2StyleChart() {
   const since = plan ? plan.start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   const say = !plan ? (totalOwed() > 0.01 ? 'Your monthly amount doesn’t cover the minimums, so there’s no plan line yet.' : '')
     : Math.abs(diff) < 10 ? 'You’re right on plan.'
-    : diff > 0 ? `<b class="tone-warn">${fmt(diff)} behind plan</b> so far.`
-    : `<b class="tone-good">${fmt(-diff)} ahead of plan</b> so far.`;
-  setHtmlIfChanged(note, say ? `<p class="say">${say}</p>` : '');
+    : diff > 0 ? `<b class="tone-warn">${fmt(diff)} behind plan</b>`
+    : `<b class="tone-good">${fmt(-diff)} ahead of plan</b>`;
+  setHtmlIfChanged(note, `<div class="chart-balance">${fmt(totalOwed())}</div>${say ? `<p class="say">${say}</p>` : ''}`);
   setHtmlIfChanged(document.getElementById('v2-chart-key'), `<span><i class="o"></i>You owe</span>${plan ? '<span><i class="p"></i>Plan</span>' : ''}${hasLast ? '<span><i class="l"></i>Last month</span>' : ''}`);
-  setHtmlIfChanged(document.getElementById('v2-chart-foot'), plan ? `The plan is ${fmt(v2PlanBudget())} a month from ${since} with no new charges. It had you at ${fmt(should)} by today.` : '');
+  const foot = document.getElementById('v2-chart-foot');
+  foot.hidden = !plan;
+  if (plan) {
+    let shift = '';
+    try {
+      const moved = v2DateMoved();
+      if (moved && Math.abs(moved.days) >= 3) {
+        shift = ` Payoff is ${v2Span(moved.days)} ${moved.days > 0 ? 'later' : 'sooner'} than at the start of this month.${moved.flow ? ` You paid ${fmt(moved.flow.paid)} and used ${fmt(moved.flow.charged)}.` : ''}`;
+      }
+    } catch (err) { console.warn('Payoff comparison', err); }
+    setHtmlIfChanged(foot, `<summary>How the plan compares</summary><p>At ${fmt(v2PlanBudget())} a month from ${since} with no new charges, today’s target is ${fmt(should)}.${shift}</p>`);
+  }
 }
 
 // Interest your card banks charged, month by month, from their transaction lists
@@ -12165,6 +12331,8 @@ function v2ApplyLayout() {
     // A group heading with nothing left under it goes too
     if (t === 'trends') [['.g-month', ['flow', 'spend', 'interest', 'recap']], ['.g-credit', ['credit', 'score']]].forEach(([c, ids]) => { if (ids.every(x => L.off.includes(x))) css += `html.v2 body ${c}{display:none!important}`; });
   });
+  // Keep the ledger total when the balance chart is turned off.
+  if (!v2TabLayout('trends').off.includes('debt')) css += 'html.v2 body #nw-month .nw-ledger .r.end{display:none}';
   document.getElementById('v2-layout-css').textContent = css;
   try { if (chart) chart.resize(); } catch (e) {}
 }
@@ -12253,7 +12421,7 @@ if (V2) {
     // Hero
     const hero = document.createElement('section');
     hero.id = 'v2-hero'; hero.setAttribute('aria-label', 'Debt-free date');
-    hero.addEventListener('click', () => { switchTab('planner'); requestAnimationFrame(() => tabEntrance()); });
+    hero.addEventListener('click', e => { if (e.target.closest('[data-add-card]')) return; switchTab('planner'); requestAnimationFrame(() => tabEntrance()); });
     document.getElementById('celebration-banner').before(hero);
     // Settings screen, with the setup boxes moved in
     const sheet = document.createElement('div');
@@ -12326,7 +12494,7 @@ if (V2) {
         b.addEventListener('click', () => { v2ChartByCard = !v2ChartByCard; v2StyleChart(); });
         const keyRow = document.createElement('div'); keyRow.id = 'v2-chart-keyrow';
         keyRow.innerHTML = '<p id="v2-chart-key"></p>'; keyRow.appendChild(b);
-        const foot = document.createElement('p'); foot.id = 'v2-chart-foot'; foot.className = 'nw-foot';
+        const foot = document.createElement('details'); foot.id = 'v2-chart-foot'; foot.className = 'nw-foot';
         document.querySelector('.chart-block .chart-box').after(foot);
         const m1 = tb.querySelector('[data-range="30"]'); m1.dataset.range = 'm'; m1.textContent = 'Month';
         const n = document.createElement('div'); n.id = 'v2-chart-note';
