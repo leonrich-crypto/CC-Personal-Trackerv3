@@ -208,6 +208,38 @@ for (const size of sizes) {
     errors.push(...bad);
   }
 
+  // Add money from Cash: saved in Planner's Set aside, and never counted twice.
+  if (hasTrends) {
+    const bad = await page.evaluate(() => {
+      const out = [], box = document.getElementById('nw-cash'), n0 = reserves.length;
+      const total = () => box.querySelector('.nw-total').textContent, num = x => Number(x.replace(/[^0-9.]/g, ''));
+      const add = (amt, label) => {
+        box.querySelector('[data-cash-add]').click();
+        document.getElementById('cash-add-in').value = amt; render();
+        if (document.getElementById('cash-add-in').value !== String(amt)) out.push('A redraw lost the typed amount');
+        [...box.querySelectorAll('[data-cash-place]')].find(b => b.textContent.startsWith(label)).click();
+        box.querySelector('[data-cash-save]').click();
+        return reserves[reserves.length - 1];
+      };
+      const near = (a, b) => Math.abs(a - b) < 0.01;
+      const t0 = num(total()), safe = safeToPay().amount, chk = bankData.accounts.find(a => a.id === 'demo-chk');
+      const r = add(321.5, 'On its way');
+      if (!near(num(total()), t0 + 321.5) || safeToPay().amount !== safe) out.push(`On its way: cash ${total()}, safe ${safeToPay().amount}`);
+      const t = { id: 'land', accountId: 'demo-chk', itemId: chk.itemId, date: localISO(new Date()), amount: -321.5, name: 'Deposit', category: 'TRANSFER_IN' };
+      bankData.transactions.push(t); render();
+      if (!near(num(total()), t0)) out.push('A landed deposit is counted twice');
+      bankData.transactions.pop(); r.date = new Date(Date.now() - 8 * 864e5).toISOString(); render();
+      if (!near(num(total()), t0) || !/no longer counted/.test(box.textContent)) out.push('Money that never lands must drop out');
+      r.deleted = true; render();
+      const a = add(50, 'Already in'); if (!near(num(total()), t0)) out.push('Money already in the bank must not add to Cash');
+      const c = add(40, 'Cash'); if (!near(num(total()), t0 + 40)) out.push('Cash in hand should add to Cash');
+      if (reserves.length !== n0 + 3 || !/Cash/.test(document.getElementById('reserve-per-bank-list').textContent)) out.push('Not in Planner set aside');
+      reserves.length = n0; delete box.dataset.msg; saveData(); renderReserves(); render();
+      return out;
+    });
+    errors.push(...bad);
+  }
+
   // Autopay, payday, one extra payment and hidden amounts.
   if (hasTrends) {
     const bad = await page.evaluate(() => {
