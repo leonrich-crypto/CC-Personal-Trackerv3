@@ -2552,6 +2552,62 @@
     html.v2 body #v2-eye { display: grid; }
     html.v2 body .header-row h1 .v2-hi { font-size: 21px; }
   }
+/* Wallet and the compact balance scrubber. */
+html.v2 body #v2-hero {cursor:default; padding:6px 2px 10px}
+.w-balance,.w-range,.w-axis,.w-assume,.w-bar,.w-thumbs,.w-thumbs-inner {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.w-heading,.w-note,.w-axis,.w-assume {font-size:13px;color:var(--text-secondary);line-height:1.35}
+.w-heading{font-size:14px}
+.w-value{font-size:clamp(26px,8vw,32px);font-weight:600;line-height:1.22;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.w-balance{flex-wrap:wrap}
+.w-range{gap:0;background:var(--surface-2);border-radius:11px;padding:3px}
+html.v2 body .w-range button{position:relative;min-height:32px;width:44px;border:0;border-radius:8px;background:none;color:var(--text-secondary);font-size:13px;padding:0;text-align:center}
+.w-range button:after{position:absolute;content:'';inset:-6px 0}
+html.v2 body .w-range button[aria-pressed=true]{background:var(--bg);color:var(--text-primary);font-weight:600;box-shadow:0 1px 4px #0002}
+.w-note{margin:4px 0 1px}
+.w-note b{font-weight:550;color:var(--text-primary)}
+.w-note .w-down{color:var(--success)}
+.w-plot{position:relative;color:var(--accent);height:clamp(74px,22vw,108px);margin:4px 0 0}
+.w-plot svg{overflow:visible;width:100%;height:100%;display:block}
+html.v2 body .w-plot input[type=range]{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;opacity:0;touch-action:pan-y;cursor:crosshair}
+.w-plot:focus-within{outline:1px dotted var(--accent);outline-offset:1px}
+.w-axis{font-size:12px}
+html.v2 body #v2-hero .w-plan {display:flex;align-items:center;gap:8px;width:100%;background:none;color:var(--text-primary);border:0;padding:0;min-height:44px;font:inherit;font-size:14px;font-weight:550;text-align:left}
+.w-target{margin-left:auto;color:var(--accent);text-align:right}
+.w-target span{font-size:19px;vertical-align:-1px;margin-left:3px}
+.w-dial{border-radius:50%;width:18px;height:18px;flex:none;background:conic-gradient(var(--accent) var(--paid),var(--border) 0);mask:radial-gradient(circle,transparent 45%,black 49%)}
+.w-assume{font-size:12px;flex-wrap:wrap;gap:4px;margin-top:-4px}
+html.v2 body #nw-cards{padding:8px 2px 4px!important;border-top:0!important;min-width:0}
+.w-rail,.w-thumbs{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;position:relative}
+.w-rail::-webkit-scrollbar,.w-thumbs::-webkit-scrollbar{display:none}
+.w-rail{display:flex;gap:12px;scroll-snap-type:x mandatory;align-items:stretch}
+html.v2 body #nw-cards .w-card{position:relative;isolation:isolate;min-width:0;flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;text-align:left;background:#12233d!important;min-height:clamp(169px,48vw,206px);padding:17px 20px 16px;border-radius:19px;overflow:hidden;border:0;color:white;font:inherit;touch-action:manipulation}
+.w-card:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #ffffff25;border-radius:inherit}
+.w-card .art,.w-mini .art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.w-card:before{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#08142644,transparent 48%),linear-gradient(transparent 45%,#051129b8);z-index:-1}
+.w-card:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
+.w-card .w-name{font-weight:600;font-size:18px;line-height:1.15;letter-spacing:-.35px;overflow-wrap:anywhere;text-shadow:0 1px 5px #0004}
+.w-chip{width:34px;display:block}
+.w-card .w-amount{font-size:clamp(21px,6.55vw,27px);font-weight:600;letter-spacing:-.03em;line-height:1.18;overflow-wrap:anywhere}
+.w-card .w-rate,.w-card .w-state,.w-card .w-mask{font-size:13px;color:#eff7ff;font-weight:500}
+.w-card .w-state{margin-top:4px;display:flex;align-items:center;gap:6px}
+.w-card .w-state svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.w-card .w-state.late{color:#ffcfb9}
+.w-card .w-rate{text-align:right;margin-left:auto}
+.w-card .w-mask{letter-spacing:1px}
+.w-card .w-end{align-items:end;flex-wrap:wrap}
+.w-card .w-id{display:flex;align-items:center;gap:6px;flex:none}
+.w-thumbs{flex:1;min-width:0}
+.w-thumbs-inner{position:relative;gap:4px;padding:0 3px;flex:none}
+html.v2 body .w-thumbs button{border:none;padding:0;margin:0;width:49px;height:48px;background:none;display:grid;place-items:center}
+.w-mini{display:block;position:relative;width:43px;height:26px;border-radius:5px;overflow:hidden;isolation:isolate}
+.w-thumbs [aria-pressed=true] .w-mini{outline:2px solid var(--accent);outline-offset:2px}
+.w-actions{display:flex;align-items:center;gap:8px}
+.w-actions .nw-link{flex:none}
+html.v2-hide .w-plot,html.v2-hide .w-mask{visibility:hidden}
+@media(max-width:365px){html.v2 body .w-range button{width:38px}.w-value{font-size:25px}.w-assume{font-size:11.5px}.w-thumbs-inner{gap:0}}
+@media(min-width:800px){html.v2 body #nw-cards .w-card{flex-basis:100%}.w-rail,.w-actions{max-width:440px;margin-inline:auto}}
+@media(prefers-reduced-motion:no-preference){.w-thumbs button .w-mini,.w-range button{transition:background-color 160ms ease-out,outline-color 160ms ease-out}}
+
 </style>
 </head>
 <body>
@@ -6139,7 +6195,7 @@ function v2Greeting() {
   const now = new Date();
 
   // Keep the active screen name visible.
-  const hi = { planner: 'Planner', trends: 'Trends', rewards: 'Rewards', more: 'Activity' }[document.body.dataset.tab] || 'Overview';
+  const hi = { planner: 'Planner', trends: 'Trends', rewards: 'Rewards', more: 'Activity' }[document.body.dataset.tab] || 'My wallet';
   setHtmlIfChanged(h1, `<span class="v2-hi">${hi}</span><span class="v2-when">${now.toLocaleDateString("en-US", {weekday:"short",month:"short",day:"numeric"})}</span>`);
   sub.textContent = '';
 }
@@ -11159,6 +11215,154 @@ function closeV2() {
   sh.hidden = true; sh.dataset.open = ''; sh.classList.remove('v2-push');
   document.body.classList.remove('v2-sheet-open');
 }
+// Wallet summary uses the same daily balances as Trends. No network or saved preferences.
+let walletPeriod = 0;
+function walletGraph(el, trend, owed) {
+  const plot = el.querySelector('.w-plot');
+  if (!plot) return;
+  const startIndex = walletPeriod ? -walletPeriod : 0;
+  const labels = trend.labels.slice(startIndex);
+  const series = trend.totalSeries.slice(startIndex);
+  const n = series.length, last = n - 1;
+  if (n < 2) return;
+  series[last] = owed;
+  const low = Math.min(...series), high = Math.max(...series);
+  const x = i => 6 + 348 * i / last;
+  const y = v => high === low ? 46 : 11 + 68 * (high - v) / (high - low);
+  const line = series.map((v,i)=> x(i).toFixed(2) + ',' + y(v).toFixed(2)).join(' ');
+  const short = i => labels[i].split(',')[0];
+  const historicalLabel = i => n > 365 ? labels[i] : short(i);
+  const input = plot.querySelector('input');
+  const svg = plot.querySelector('svg');
+  svg.querySelector('.w-line').setAttribute('points',line);
+  svg.querySelector('polygon').setAttribute('points',`6,92 ${line} 354,92`);
+  el.querySelector('.w-axis').innerHTML = (n > 4 ? [0,Math.floor(last/2),last] : [0,last]).map(i=>`<span>${esc(short(i))}</span>`).join('');
+  const head = el.querySelector('.w-heading'), value = el.querySelector('.w-value'), note = el.querySelector('.w-note');
+  const cursor = svg.querySelector('g');
+  function read(i) {
+    const delta = Math.round((series[i] - series[0])*100)/100;
+    const current = i === last;
+    input.value = i;
+    cursor.setAttribute('transform',`translate(${x(i)} 0)`);
+    cursor.querySelector('line').style.opacity = current ? '0' : '.7';
+    cursor.querySelectorAll('circle').forEach(c=>c.setAttribute('cy',y(series[i])));
+    head.textContent = current ? 'Total owed' : 'Owed · ' + labels[i];
+    value.textContent = fmt(series[i]);
+    note.innerHTML = !i ? 'Start of period' : delta === 0 ? 'No change since ' + esc(historicalLabel(0))
+      : `<b class="${delta < 0 ? 'w-down' : ''}">${delta < 0 ? '↓' : '↑'} ${fmt(Math.abs(delta))}</b> since ${esc(historicalLabel(0))}`;
+    input.setAttribute('aria-valuetext',v2Hidden() ? 'Hidden' : labels[i]+', '+fmt(series[i]));
+  }
+  input.max=last; input.disabled=v2Hidden();
+  input.oninput=()=>read(Number(input.value));
+  input.onblur=()=>read(last);
+  input.onkeydown=e=>{if(e.key==='Escape')read(last)};
+  input.onpointerup=input.onpointercancel=()=>requestAnimationFrame(()=>read(last));
+  read(last);
+  el.querySelectorAll('[data-wallet-days]').forEach(btn=>{
+    btn.setAttribute('aria-pressed',String(Number(btn.dataset.walletDays)===walletPeriod));
+    btn.onclick=()=>{walletPeriod=Number(btn.dataset.walletDays);walletGraph(el,trend,owed)};
+  });
+}
+
+function walletSummary(el, trend, owed, clear, pct, fin, forecast, behind, note) {
+  const showGraph = trend && trend.labels.length > 1 && trend.labels[0] !== 'Start';
+  const percentage = clear ? 100 : Math.round(pct);
+  const payoff = !fin ? 'Set a target' : 'Target ' + esc(fin.label);
+  const summary = `<div class="w-balance">
+    <div><div class="w-heading">Total owed</div><div class="w-value">${fmt(owed)}</div></div>
+    ${showGraph ? `<div class="w-range" role="group" aria-label="Balance history range">
+      <button type="button" data-wallet-days="7">1W</button><button type="button" data-wallet-days="30">1M</button><button type="button" data-wallet-days="0">All</button>
+    </div>` : ''}
+  </div>
+  ${showGraph ? `<div class="w-note"></div>
+    <div class="w-plot">
+      <svg viewBox="0 0 360 92" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="walletWash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+        <path d="M6 13H354 M6 46H354 M6 79H354" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2 5"/>
+        <polygon fill="url(#walletWash)"/>
+        <polyline class="w-line" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/>
+        <g><line x1="0" x2="0" y1="2" y2="92" stroke="currentColor" stroke-dasharray="3 3"/>
+        <circle r="8" fill="currentColor" opacity=".18"/><circle r="4" fill="currentColor" stroke="var(--bg)" stroke-width="1.5"/></g>
+      </svg>
+      <input type="range" min="0" step="1" aria-label="Inspect total owed by day">
+    </div><div class="w-axis"></div>` : ''}
+  <button type="button" class="w-plan forecast-open" aria-label="Open payoff plan">
+    <span class="w-dial" style="--paid:${percentage}%"></span>
+    <span>${clear ? 'Debt-free' : percentage + '% paid off'}</span>
+    <span class="w-target">${clear ? 'Planner' : payoff} <span aria-hidden="true">›</span></span>
+  </button>
+  ${clear ? '' : `<div class="w-assume">${fin ? `<span class="${behind ? 'tone-warn' : ''}">${forecast==='On target' ? 'On target' : 'Pace · '+esc(forecast)}</span>` : ''}<span>${esc(note)}</span></div>`}`;
+  if (el._summary !== summary || !el.querySelector('.w-balance')) {
+    el.innerHTML=summary;
+    el._summary=summary;
+  }
+  if (showGraph && !el.querySelector('.w-plot:focus-within')) walletGraph(el,trend,owed);
+}
+
+function walletPalette(c) {
+  // Stable across sorting and balance changes. Never depend on a card number.
+  const demo = ['demo-travel','demo-everyday','demo-starter','demo-cashback'].indexOf(String(c.id));
+  if (demo >= 0) return demo;
+  const color = String(c.color || '');
+  if (/^#[0-9a-f]{6}$/i.test(color)) {
+    const [r,g,b]=color.slice(1).match(/../g).map(v=>parseInt(v,16));
+    if (g > r && g >= b*.8) return 1;
+    if (r > b && r >= g) return 2;
+    if (r > g && b > r) return 3;
+    if (b > r && b > g) return 0;
+  }
+  return Array.from(String(c.id)).reduce((v,ch)=>(v*31+ch.charCodeAt(0))%4,0);
+}
+
+function walletArt(i,id){
+const pal=[['#254f82','#669cd2','#d6f5ff','#4876ad','#17365f','#0a1934'],['#006070','#0aadb1','#c2fff6','#297f89','#0d485b','#042436'],['#733529','#cd7d55','#ffe3a9','#b66142','#682c28','#28161e'],['#3e3569','#9685da','#e6dfff','#725ca2','#413666','#19182e']][i];
+let [a,b,c,d,e,f]=pal;
+const thin=i===0||id.startsWith('thumb')?'':Array.from({length:16},(_,n)=>`<path d="M -15 ${78+n*3} Q 72 ${55+n*4} 133 ${107+n*3} T 345 ${82+n*3}" />`).join('');
+return `<svg class="art" viewBox="0 0 320 186" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sky${id}" x1="0" x2="1" y1="0" y2=".75"><stop stop-color="${f}"/><stop offset=".54" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><linearGradient id="base${id}" x2=".14" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${f}"/></linearGradient></defs><path fill="url(#sky${id})" d="M0 0H320V186H0Z"/>
+${i===0?`<circle cx="236" cy="69" r="27" fill="#effcff" opacity=".82"/><path fill="${d}" d="M0 103L50 89 70 94 99 79 106 82 118 77 140 86 167 65 177 70 191 61 197 68 206 63 229 83 253 79 280 55 298 62 320 49V186H0Z"/>
+<path fill="${c}" opacity=".89" d="M139 87L167 65 177 70 191 61 197 68 206 63 229 83 207 72 211 80 189 67 174 85 178 74 166 71 161 80 159 77ZM253 79L280 55 298 62 320 49 301 69 282 60 270 75 271 68Z"/>
+<path fill="${e}" d="M0 95L32 83 57 86 90 63 119 83 132 82 164 97 201 85 251 100 301 79 320 78V186H0Z"/>
+<path fill="url(#base${id})" d="M0 81L57 100 98 94 150 111 210 118 260 104 320 80V186H0Z"/>
+<path fill="${f}" opacity=".53" d="M0 101L65 116 88 115 187 139 230 133 320 104V186H0Z"/>`:`<circle cx="244" cy="80" r="41" fill="${c}" opacity=".7"/><path fill="${d}" d="M0 94Q90 55 170 92T320 61V186H0Z"/><path fill="url(#base${id})" d="M0 100Q80 76 150 113T320 88V186H0Z"/><g stroke="white" stroke-width=".55" fill="none" opacity=".29">${thin}</g>`}</svg>`}
+function walletRail(box) {
+  const rail = box.querySelector('.w-rail');
+  if (!rail || rail.dataset.bound) return;
+  rail.dataset.bound = '1';
+  const thumbs = [...box.querySelectorAll('[data-wallet-pick]')];
+  const faces = [...rail.children];
+  let active = faces.findIndex(f=>f.dataset.nwCard === box.dataset.walletCurrent);
+  if (active < 0) active = 0;
+  function mark(i) {
+    active=i;
+    box.dataset.walletCurrent=faces[i].dataset.nwCard;
+    thumbs.forEach((t,j)=>t.setAttribute('aria-pressed',String(i===j)));
+    const t=thumbs[i];
+    if (t) {
+      const row=t.parentNode;
+      row.scrollLeft=t.offsetLeft - (row.clientWidth-t.offsetWidth)/2;
+    }
+  }
+  const pos = i => faces[i].offsetLeft - faces[0].offsetLeft;
+  const pick = i => {
+    if(rail.clientWidth) rail.scrollTo({left:pos(i),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    mark(i);
+  };
+  thumbs.forEach((t,i)=>{t.onclick=()=>pick(i)});
+  rail.addEventListener('scroll',()=>{
+    if(faces.length<2 || !rail.clientWidth || !pos(1)) return;
+    const i=Math.min(faces.length-1,Math.max(0,Math.round(rail.scrollLeft/pos(1))));
+    if(i!==active)mark(i);
+  },{passive:true});
+  mark(active);
+  if(rail.clientWidth)rail.scrollLeft=pos(active);
+  if (window.ResizeObserver) {
+    box._walletResize?.disconnect();
+    box._walletResize=new ResizeObserver(()=>{if(rail.clientWidth)rail.scrollLeft=pos(active)});
+    box._walletResize.observe(rail);
+  }
+}
+
+
 function renderV2Hero() {
   const el = document.getElementById('v2-hero');
   if (!el) return;
@@ -11168,7 +11372,8 @@ function renderV2Hero() {
   }
   const owed = Math.max(0, totalOwed());
   let peak = owed;
-  try { const t = buildTrendData().totalSeries; if (t && t.length) peak = Math.max(peak, ...t); } catch (e) {}
+  let trend;
+  try { trend = buildTrendData(); const t = trend.totalSeries; if (t && t.length) peak = Math.max(peak, ...t); } catch (e) {}
   const pct = peak > 0.01 ? Math.max(0, Math.min(100, (peak - owed) / peak * 100)) : 0;
   const budget = v2PlanBudget(), clear = owed <= 0.01;
   const fin = clear ? null : v2PlanFinish(budget);
@@ -11179,15 +11384,7 @@ function renderV2Hero() {
   const note = fin ? `${fmt(budget).replace(/\.00$/, '')}/mo · No new charges`
     : budget < usualMonthlyMinimums() - .005 ? `Raise the plan to at least ${fmt(Math.ceil(usualMonthlyMinimums()))}/mo to cover minimums.`
     : 'Adjust your plan to see a payoff date.';
-  setHtmlIfChanged(el, `
-    <div class="balance-head"><span>Total owed</span><span>${clear ? 'Debt-free' : pct.toFixed(0) + '% paid off'}</span></div>
-    <p class="date">${fmt(owed)}</p>
-    <div class="bar" aria-hidden="true"><i style="width:${clear ? 100 : pct.toFixed(1)}%"></i></div>
-    ${clear ? '' : `<button type="button" class="forecast" aria-label="Open payoff plan">
-      <span>Target<b>${fin ? esc(fin.label) : 'Adjust plan'}</b></span>
-      <span>At this pace<b class="${fin && (!pace.when || months > fin.months) ? 'tone-warn' : ''}">${esc(forecast)}</b></span>
-      <span class="forecast-link" aria-hidden="true">›</span></button>
-      <div class="forecast-note">${esc(note)}</div>`}`);
+  walletSummary(el, trend, owed, clear, pct, fin, forecast, fin && (!pace.when || months > fin.months), note);
 }
 
 function renderNwCardFaces() {
@@ -11196,7 +11393,7 @@ function renderNwCardFaces() {
   const list = cards.filter(c => !c.archived && !c.deleted).sort((a, b) => b.balance - a.balance);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const ico = { warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/></svg>', ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>' };
-  const faces = list.map(c => {
+  const faces = list.map((c, i) => {
     const promo = c.promoApr != null && c.promoApr !== '' && c.promoUntil && new Date(c.promoUntil + 'T00:00:00') >= today;
     const sub = promo ? `${Number(c.promoApr)}% until ${new Date(c.promoUntil + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
       : (c.apr != null && c.apr !== '' && !c.aprNeedsReview ? `${Number(c.apr)}% APR` : '');
@@ -11212,16 +11409,31 @@ function renderNwCardFaces() {
       else if (md <= 0.005) pill = `<span class="cf-pill ok">${ico.ok}No minimum due</span>`;
     }
     const last4 = c.plaidMask || c.mask || '';
-    return `
-      <button type="button" class="cf" data-nw-card="${esc(String(c.id))}" style="--c:${esc(c.color || '#4FA3FF')}" >
-        <span class="cf-top"><span class="cf-name">${esc(c.name)}</span><span class="cf-chip" aria-hidden="true"></span></span>
-        <span class="cf-bal"><span class="cf-amt">${fmt(c.balance)}</span>${last4 ? `<span class="cf-last4">•• ${esc(String(last4).slice(-4))}</span>` : ''}</span>
-        <span class="cf-bottom">${pill || '<span>Balance</span>'}${sub ? `<span class="cf-sub">${sub}</span>` : ''}</span>
-      </button>`;
+    return `<button type="button" class="w-card" data-nw-card="${esc(String(c.id))}">
+      ${walletArt(walletPalette(c),'card'+i)}
+      <span class="w-bar"><span class="w-name">${esc(c.name)}</span>
+        <span class="w-id">${last4 ? `<span class="w-mask">•• ${esc(String(last4).slice(-4))}</span>` : ''}
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="white" stroke-linecap="round" stroke-width="1.65" aria-hidden="true"><path d="M5 9Q7 12 5 15 M9 6Q13 12 9 18 M13 3Q19 12 13 21 M17 1Q24 12 17 23"/></svg>
+        </span>
+      </span>
+      <svg class="w-chip" aria-hidden="true" viewBox="0 0 36 26"><defs><linearGradient id="metal${i}"><stop stop-color="#a8b7c2"/><stop offset=".48" stop-color="#f4fdff"/><stop offset="1" stop-color="#9cabb3"/></linearGradient></defs><rect width="36" height="26" rx="5" fill="url(#metal${i})"/><path d="M12 0V6Q7 13 12 20V26M24 0V6Q29 13 24 20V26M0 8H11M0 17H11M25 8H36M25 17H36M12 6H24M12 20H24" stroke="#566475" fill="none" stroke-width=".7"/></svg>
+      <span class="w-bar w-end"><span><span class="w-amount">${fmt(c.balance)}</span>
+        ${pill.replace('cf-pill','w-state') || '<span class="w-state">Balance</span>'}</span>
+        ${sub ? `<span class="w-rate">${sub}</span>` : ''}</span>
+    </button>`;
   }).join('');
-  setHtmlIfChanged(box, `
-    <div class="nw-head"><h3 id="nw-cards-title">Your cards</h3><button type="button" class="nw-link" data-nw-allcards>${list.length ? 'See all ›' : ''}</button></div>
-    ${faces ? `<div class="cf-rail">${faces}</div>` : `<p class="nw-muted">No cards yet. Add one in Activity, or connect your bank.</p>`}`);
+  const thumbs = list.length < 2 ? '' : list.map((c,i)=>`<button type="button" data-wallet-pick="${i}" aria-label="Show ${esc(c.name)}"><span class="w-mini">${walletArt(walletPalette(c),'thumb'+i)}</span></button>`).join('');
+  const html = `<h3 id="nw-cards-title" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Your cards</h3>
+    ${faces ? `<div class="w-rail">${faces}</div>
+      <div class="w-actions"><div class="w-thumbs"><div class="w-thumbs-inner">${thumbs}</div></div>
+        <button type="button" class="nw-link" data-nw-allcards>See all ›</button></div>` :
+      '<p class="nw-muted">No cards yet. Add one in Activity, or connect your bank.</p>'}`;
+  if (box._walletHTML !== html || (faces && !box.querySelector('.w-rail'))) {
+    box._walletResize?.disconnect();
+    box.innerHTML = html;
+    box._walletHTML = html;
+    walletRail(box);
+  }
 }
 
 // ----- New look: layout (Dec 17, 2026: "do all") -----
@@ -12202,6 +12414,8 @@ function v2SetHidden(on) {
   if (on && document.activeElement?.id === 'pay-exact') document.activeElement.blur();
   if (on) { v2PaintHidden(); v2HideObs = new MutationObserver(v2PaintHidden); v2HideObs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   else if (can) CSS.highlights.delete('v2-money');
+  const scrub = document.querySelector('.w-plot input');
+  if (scrub) { scrub.disabled = on; if (on) scrub.setAttribute('aria-valuetext','Hidden'); else scrub.oninput?.(); }
   const b = document.getElementById('v2-eye');
   if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Show amounts' : 'Hide amounts'); }
 }
@@ -12420,8 +12634,8 @@ if (V2) {
     gear.addEventListener('click', () => openV2());
     // Hero
     const hero = document.createElement('section');
-    hero.id = 'v2-hero'; hero.setAttribute('aria-label', 'Debt-free date');
-    hero.addEventListener('click', e => { if (e.target.closest('[data-add-card]')) return; switchTab('planner'); requestAnimationFrame(() => tabEntrance()); });
+    hero.id = 'v2-hero'; hero.setAttribute('aria-label', 'Total owed and payoff plan');
+    hero.addEventListener('click', e => { if (!e.target.closest('.forecast-open')) return; switchTab('planner'); requestAnimationFrame(() => tabEntrance()); });
     document.getElementById('celebration-banner').before(hero);
     // Settings screen, with the setup boxes moved in
     const sheet = document.createElement('div');
