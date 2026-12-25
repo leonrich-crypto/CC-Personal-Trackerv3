@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Bank sync tests (fake Plaid and Supabase)
         run: node tests/plaid-bridge.test.mjs
       - name: Reminder Worker tests (fake email and Supabase)
@@ -27,9 +27,13 @@ jobs:
         run: node tests/cc-push.test.mjs
       - name: Install browser
         run: |
-          npm i --no-save --no-package-lock playwright@1
+          npm i --no-save --no-package-lock --ignore-scripts playwright@1 axe-core@4.14.1 fast-check@5.0.1
           npx playwright install --with-deps chromium
       - name: App smoke test (demo mode, phone and desktop)
         run: node tests/smoke.mjs
+      - name: Payoff math on made-up cards
+        run: node tests/math.test.mjs
+      - name: Accessibility scan (dark and light)
+        run: node tests/a11y.test.mjs
       - name: Sync and backup tests (fake cloud)
         run: node tests/sync.test.mjs

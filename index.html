@@ -1954,15 +1954,98 @@
   html.v2 .nw-vsm i.u { background: var(--warning); }
   html.v2 .nw-vsm i.p { background: var(--success); }
   /* Due soon: the next two weeks */
-  html.v2 .u-strip { display: flex; margin: 2px -2px 8px; }
-  html.v2 .u-strip span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
-  html.v2 .u-strip small { font-size: 11px; color: var(--text-muted); }
-  html.v2 .u-strip b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
-  html.v2 .u-strip .on b { font-weight: 700; color: var(--text-primary); }
-  html.v2 .u-strip .now b { background: color-mix(in srgb, var(--text-primary) 14%, transparent); color: var(--text-primary); }
-  html.v2 .u-strip em { display: flex; gap: 2px; height: 6px; }
-  html.v2 .u-strip i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
-  html.v2 .u-strip i.done { opacity: .4; }
+  /* Due calendar: seven and a bit days in view, swipe for more; Month shows five weeks */
+  html.v2 .u-cal { display: flex; margin: 0 -4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+  html.v2 .u-cal::-webkit-scrollbar { display: none; }
+  html.v2 body .u-cal button { flex: 0 0 13.4%; min-width: 0; min-height: 58px; margin: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; color: var(--text-secondary); scroll-snap-align: start; font-variant-numeric: tabular-nums; }
+  html.v2 .u-cal small { height: 15px; font-size: var(--t-cap); font-weight: 400; color: var(--text-secondary); }
+  html.v2 .u-cal b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; font-weight: 500; }
+  html.v2 .u-cal .on b { font-weight: 700; color: var(--text-primary); }
+  html.v2 .u-cal .now b { background: color-mix(in srgb, var(--text-primary) 14%, transparent); color: var(--text-primary); }
+  html.v2 .u-cal [aria-pressed="true"] b { background: var(--accent); color: var(--bg); }
+  html.v2 .u-cal em { display: flex; gap: 2px; height: 6px; }
+  html.v2 :is(.u-cal i, .u-key i, .u-day i) { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+  html.v2 :is(.u-cal, .u-key, .u-day) i.bill { background: var(--text-muted); border-radius: 1px; }
+  html.v2 .u-key i.card { background: var(--accent); }
+  html.v2 .u-cal i.done { opacity: .4; }
+  html.v2 .u-cal.month { display: grid; grid-template-columns: repeat(7, 1fr); }
+  html.v2 body .u-cal.month button { min-height: 44px; padding: 0; gap: 0; }
+  html.v2 .u-cal.month small { height: 0; overflow: hidden; }
+  html.v2 .u-wd { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 -4px; font-size: var(--t-cap); color: var(--text-secondary); text-align: center; }
+  html.v2 .u-key { display: flex; align-items: center; gap: 14px; margin: 2px 0 4px; font-size: var(--t-foot); color: var(--text-secondary); }
+  html.v2 .u-key span { display: flex; align-items: center; gap: 6px; }
+  html.v2 .u-key span:nth-of-type(2) { margin-right: auto; }
+  html.v2 .u-day .h { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: var(--t-sub); }
+  html.v2 body .u-day .l { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 6px 0; border: 0; border-top: .5px solid var(--v2-line); border-radius: 0; background: none; color: var(--text-primary); font: inherit; font-size: var(--t-body); text-align: left; }
+  html.v2 .u-day .l i { flex: none; width: 10px; height: 10px; }
+  html.v2 .u-day .l .n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  html.v2 :is(.u-day .l, .cp-list, .nw-ledger .r, .nw-why) small { display: block; font-size: var(--t-foot); font-weight: 400; color: var(--text-secondary); }
+  html.v2 .u-day .l .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  html.v2 .u-rows[hidden], html.v2 .u-day[hidden] { display: none; }
+  /* Why the debt changed: start, what moved it, now */
+  html.v2 .nw-ledger { margin: 8px 0 12px; }
+  html.v2 body .nw-ledger .r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 4px 0; border: 0; border-top: .5px solid var(--v2-line); border-radius: 0; background: none; color: var(--text-primary); font: inherit; font-size: var(--t-body); text-align: left; }
+  html.v2 body .nw-ledger .r:first-child { border-top: 0; }
+  html.v2 .nw-ledger .k { flex: 1; min-width: 0; }
+  html.v2 .nw-ledger button .k::after { content: '›'; display: inline-block; margin-left: 8px; color: var(--text-secondary); transition: transform .2s ease; }
+  html.v2 .nw-ledger button[aria-expanded="true"] .k::after { transform: rotate(90deg); }
+  html.v2 .nw-ledger .v { font-variant-numeric: tabular-nums; }
+  html.v2 .nw-ledger .end { font-weight: 600; }
+  html.v2 .nw-why { list-style: none; margin: 0 0 6px; padding: 0 0 0 14px; font-size: var(--t-sub); }
+  html.v2 .nw-why li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-variant-numeric: tabular-nums; }
+  /* Sliders on the money itself */
+  html.v2 .v2s-pay { margin: 8px 0 2px; }
+  html.v2 .v2s-pay label { display: flex; justify-content: space-between; font-size: var(--t-body); color: var(--text-secondary); }
+  html.v2 .v2s-pay b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  html.v2 body #v2s-slide { height: 44px; margin: 0; touch-action: pan-y; }
+  html.v2 body :is(#v2s-slide, #v2p-month)::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -9px; border: 0; }
+  html.v2 body #v2s-out .v2s-low { margin-bottom: 12px; }
+  html.v2 .v2s-how .v2s-bar { margin: 2px 0 10px; }
+  html.v2 body #v2p-month { position: absolute; left: -12px; top: -13px; width: calc(100% + 24px); height: 44px; margin: 0; touch-action: pan-y; }
+  html.v2 body #v2p-month::-webkit-slider-runnable-track { background: none; }
+  html.v2 body #v2p-month::-moz-range-track { background: none; }
+  html.v2 body .v2p-mh { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 2px; font-size: var(--t-sub); font-weight: 400; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  html.v2 .v2p-mh b { font-weight: 600; color: var(--text-primary); }
+  html.v2 .v2p-miles .w.tone-good { color: var(--success); }
+  html.v2 .tab-btn.has-new { position: relative; }
+  html.v2 .tab-btn.has-new::after { content: ''; position: absolute; top: 6px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  html.v2 #reserve-split > [hidden], html.v2 #monthly-cost-box { display: none !important; }
+  /* One page per card */
+  html.v2 #v2-card:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 900; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 32px); animation: v2in .22s cubic-bezier(.2,.8,.2,1); }
+  @media (prefers-reduced-motion: reduce) { html.v2 #v2-card { animation: none !important; } }
+  html.v2 :is(.cp-top, .cp-body) { max-width: 640px; margin: 0 auto; }
+  html.v2 .cp-top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  html.v2 body .cp-top button { min-height: 44px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 17px; font-weight: 600; }
+  html.v2 .cp-head { display: flex; align-items: center; gap: 4px; }
+  html.v2 .cp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.3px; overflow-wrap: anywhere; }
+  html.v2 .cp-head h2::after { content: ''; display: block; width: 32px; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--c); }
+  html.v2 body .cp-nav { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface); color: var(--text-primary); }
+  html.v2 .cp-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  html.v2 .cp-sub { margin: 8px 0 16px; font-size: var(--t-sub); color: var(--text-secondary); }
+  html.v2 .cp-now { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+  html.v2 .cp-now b { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.4px; }
+  html.v2 .cp-now span { font-size: var(--t-sub); color: var(--text-secondary); }
+  html.v2 .cp-chart { display: flex; gap: 10px; height: 150px; }
+  html.v2 .cp-plot { position: relative; flex: 1; min-width: 0; margin: 6px 0; }
+  html.v2 .cp-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  html.v2 .cp-plot path { fill: none; vector-effect: non-scaling-stroke; }
+  html.v2 .cp-plot .g { stroke: var(--v2-line); stroke-width: 1; }
+  html.v2 .cp-plot .l { stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+  html.v2 .cp-plot .a { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+  html.v2 .cp-mark { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: var(--text-secondary); pointer-events: none; }
+  html.v2 .cp-mark::after { content: ''; position: absolute; left: -6px; top: calc(var(--y) - 6.5px); width: 13px; height: 13px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg); }
+  html.v2 body #cp-scrub { position: absolute; left: -12px; top: 0; width: calc(100% + 24px); height: 100%; margin: 0; opacity: 0; touch-action: pan-y; }
+  html.v2 body #cp-scrub::-webkit-slider-thumb { width: 24px; height: 130px; }
+  html.v2 .cp-plot:focus-within { outline: 2px solid transparent; }
+  html.v2 .cp-plot:has(#cp-scrub:focus-visible) { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 4px; }
+  html.v2 .cp-y { display: flex; flex-direction: column; justify-content: space-between; font-size: var(--t-cap); color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+  html.v2 .cp-x { display: flex; justify-content: space-between; margin: 4px 0 14px; font-size: var(--t-cap); color: var(--text-secondary); }
+  html.v2 .cp-body h3 { margin: 24px 0 2px; font-size: var(--t-section); font-weight: 600; }
+  html.v2 .cp-list { list-style: none; margin: 0; padding: 0; }
+  html.v2 .cp-list li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: .5px solid var(--v2-line); font-size: var(--t-body); }
+  html.v2 .cp-list li:first-child { border-top: 0; }
+  html.v2 .cp-list .n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  html.v2 .cp-list .v { font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Planner pages: Plan | Set aside */
   /* Nothing shows until the new look has put its blocks in place (or 4 seconds pass) */
   html.v2:not(.v2-ready) .tab-panel { visibility: hidden; }
@@ -2186,7 +2269,7 @@
   /* Foot: the grey line under a row, dates, notes */
   html.v2 body :is(#v2-hero .facts > span.note, .nw-foot, .recap-note, .v2p-row .pc, #v2-settings .v2-gl, #v2-settings .v2-foot, .v2rw-tile .more, .form-box .ach-desc, .form-box .ach-meta, .wi-note, .nw-credit-foot span.k, .nw-credit-foot span.s, .cr-sub, .nw-split .k, .nw-split .s, .whatif-scale span, .meta-row > div) { font-size: var(--t-foot) !important; line-height: 1.4; letter-spacing: 0 !important; font-weight: 400; }
   /* Cap: axis and calendar labels only */
-  html.v2 body :is(.u-strip small, .upcoming-row .u-date span, .nw-band .lbl span, .rw-months .m span, .nw-pending, .tab-btn .tab-lbl) { font-size: var(--t-cap); letter-spacing: 0; }
+  html.v2 body :is(.upcoming-row .u-date span, .nw-band .lbl span, .rw-months .m span, .nw-pending, .tab-btn .tab-lbl) { font-size: var(--t-cap); letter-spacing: 0; }
   html.v2 body .upcoming-row .u-date span { text-transform: none; font-weight: 400; }
   html.v2 body .upcoming-row .u-date b { font-size: var(--t-body); font-weight: 600; }
   html.v2 body .nw-gauge text { font-size: var(--t-cap); }
@@ -2235,7 +2318,7 @@
   html.v2 body .recap-btn { flex: none; width: 44px; height: 44px; }
 
   /* Very narrow phones, and the wider desktop versions of the tabs and the payoff order */
-  @media (max-width: 359px) { html.v2 body .header-row h1 .v2-hi { font-size: var(--t-section); } html.v2 body .u-strip b { font-size: var(--t-cap); } }
+  @media (max-width: 359px) { html.v2 body .header-row h1 .v2-hi { font-size: var(--t-section); } }
   @media (min-width: 641px) { html.v2 body .tab-btn .tab-lbl { font-size: var(--t-sub); } }
   @media (min-width: 641px) { html.v2 body .strategy-pick button { padding: 8px 14px !important; gap: 2px; } html.v2 body .strategy-pick button span { font-size: var(--t-foot); font-weight: 400; } }
 
@@ -2358,9 +2441,9 @@
   html.v2 body #v2-eye[aria-pressed="true"] { color: var(--accent); }
   html.v2 body #v2-eye[aria-pressed="true"] .off { display: inline; }
   ::highlight(v2-money) { color: transparent; background-color: rgba(128, 136, 152, .42); }
-  html.v2-hide :is(canvas:not(#confetti-canvas), input[type="number"]:not(:focus), #whatif-slider) { filter: blur(7px); }
+  html.v2-hide :is(canvas:not(#confetti-canvas), input[type="number"]:not(:focus), #whatif-slider, .cp-plot svg) { filter: blur(7px); }
   html.v2-hide .v2-sum[data-sum*="$"]::after { filter: blur(7px); }
-  html.v2-hide-blur body :is(.tab-panel, #v2-hero, #manual-log-box, #recap) { filter: blur(9px); }
+  html.v2-hide-blur body :is(.tab-panel, #v2-hero, #manual-log-box, #recap, .cp-body) { filter: blur(9px); }
   @media (max-width: 359px) { html.v2 body #v2-eye { display: none; } }
   html.v2 body #v2-hero .facts .moved { flex-basis: 100%; }
   html.v2 body #v2-hero .facts .moved { color: var(--text-secondary); }
@@ -3042,6 +3125,9 @@ if (DEMO_MODE) {
       const c = demoCards.find(x => x.id === h.cardId);
       if (c && c.plaidAccountId) tx.push([Math.round((addDays(0) - new Date(h.date)) / 864e5), c.plaidAccountId, -h.amount, 'Payment, thank you', 'LOAN_PAYMENTS']);
     });
+    const synced = demoHistory.filter(h => !(h.type === 'charge' && tx.some(t => t[1] === (demoCards.find(c => c.id === h.cardId) || {}).plaidAccountId)));
+    tx.forEach((t, i) => { const c = demoCards.find(x => x.plaidAccountId === t[1]); if (c && t[2] > 0 && t[0] >= 2) synced.push({ id: 1500 + i, cardId: c.id, type: 'charge', amount: t[2], note: t[3], date: addDays(-t[0]).toISOString() }); });
+    mem['cc-tracker-history-v2'] = JSON.stringify(synced);
     mem['cc-tracker-bank-data'] = JSON.stringify({
       at: new Date(Date.now() - 2 * 36e5).toISOString(),
       accounts: [
@@ -4396,13 +4482,8 @@ function renderUpcomingBanner() {
     </div>
   `;
   }).join('');
-  // The next two weeks at a glance: a dot in the card's colour on each due day
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const strip = !document.documentElement.classList.contains('v2') ? '' : `<div class="u-strip" aria-hidden="true">${Array.from({ length: 15 }, (_, i) => {
-    const d = new Date(t0); d.setDate(d.getDate() + i);
-    const on = upcoming.filter(c => c.daysAway === i);
-    return `<span class="${i === 0 ? 'now ' : ''}${on.length ? 'on' : ''}"><small>${'SMTWTFS'[d.getDay()]}</small><b>${d.getDate()}</b><em>${on.slice(0, 3).map(c => `<i class="${minDueNow(c) > 0.005 ? '' : 'done'}" style="--c:${c.color || 'var(--accent)'}"></i>`).join('')}</em></span>`;
-  }).join('')}</div>`;
+  const strip = window.v2Live ? dueCalendar(banner.dataset.month === '1') : '';
+  const oldStrip = banner.querySelector('.u-cal'), keepX = oldStrip ? oldStrip.scrollLeft : 0;
   banner.innerHTML = `
     <section class="upcoming-box" aria-labelledby="upcoming-title">
       <div class="block-head">
@@ -4410,9 +4491,11 @@ function renderUpcomingBanner() {
         ${dueTotal > 0.005 ? `<span class="u-total">${fmt(dueTotal)}${upcoming[0].daysAway < 0 ? ' late or due' : ''} in the next 14 days</span>` : ''}
       </div>
       ${strip}
-      ${rows}
+      <div class="u-day" aria-live="polite" hidden></div>
+      <div class="u-rows">${rows}</div>
     </section>
   `;
+  if (strip) { banner.querySelector('.u-cal').scrollLeft = keepX; showDueDay(banner.dataset.day || ''); }
   banner.querySelectorAll('[data-pay-wait]').forEach(btn => btn.addEventListener('click', () => togglePayWait(btn.dataset.payWait)));
   banner.querySelectorAll('.mark-paid-btn:not([data-pay-wait])').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -4432,6 +4515,40 @@ function renderUpcomingBanner() {
     });
   });
 }
+
+// The next five weeks. Tap a day to see only what is due then; "Month" lays the days out as a calendar.
+function dueOn(iso) {
+  const list = cards.filter(c => !c.deleted && c.balance > 0.005 && c.dueDate === iso).map(c => ({ card: c, name: c.name, color: c.color, amount: minDueNow(c) }));
+  usualBillsSoon(35).filter(b => localISO(b.when) === iso).forEach(b => list.push({ name: b.name, amount: b.amount }));
+  return list;
+}
+function dueCalendar(month) {
+  const t0 = new Date(); t0.setHours(12, 0, 0, 0);
+  const day = i => { const d = new Date(t0); d.setDate(d.getDate() + i); return d; };
+  const cells = Array.from({ length: 35 }, (_, i) => {
+    const d = day(i), iso = localISO(d), on = dueOn(iso);
+    return `<button type="button" data-due-day="${iso}" class="${i === 0 ? 'now ' : ''}${on.length ? 'on' : ''}" aria-pressed="false" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${on.length ? on.length + ' due' : 'nothing due'}"><small>${month && i ? '' : d.getDate() === 1 || i === 0 && month ? d.toLocaleDateString('en-US', { month: 'short' }) : 'SMTWTFS'[d.getDay()]}</small><b>${d.getDate()}</b><em>${on.slice(0, 3).map(x => `<i class="${x.card ? (x.amount > 0.005 ? '' : 'done') : 'bill'}"${x.card ? ` style="--c:${esc(x.color || 'var(--accent)')}"` : ''}></i>`).join('')}</em></button>`;
+  }).join('');
+  return `${month ? `<div class="u-wd" aria-hidden="true">${[...'SMTWTFS'].map(x => `<span>${x}</span>`).join('')}</div>` : ''}<div class="u-cal${month ? ' month' : ''}" role="group" aria-label="Due dates">${month ? `<span style="grid-column:span ${t0.getDay() || 7}"${t0.getDay() ? '' : ' hidden'}></span>` : ''}${cells}</div>
+    <div class="u-key"><span><i class="card"></i>Card</span><span><i class="bill"></i>Usual bill</span><button type="button" class="nw-link" data-due-month aria-pressed="${month}">${month ? 'Week' : 'Month'}</button></div>`;
+}
+function showDueDay(iso) {
+  const banner = document.getElementById('upcoming-banner'), out = banner.querySelector('.u-day'), rows = banner.querySelector('.u-rows');
+  if (!out) return;
+  if (iso && !banner.querySelector(`[data-due-day="${iso}"]`)) iso = '';
+  banner.dataset.day = iso;
+  banner.querySelectorAll('[data-due-day]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dueDay === iso)));
+  out.hidden = !iso; rows.hidden = !!iso;
+  if (!iso) { out.innerHTML = ''; return; }
+  const list = dueOn(iso), d = new Date(iso + 'T12:00:00');
+  out.innerHTML = `<div class="h"><b>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b><button type="button" class="nw-link" data-due-day="">Show all</button></div>${list.map(x => `
+    <${x.card ? `button type="button" data-nw-card="${esc(String(x.card.id))}"` : 'div'} class="l"><i class="${x.card ? '' : 'bill'}" style="--c:${esc(x.color || 'var(--text-muted)')}"></i><span class="n">${esc(x.name)}<small>${x.card ? (x.amount > 0.005 ? (x.card.autopay ? 'Minimum, on autopay' : 'Minimum') : 'No minimum left') : 'Usual bill, expected'}</small></span><span class="v">${x.amount > 0.005 ? (x.card ? '' : 'about ') + fmt(x.amount) : ''}</span></${x.card ? 'button' : 'div'}>`).join('') || '<p class="nw-muted">Nothing due that day.</p>'}`;
+}
+document.getElementById('upcoming-banner').addEventListener('click', e => {
+  const banner = e.currentTarget, d = e.target.closest('[data-due-day]');
+  if (d) { showDueDay(d.dataset.dueDay === banner.dataset.day ? '' : d.dataset.dueDay); return; }
+  if (e.target.closest('[data-due-month]')) { banner.dataset.month = banner.dataset.month === '1' ? '' : '1'; renderUpcomingBanner(); banner.querySelector('[data-due-month]').focus({ preventScroll: true }); }
+});
 
 function getExpiringPromoCards() {
   const today = new Date();
@@ -4800,6 +4917,13 @@ const ACHIEVEMENT_DEFS = [
 ];
 ACHIEVEMENT_DEFS.forEach(d => { d.check = (st) => { const p = d.progress(st || achStats()); return p.cur >= p.target - 1e-9; }; });
 
+// New look: a dot on Activity until you open it, instead of a message over the page
+function achDot() {
+  let on = false; try { on = localStorage.getItem('cc-tracker-ach-new') === '1'; } catch (e) {}
+  const b = document.querySelector('.tab-btn[data-tab="more"]');
+  if (on && b && b.classList.contains('active')) { localStorage.removeItem('cc-tracker-ach-new'); on = false; }
+  if (b) b.classList.toggle('has-new', on);
+}
 function checkAchievements() {
   const st = achStats();
   const fresh = [];
@@ -4812,7 +4936,8 @@ function checkAchievements() {
   if (fresh.length) {
     saveData();
     const more = fresh.length > 1 ? ` (+${fresh.length - 1} more)` : '';
-    showReminder(`Achievement unlocked: ${fresh[0].name}${more}`, fresh[0].desc);
+    if (document.documentElement.classList.contains('v2')) { try { localStorage.setItem('cc-tracker-ach-new', '1'); } catch (e) {} achDot(); }
+    else showReminder(`Achievement unlocked: ${fresh[0].name}${more}`, fresh[0].desc);
   }
 }
 
@@ -5376,6 +5501,14 @@ function renderNwScore() {
 }
 
 // All cards combined: what was used on them this month against what was paid off
+const OTHER_CHANGES = 'corrections, cards you added, or purchases your bank hasn’t listed yet';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-why]'), box = document.getElementById('nw-month');
+  if (!b || !box) return;
+  const k = b.dataset.why; box.dataset.why = box.dataset.why === k ? '' : k;
+  renderNwMonth(); renderV2Sums();
+  const again = box.querySelector(`[data-why="${k}"]`); if (again) again.focus({ preventScroll: true });
+});
 function renderNwMonth() {
   const box = document.getElementById('nw-month');
   if (!box) return;
@@ -5386,17 +5519,17 @@ function renderNwMonth() {
   const months = cardFlowMonths(4), last = months[2], cur = months[3];
   const now = new Date();
   const mon = now.toLocaleDateString('en-US', { month: 'long' });
-  const max = Math.max(1, cur.charged, cur.paid);
-  const w = v => v > 0.005 ? Math.max(2, v / max * 100).toFixed(1) + '%' : '0';
   const net = cur.paid - cur.charged;
-  // What you owe can move differently from the bars (a payment still posting), so it is measured on its own.
-  const owedChange = totalOwed() - owedAt(new Date(now.getFullYear(), now.getMonth(), 1));
-  // Purchases and balances reach the bank on different days; when the two disagree, say only the first
-  const clash = cur && (cur.charged - cur.paid) * owedChange < 0 && Math.abs(owedChange) > 0.5 && Math.abs(cur.charged - cur.paid) > 0.5;
-  const owedTxt = clash ? '' : Math.abs(owedChange) < 0.5 ? 'You owe about the same as on the 1st.' : `You owe ${fmt(Math.abs(owedChange))} ${owedChange < 0 ? 'less' : 'more'} than on the 1st.`;
-  const verdict = (Math.abs(net) < 0.5 ? 'You paid off about what you used.'
-    : net > 0 ? `You paid off <b class="tone-good">${fmt(net)}</b> more than you used.`
-    : `You used <b class="tone-bad">${fmt(-net)}</b> more than you paid off.`) + ' ' + owedTxt;
+  const cents = v => Math.round(v * 100) / 100, sum = k => cents(cur.items.filter(x => x.kind === k).reduce((t, x) => t + x.amount, 0));
+  const start = cents(owedAt(new Date(now.getFullYear(), now.getMonth(), 1))), end = cents(totalOwed());
+  const used = sum('used'), interest = sum('interest'), paidOff = sum('paid'), other = cents(end - start - used - interest + paidOff);
+  const verdict = Math.abs(end - start) < 0.5 ? 'You owe about the same as on the 1st.' : `You owe <b class="tone-${end < start ? 'good' : 'bad'}">${fmt(Math.abs(end - start))} ${end < start ? 'less' : 'more'}</b> than on the 1st.`;
+  const why = box.dataset.why || '';
+  const line = (k, label, v, sign) => {
+    const list = cur.items.filter(x => x.kind === k).sort((a, b) => b.d - a.d);
+    return Math.abs(v) < 0.005 && !list.length ? '' : `<button type="button" class="r" data-why="${k}" aria-expanded="${why === k}"><span class="k">${label}</span><span class="v">${v < 0 ? (sign === '+' ? '−' : '+') : sign}${fmt(Math.abs(v))}</span></button>
+      ${why === k ? `<ul class="nw-why">${list.slice(0, 6).map(x => `<li><span class="n">${esc(x.name || 'Card purchase')}<small>${x.d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${esc((cards.find(c => c.id === x.cardId) || {}).name || '')}</small></span><span>${x.amount < 0 ? '−' : ''}${fmt(Math.abs(x.amount))}</span></li>`).join('')}${list.length > 6 ? `<li><button type="button" class="nw-link" data-go-tab="more">${list.length - 6} more in Activity ›</button></li>` : ''}</ul>` : ''}`;
+  };
   // The last four months side by side (this was its own "Paid vs charged" row)
   while (months.length > 1 && months[0].paid < 0.005 && months[0].charged < 0.005) months.shift();
   const top = Math.max(1, ...months.map(x => Math.max(x.paid, x.charged)));
@@ -5421,12 +5554,13 @@ function renderNwMonth() {
   box.dataset.net = String(Math.round(net * 100) / 100);
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="nw-month-title">Used vs paid off</h3></div>
-    <p class="nw-muted">${mon}, all cards together.</p>
-    <div class="nw-vs">
-      <div class="r"><span class="k">Used</span><span class="bar"><i class="u" style="width:${w(cur.charged)}"></i></span><span class="v">${fmt(cur.charged)}</span></div>
-      <div class="r"><span class="k">Paid off</span><span class="bar"><i class="p" style="width:${w(cur.paid)}"></i></span><span class="v">${fmt(cur.paid)}</span></div>
-    </div>
     <p class="nw-muted">${verdict}</p>
+    <div class="nw-ledger">
+      <div class="r"><span class="k">Owed on ${now.toLocaleDateString('en-US', { month: 'short' })} 1</span><span class="v">${fmt(start)}</span></div>
+      ${line('used', 'Used', used, '+')}${line('interest', 'Interest', interest, '+')}${line('paid', 'Paid off', paidOff, '−')}
+      ${Math.abs(other) >= 0.5 ? `<div class="r"><span class="k">Other changes<small>${OTHER_CHANGES.charAt(0).toUpperCase() + OTHER_CHANGES.slice(1)}</small></span><span class="v">${other < 0 ? '−' : '+'}${fmt(Math.abs(other))}</span></div>` : ''}
+      <div class="r end"><span class="k">Owed now</span><span class="v">${fmt(end)}</span></div>
+    </div>
     ${past}
     ${limitHtml}`);
 }
@@ -5478,7 +5612,7 @@ function cardFlowMonths(n) {
   const months = [];
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleDateString('en-US', { month: 'short' }), paid: 0, charged: 0 });
+    months.push({ y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleDateString('en-US', { month: 'short' }), paid: 0, charged: 0, items: [] });
   }
   // Real card transactions from the bank win over logged balance changes: the bank lists each
   // purchase, refund and payment, while a balance change mixes them (and big first syncs look like charges).
@@ -5493,9 +5627,9 @@ function cardFlowMonths(n) {
     if (!b) return;
     const amt = Math.abs(Number(t.amount) || 0);
     if (t.amount < 0) landed.push({ cardId: a.cardId, amt, d });
-    if (t.amount > 0) b.charged += amt;
-    else if (['LOAN_PAYMENTS', 'TRANSFER_IN'].includes(t.category) || /payment/i.test(t.name || '')) b.paid += amt;
-    else b.charged -= amt; // refund or credit
+    const isPay = t.amount < 0 && (['LOAN_PAYMENTS', 'TRANSFER_IN'].includes(t.category) || /payment/i.test(t.name || ''));
+    if (isPay) b.paid += amt; else b.charged += t.amount;   // a refund or credit takes away from what was used
+    b.items.push({ cardId: a.cardId, d, name: t.name, amount: isPay ? amt : t.amount, kind: isPay ? 'paid' : isInterestCharge(t) ? 'interest' : 'used' });
   });
   const fromBank = Object.keys(bankFrom).length > 0;
   history.forEach(h => {
@@ -5509,7 +5643,8 @@ function cardFlowMonths(n) {
     }
     const b = months.find(x => x.y === d.getFullYear() && x.m === d.getMonth());
     if (!b) return;
-    if (h.type === 'payment') b.paid += h.amount; else if (h.type === 'charge') b.charged += h.amount;
+    if (h.type === 'payment') b.paid += h.amount; else if (h.type === 'charge') b.charged += h.amount; else return;
+    b.items.push({ cardId: h.cardId, d, name: h.note || (h.type === 'payment' ? 'Payment' : 'Charge'), amount: h.amount, kind: h.type === 'payment' ? 'paid' : /\binterest\b/i.test(h.note || '') ? 'interest' : 'used' });
   });
   months.forEach(x => { x.paid = Math.round(x.paid * 100) / 100; x.charged = Math.max(0, Math.round(x.charged * 100) / 100); });
   // Drop empty months at the start (before any data), so the chart doesn't open on a blank column
@@ -5900,6 +6035,10 @@ document.addEventListener('click', (e) => {
   const all = e.target.closest('[data-nw-allcards]');
   const row = e.target.closest('[data-nw-card]');
   if (!all && !row) return;
+  if (row && document.documentElement.classList.contains('v2')) { openCardPage(row.dataset.nwCard, row); return; }
+  showCardDetails(row ? row.dataset.nwCard : null);
+});
+function showCardDetails(id) {
   const det = document.getElementById('nw-allcards');
   if (!det) return;
   const ov = document.querySelector('[data-tab-panel="overview"]');
@@ -5907,14 +6046,106 @@ document.addEventListener('click', (e) => {
   det.open = true;
   requestAnimationFrame(() => {
     try { updateCardDots(); } catch (err) {}
-    const target = row ? document.querySelector(`#cards-list [data-nw-id="${CSS.escape(row.dataset.nwCard)}"]`) : null;
+    const target = id ? document.querySelector(`#cards-list [data-nw-id="${CSS.escape(id)}"]`) : null;
     if (target) {
       const list = document.getElementById('cards-list');
       list.scrollTo({ left: target.offsetLeft - list.offsetLeft, behavior: 'instant' });
     }
     det.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-});
+}
+
+// ---- One page per card (new look): what it owes, over time, what is next, what happened ----
+let cardPageId = null, cardPageFrom = null;
+function cardPageList() { return cards.filter(c => !c.archived && !c.deleted).sort((a, b) => b.balance - a.balance); }
+function openCardPage(id, from) {
+  if (!cards.some(c => String(c.id) === String(id))) return;
+  let el = document.getElementById('v2-card');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'v2-card'; el.hidden = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'cp-name');
+    el.innerHTML = '<div class="cp-top"><button type="button" data-cp="close">‹ Back</button><button type="button" data-cp="edit">Edit</button></div><div class="cp-body"></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-cp]'); if (!b) return;
+      const what = b.dataset.cp;
+      if (what === 'close') closeCardPage();
+      else if (what === 'edit') { const was = cardPageId; closeCardPage(); showCardDetails(was); }
+      else if (what === 'activity') { closeCardPage(); switchTab('more'); window.scrollTo({ top: 0 }); }
+      else { const l = cardPageList(), i = l.findIndex(c => String(c.id) === cardPageId), n = l[(i + (what === 'next' ? 1 : -1) + l.length) % l.length]; cardPageId = String(n.id); renderCardPage(); el.scrollTop = 0; el.querySelector(`[data-cp="${what}"]`).focus({ preventScroll: true }); }
+    });
+    el.addEventListener('input', e => { if (e.target.id === 'cp-scrub') cardPageDay(parseInt(e.target.value, 10)); });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.stopPropagation(); closeCardPage(); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...el.querySelectorAll('button, input')], first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
+  cardPageId = String(id); cardPageFrom = from || null;
+  renderCardPage();
+  el.hidden = false; el.scrollTop = 0;
+  document.body.classList.add('v2-sheet-open');
+  el.querySelector('[data-cp="close"]').focus({ preventScroll: true });
+}
+function closeCardPage() {
+  const el = document.getElementById('v2-card');
+  if (!el || el.hidden) return;
+  el.hidden = true; document.body.classList.remove('v2-sheet-open');
+  const back = cardPageFrom && cardPageFrom.isConnected ? cardPageFrom : document.querySelector(`.tab-panel.active [data-nw-card="${CSS.escape(cardPageId)}"]`);
+  cardPageId = null;
+  if (back) back.focus({ preventScroll: true });
+}
+function cardPageDay(i) {
+  const el = document.getElementById('v2-card'), s = el._series, w = Math.max(1, s.length - 1), d = new Date();
+  d.setDate(d.getDate() - (s.length - 1 - i));
+  const day = i === s.length - 1 ? 'Today' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  el.querySelector('.cp-day').textContent = day;
+  el.querySelector('.cp-bal').textContent = fmt(s[i]);
+  const m = el.querySelector('.cp-mark'); m.style.left = (i / w * 100) + '%'; m.style.setProperty('--y', (100 - s[i] / el._top * 100) + '%');
+  el.querySelector('#cp-scrub').setAttribute('aria-valuetext', `${day}, ${fmt(s[i])}`);
+}
+function renderCardPage() {
+  const el = document.getElementById('v2-card'), c = cards.find(x => String(x.id) === cardPageId);
+  if (!el) return;
+  if (!c) { closeCardPage(); return; }
+  const t = buildTrendData(), s = (t.perCardSeries[c.id] || []).slice(-91);
+  while (s.length < 2) s.unshift(s[0] ?? Math.max(0, c.balance));
+  s[s.length - 1] = Math.max(0, c.balance);
+  const step = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000].find(x => Math.max(...s) <= x * 4) || 50000;
+  const top = Math.max(step, Math.ceil(Math.max(...s) / step) * step), X = i => (i / (s.length - 1) * 100).toFixed(2), Y = v => (100 - v / top * 100).toFixed(2);
+  el._series = s; el._top = top;
+  const path = s.map((v, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(v)}`).join(''), since = new Date(); since.setDate(since.getDate() - s.length + 1);
+  const md = minDueNow(c), due = c.dueDate ? new Date(c.dueDate + 'T00:00:00') : null, apr = getEffectiveApr(c, 0), owes = c.balance > 0.005, late = due && md > 0.005 && due < new Date(new Date().setHours(0, 0, 0, 0));
+  const fin = owes ? v2PlanFinish(v2PlanBudget()) : null, day = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const row = (k, v, sub, tone) => `<li><span class="n">${k}${sub ? `<small>${sub}</small>` : ''}</span><span class="v${tone ? ' tone-' + tone : ''}">${v}</span></li>`;
+  const facts = [
+    owes ? row(late ? 'Overdue' : 'Next payment', md > 0.005 ? fmt(md) : 'Nothing due', due ? `${md > 0.005 ? 'Minimum, due' : 'Due date'} ${day(due)}${c.autopay ? ', autopay on' : ''}` : 'No due date set', late ? 'bad' : '') : '',
+    owes ? row('Interest', apr > 0.005 ? `about ${fmt(c.balance * apr / 1200)}` : fmt(0), apr > 0.005 ? 'Each month at today’s balance' : 'No interest right now') : '',
+    owes ? row('Paid off by', fin && fin.payoff[c.id] ? v2MonthLabel(fin.payoff[c.id]) : 'Not yet', fin ? `Paying ${fmt(v2PlanBudget())} a month across all cards` : 'Your monthly amount doesn’t cover the minimums') : '',
+    c.limit > 0 ? row('Limit used', `${Math.round(Math.max(0, c.balance) / c.limit * 100)}%`, `${fmt(Math.max(0, c.limit - c.balance))} of ${fmt(c.limit)} left`, ['bad', 'warn'].includes(nwRating(Math.max(0, c.balance) / c.limit * 100).tone) ? nwRating(c.balance / c.limit * 100).tone : '') : ''].join('');
+  const ids = [c.plaidAccountId, ...(c.plaidAltIds || [])].filter(Boolean);
+  let acts = (bankData.transactions || []).filter(x => ids.includes(x.accountId)).map(x => ({ name: x.name, d: txnDay(x), out: x.amount, pending: x.pending }));
+  if (!acts.length) acts = history.filter(h => !h.deleted && h.cardId === c.id).map(h => ({ name: h.note || (h.type === 'payment' ? 'Payment' : 'Charge'), d: new Date(h.date), out: h.type === 'payment' ? -h.amount : h.amount }));
+  acts = acts.sort((a, b) => b.d - a.d).slice(0, 6);
+  const many = cardPageList().length > 1, focus = document.activeElement && document.activeElement.id === 'cp-scrub';
+  const arrow = (k, d) => many ? `<button type="button" class="cp-nav" data-cp="${k}" aria-label="${k === 'next' ? 'Next' : 'Previous'} card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>` : '';
+  setHtmlIfChanged(el.querySelector('.cp-body'), `
+    <div class="cp-head" style="--c:${esc(c.color || '#4FA3FF')}"><h2 id="cp-name">${esc(c.name)}</h2>${arrow('prev', 'M15 5l-7 7 7 7')}${arrow('next', 'M9 5l7 7-7 7')}</div>
+    <p class="cp-sub">${[apr != null && !c.aprNeedsReview ? `${Number(apr)}% APR` : 'No APR set', c.plaidMask || c.mask ? `ends in ${esc(String(c.plaidMask || c.mask))}` : ''].filter(Boolean).join(', ')}</p>
+    <p class="cp-now"><b class="cp-bal"></b><span class="cp-day"></span></p>
+    <div class="cp-chart"><div class="cp-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 0H100M0 50H100M0 100H100"/><path class="a" d="${path}L100 100L0 100Z"/><path class="l" d="${path}"/></svg><i class="cp-mark" aria-hidden="true"></i>
+      <input type="range" id="cp-scrub" min="0" max="${s.length - 1}" step="1" value="${s.length - 1}" aria-label="Balance by day"></div>
+      <div class="cp-y" aria-hidden="true"><span>$${top.toLocaleString('en-US')}</span><span>$${(top / 2).toLocaleString('en-US')}</span><span>$0</span></div></div>
+    <p class="cp-x" aria-hidden="true"><span>${day(since)}</span><span>Today</span></p>
+    <ul class="cp-list">${facts}</ul>
+    <h3>Recent activity</h3>
+    ${acts.length ? `<ul class="cp-list">${acts.map(a => row(esc(a.name || 'Card purchase'), `${a.out < 0 ? '−' : ''}${fmt(Math.abs(a.out))}`, day(a.d) + (a.pending ? ', pending' : ''), a.out < 0 ? 'good' : '')).join('')}</ul><button type="button" class="nw-link" data-cp="activity">All activity ›</button>` : '<p class="nw-muted">Nothing yet.</p>'}`);
+  const sc = document.getElementById('cp-scrub'); sc.value = s.length - 1;
+  if (focus) sc.focus({ preventScroll: true });
+  cardPageDay(s.length - 1);
+}
 
 // ---- Monthly recap: what happened in one calendar month ----
 const RECAP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
@@ -5981,15 +6212,14 @@ function buildRecapData(ym) {
     return s + avg * (getEffectiveApr(c, 0) / 100 / 365) * days;
   }, 0);
   const perCard = live.map(c => {
-    const es = entries.filter(h => h.cardId === c.id);
+    const es = flow.items.filter(x => x.cardId === c.id), sum = f => Math.round(es.filter(f).reduce((t, x) => t + x.amount, 0) * 100) / 100;
     return {
       c, start: b0[c.id] || 0, end: endBal(c.id) || 0,
-      paid: es.filter(h => h.type === 'payment').reduce((s, h) => s + h.amount, 0),
-      charged: es.filter(h => h.type === 'charge').reduce((s, h) => s + h.amount, 0)
+      paid: sum(x => x.kind === 'paid'), charged: sum(x => x.kind !== 'paid')
     };
   }).filter(r => r.start > 0.005 || r.end > 0.005 || r.paid > 0 || r.charged > 0)
     .sort((a, b) => (a.end - a.start) - (b.end - b.start));
-  const biggest = entries.filter(h => h.type === 'payment').sort((a, b) => b.amount - a.amount)[0] || null;
+  const biggest = flow.items.filter(x => x.kind === 'paid').sort((a, b) => b.amount - a.amount)[0] || null;
   const withLimit = live.filter(c => c.limit > 0);
   const limit = withLimit.reduce((s, c) => s + c.limit, 0);
   const utilPct = limit > 0 ? withLimit.reduce((s, c) => s + (endBal(c.id) || 0), 0) / limit * 100 : null;
@@ -6002,6 +6232,7 @@ function buildRecapData(ym) {
   const spent = spendList ? spendList.reduce((s, t) => s + t.amount, 0) : null;
   const topSpend = spendList ? byCategory(spendList).slice(0, 3) : [];
   return { ym, start, end, current, owedStart, owedEnd, change: owedEnd - owedStart, paid, charged, interest,
+    other: Math.round((owedEnd - owedStart - charged + paid) * 100) / 100,
     perCard, biggest, utilPct, limit, setAside, usedFromReserve, badges, count: entries.length, spent, topSpend };
 }
 
@@ -6040,7 +6271,7 @@ function renderRecap() {
   const highlights = [];
   if (r.biggest) {
     const bc = cards.find(c => c.id === r.biggest.cardId);
-    highlights.push(`<div class="recap-row"><span class="n"><b>Biggest payment</b><span>${esc(bc ? bc.name : 'A card')} · ${new Date(r.biggest.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span><span class="amt good">${fmt(r.biggest.amount)}</span></div>`);
+    highlights.push(`<div class="recap-row"><span class="n"><b>Biggest payment</b><span>${esc(bc ? bc.name : 'A card')} · ${r.biggest.d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></span><span class="amt good">${fmt(r.biggest.amount)}</span></div>`);
   }
   if (r.setAside > 0 || r.usedFromReserve > 0) {
     highlights.push(`<div class="recap-row"><span class="n"><b>Set aside</b><span>${r.usedFromReserve > 0 ? `${fmt(r.usedFromReserve)} of it went to your cards` : 'Saved for upcoming bills'}</span></span><span class="amt">${fmt(r.setAside)}</span></div>`);
@@ -6056,7 +6287,7 @@ function renderRecap() {
       <div class="s">${fmt(r.owedStart)} on ${monthLong.slice(0, 3)} 1 → ${fmt(r.owedEnd)} ${endWord}</div>
       ${flow}
     </div>
-    ${rows ? `<section class="nw-card"><div class="nw-head"><h3>By card</h3></div><div class="recap-rows">${rows}</div></section>` : ''}
+    ${rows ? `<section class="nw-card"><div class="nw-head"><h3>By card</h3></div><div class="recap-rows">${rows}</div>${Math.abs(r.other) >= 1 ? `<p class="nw-foot">Balances also moved ${r.other < 0 ? 'down' : 'up'} ${fmt(Math.abs(r.other))} that isn’t in these payments and charges: ${OTHER_CHANGES}.</p>` : ''}</section>` : ''}
     <section class="nw-card"><div class="nw-head"><h3>Highlights</h3></div><div class="recap-rows">${highlights.join('')}</div></section>
     ${util}
     ${r.badges.length ? `<section class="nw-card"><div class="nw-head"><h3>Badges earned</h3></div><div class="recap-chips">${r.badges.map(b => `<span>${esc(b)}</span>`).join('')}</div></section>` : ''}
@@ -7244,7 +7475,7 @@ function renderWhatIf() {
 function updateWhatIfSliderRange() {
   const slider = document.getElementById('whatif-slider');
   const owed = totalOwed();
-  const suggestedMax = Math.max(2000, Math.ceil((owed * 2) / 100) * 100);
+  const suggestedMax = Math.max(100, Math.ceil(owed * 1.05 / 50) * 50, Math.ceil(usualMonthlyMinimums() * 2 / 50) * 50);   // enough to clear it all in a month
   slider.min = 0;
   slider.max = suggestedMax;
   document.getElementById('whatif-max').textContent = fmt(suggestedMax) + '/mo';
@@ -7908,6 +8139,7 @@ function renderReserves() {
       syncBankChips();
     }
   }
+  if (document.documentElement.classList.contains('v2')) [perBankBox, perCardBox].forEach(b => { if (b) b.parentElement.hidden = b.querySelectorAll('.sa-item').length < 2; });
   renderAffordability();
 
   const sorted = [...nonDeletedReserves].sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -9849,6 +10081,7 @@ function switchTab(tabName) {
       try { c.resize(); } catch (e) { /* chart may not be attached to a visible canvas yet, ignore */ }
     }
   });
+  if (newLook) achDot();
   if (newLook) renderV2Sums();   // rows measure their title, which needs a visible tab
 }
 
@@ -10791,6 +11024,7 @@ function openV2(page) {
   sheet.dataset.open = '1';
   sheet.querySelectorAll('.v2-page').forEach(p => { p.hidden = p.dataset.page !== (page || 'root'); });
   document.getElementById('v2-back').textContent = page ? '‹ Settings' : '';
+  document.getElementById('v2-back').style.visibility = page ? '' : 'hidden';
   document.getElementById('v2-bar-title').textContent = page ? V2_PAGES[page].title : '';
   if (!page) renderV2Settings();
   if (page === 'layout') renderV2Layout();
@@ -10902,7 +11136,7 @@ function v2Sim(budget, strategy, from) {
   const balances = {}, payoff = {}, ago = from ? from.ago : 0;
   cards.forEach(c => { balances[c.id] = from ? from.bal[c.id] || 0 : c.balance; });
   const totals = [Object.values(balances).reduce((a, b) => a + Math.max(0, b), 0)];
-  let totalInterest = 0, months = 0;
+  let totalInterest = 0, months = 0; const steps = [];
   while (Object.values(balances).some(b => b > 0.01) && months < 600) {
     months++;
     const start = {}, interestOf = {};
@@ -10920,15 +11154,16 @@ function v2Sim(budget, strategy, from) {
     allocateBalancedZeroApr(zc, balances, paid, left, months);
     cards.forEach(c => { if (payoff[c.id] == null && c.balance > 0.005 && balances[c.id] <= 0.01) payoff[c.id] = months; });
     totals.push(Object.values(balances).reduce((a, x) => a + Math.max(0, x), 0));
+    steps.push({ bal: { ...balances }, paid });
   }
-  return { months, totalInterest, payoff, totals };
+  return { months, totalInterest, payoff, totals, steps };
 }
 function v2MonthLabel(n, long) { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() + n); return t.toLocaleDateString('en-US', { month: long ? 'long' : 'short', year: 'numeric' }); }
 function v2PlanFinish(budget) {
   if (budget < usualMonthlyMinimums() - 0.005) return null;
   const sim = v2Sim(budget, v2Strategy());
   if (!sim || sim.months >= 600) return null;
-  return { label: v2MonthLabel(sim.months), long: v2MonthLabel(sim.months, true), months: sim.months, interest: sim.totalInterest, payoff: sim.payoff };
+  return { label: v2MonthLabel(sim.months), long: v2MonthLabel(sim.months, true), months: sim.months, interest: sim.totalInterest, payoff: sim.payoff, steps: sim.steps };
 }
 const V2_STRAT_NAMES = { avalanche: 'Avalanche', snowball: 'Snowball', hybrid: 'Smart' };
 function v2SetBudget(v) {
@@ -11117,6 +11352,24 @@ function lowBeforePayday(checking, extra) {
   const mins = cards.filter(c => c.balance > 0.005 && c.dueDate && new Date(c.dueDate + 'T00:00:00') < edge).reduce((t, c) => t + minDueNow(c), 0);
   return { when: pay.when, low: Math.round((checking - bills - mins - extra) * 100) / 100 };
 }
+function safeSplit(amount, open) {
+  const list = cards.filter(c => c.balance > 0.005), cents = v => Math.round(v * 100) / 100, to = [];
+  const plan = calculateAllocation(amount + list.reduce((t, c) => t + minDueNow(c), 0), v2Strategy()).plan;
+  let left = amount;
+  plan.forEach(p => {
+    const pay = cents(Math.min(left, open[p.id] || 0, Math.max(0, p.amount - p.minimumPaid)));
+    if (pay >= 0.01) { to.push({ c: list.find(c => c.id === p.id), pay }); left = cents(left - pay); }
+  });
+  // Anything still left clears minimums that aren't due yet
+  list.forEach(c => {
+    const x = to.find(y => y.c === c), more = cents(Math.min(left, open[c.id] - (x ? x.pay : 0)));
+    if (more < 0.01) return;
+    if (x) x.pay = cents(x.pay + more); else to.push({ c, pay: more });
+    left = cents(left - more);
+  });
+  to.forEach(x => { x.clears = x.pay >= open[x.c.id] - 0.005; });
+  return to;
+}
 function safeToPay() {
   const now = checkingNow();
   if (!now) return null;
@@ -11136,26 +11389,9 @@ function safeToPay() {
   const open = {}; list.forEach(c => { open[c.id] = Math.max(0, c.balance - (soon.has(c.id) ? minDueNow(c) : 0)); });
   const debt = list.reduce((t, c) => t + open[c.id], 0);
   const amount = cents(Math.max(0, Math.min(Math.floor(room), debt)));
-  const to = [];
-  if (amount >= 1) {
-    const allMins = list.reduce((t, c) => t + minDueNow(c), 0);
-    const plan = calculateAllocation(amount + allMins, v2Strategy()).plan;
-    let left = amount;
-    plan.forEach(p => {
-      const pay = cents(Math.min(left, Math.max(0, p.amount - p.minimumPaid)));
-      if (pay >= 0.01) { to.push({ c: list.find(c => c.id === p.id), pay }); left = cents(left - pay); }
-    });
-    // Anything still left clears minimums that aren't due yet
-    list.forEach(c => {
-      const x = to.find(y => y.c === c), more = cents(Math.min(left, open[c.id] - (x ? x.pay : 0)));
-      if (more < 0.01) return;
-      if (x) x.pay = cents(x.pay + more); else to.push({ c, pay: more });
-      left = cents(left - more);
-    });
-    to.forEach(x => { x.clears = x.pay >= open[x.c.id] - 0.005; });
-  }
+  const to = amount >= 1 ? safeSplit(amount, open) : [];
   const seen = checkingSeenAt(), age = seen ? (Date.now() - new Date(seen)) / 864e5 : 99;
-  return { checking, logged, mins, bills, billSum, later, keep, room: cents(room), amount, to, old: age, stale: age > SAFE_STALE_DAYS, short: cents(Math.max(0, mins + billSum - checking)) };
+  return { open, checking, logged, mins, bills, billSum, later, keep, room: cents(room), amount, to, old: age, stale: age > SAFE_STALE_DAYS, short: cents(Math.max(0, mins + billSum - checking)) };
 }
 const v2PayNote = to => to.some(x => bankTracked(x.c)) ? '<p class="nw-foot">Pay in your bank’s app. This updates after your next sync.</p>' : '';
 function renderV2Safe() {
@@ -11164,51 +11400,82 @@ function renderV2Safe() {
   const x = totalOwed() > 0.01 ? safeToPay() : null;
   box.hidden = !x;
   if (tip) tip.hidden = !!x || !cards.some(c => !c.deleted);   // this block already says which card to pay
-  if (!x || box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  if (!x || box._drag || box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
   const editing = box.dataset.edit === '1';
   const until = new Date(Date.now() + SAFE_DAYS * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const total = Math.max(1, x.checking), w = v => Math.max(0, Math.min(100, v / total * 100)).toFixed(1) + '%';
   const names = [...new Set(x.bills.map(b => b.name))];
   const part = (k, label, sub, v) => v > 0.005 ? `<li><i class="${k}"></i><span class="n">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="v">${fmt(v)}</span></li>` : '';
-  const smallest = Math.min(...cards.filter(c => c.balance > 0.005).map(c => c.balance));
-  const why = c => v2Strategy() === 'snowball' && c.balance === smallest ? 'Your smallest balance' : getEffectiveApr(c, 0) > 0.005 ? `${Number(getEffectiveApr(c, 0))}% APR` : '0% right now';
-  const rows = x.stale ? '' : x.to.slice(0, 3).map(({ c, pay, clears }) => `
-    <${bankTracked(c) ? 'div class="v2s-row"' : `button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"`}>
-      <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span><small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span>${bankTracked(c) ? '</div>' : '<span class="go">Log</span></button>'}`).join('') + v2PayNote(x.to.slice(0, 3));
   const old = x.old;
   const big = x.later && x.later.amount >= 100 && x.later.amount > x.keep ? ` Not held back: ${esc(x.later.name)}, about ${fmt(x.later.amount)} around ${x.later.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : '';
   const say = x.stale ? 'Your bank balance is too old to say. Sync your bank, then come back.'
     : x.short > 0.005 ? `Checking is <b class="tone-bad">${fmt(x.short)}</b> short of what’s due by ${until}. Pay the minimums first.`
     : x.amount < 1 ? `Nothing extra right now. Bills due by ${until} and the ${fmt(x.keep)} you keep use up what’s in checking.`
     : `On top of the minimums${x.bills.length ? `, and still covers your usual bills through ${until}` : `. No usual bills found through ${until}`}.${big}`;
-  let lowTxt = '';
-  try {
-    const l = x.stale || x.short > 0.005 ? null : lowBeforePayday(x.checking, x.amount);
-    if (l) {
-      const on = l.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      lowTxt = l.low < 0 ? `<b class="tone-bad">About ${fmt(-l.low)} short before payday</b>, around ${on}${x.amount >= 1 ? ', if you pay all of this' : ''}.`
-        : `${x.amount >= 1 ? 'Pay this and checking' : 'Checking'} gets as low as about <b>${fmt(l.low)}</b> before payday, around ${on}.`;
-    }
-  } catch (e) { console.warn('payday', e); }
+  const can = !x.stale && x.short <= 0.005 && x.amount >= 1, pay = Math.max(1, Math.min(x.amount, parseFloat(box.dataset.pay) || x.amount));
+  box._x = x;
+  const slide = document.activeElement && document.activeElement.id === 'v2s-slide';
+  const synced = `<p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking synced '}${checkingSeenAt() ? timeAgo(checkingSeenAt()) : 'earlier'}.${old > 2 || checkingAccounts().some(a => a.liveAt === bankData.at) ? '' : ' New deposits can take a day or two to show.'}</p>`;
   setHtmlIfChanged(box, `
     <div class="nw-head"><h3 id="v2-safe-title">Safe to pay now</h3><button type="button" class="nw-link" data-safe-edit aria-expanded="${editing}">${editing ? 'Cancel' : `Keep ${fmt(x.keep).replace(/\.00$/, '')} ›`}</button></div>
     ${editing ? `<div class="v2s-edit"><label for="v2s-keep">Always keep in checking</label><div class="money-input-wrap"><input id="v2s-keep" type="number" inputmode="decimal" min="0" step="10" value="${x.keep}"></div><button type="button" class="primary" data-safe-save>Save</button></div>
     <div class="v2s-bills"><p class="hd">Bills the app misses</p>${(planPrefs.bills || []).map((b, i) => `<div class="b"><span class="n"><span class="nm">${esc(b.n)}</span><small>Day ${b.d} of each month</small></span><span class="v">${fmt(b.a)}</span><button type="button" data-bill-del="${i}" aria-label="Remove ${esc(b.n)}">Remove</button></div>`).join('')}
       <div class="add"><input id="v2b-n" type="text" maxlength="40" placeholder="Name" aria-label="Bill name"><input id="v2b-a" type="number" inputmode="decimal" min="0" placeholder="Amount" aria-label="Amount"><input id="v2b-d" type="number" inputmode="numeric" min="1" max="31" placeholder="Day" aria-label="Day of the month"><button type="button" class="primary" data-bill-add>Add</button></div></div>` : ''}
     <p class="v2s-amt${!x.stale && x.short > 0.005 ? ' bad' : ''}">${x.stale ? 'Not sure' : fmt(x.amount)}</p>
-    <p class="nw-muted">${say}</p>
-    ${lowTxt ? `<p class="nw-muted v2s-low">${lowTxt}</p>` : ''}
-    <div class="v2s-bar" aria-hidden="true"><i class="m" style="width:${w(x.mins)}"></i><i class="b" style="width:${w(x.billSum)}"></i><i class="k" style="width:${w(x.keep)}"></i><i class="s" style="width:${w(x.amount)}"></i></div>
-    <details class="v2s-how"><summary>How ${fmt(x.checking)} in checking splits up</summary><ul>
+    ${can ? `<div class="v2s-pay"><label for="v2s-slide">Pay <b id="v2s-pay">${fmt(pay)}</b></label>
+      <input type="range" id="v2s-slide" min="1" max="${x.amount}" step="any" value="${pay}" aria-valuetext="${fmt(pay)}"></div><div id="v2s-out">${safePayOut(x, pay)}</div>` : `<p class="nw-muted">${say}</p>${x.stale || x.short > 0.005 ? '' : safeLow(x, 0)}`}
+    <details class="v2s-how"><summary>How ${fmt(x.checking)} in checking splits up</summary>
+      <div class="v2s-bar" aria-hidden="true"><i class="m" style="width:${w(x.mins)}"></i><i class="b" style="width:${w(x.billSum)}"></i><i class="k" style="width:${w(x.keep)}"></i><i class="s" style="width:${w(x.amount)}"></i></div>
+      ${can ? `<p class="nw-muted">${say}</p>` : ''}<ul>
       ${part('m', 'Card minimums', `due by ${until}`, x.mins)}
       ${part('b', 'Usual bills', esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ` and ${names.length - 3} more` : ''), x.billSum)}
       ${part('k', 'Kept in checking', '', Math.min(x.keep, Math.max(0, x.checking - x.mins - x.billSum)))}
       ${part('s', 'Safe to pay', '', x.amount)}
       ${part('', 'Left over', 'more than you owe', x.amount > 0 && x.room - x.amount >= 1 ? x.room - x.amount : 0)}</ul>
-      <p class="nw-foot">Savings and set-aside gift cards aren’t counted.${x.logged > 0.005 ? ` ${fmt(x.logged)} you marked as paid hasn’t left the bank yet, so it is already taken out.` : ''} Bills are a guess from past months, so check for anything new.</p></details>
-    ${rows}
-    <p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking synced '}${checkingSeenAt() ? timeAgo(checkingSeenAt()) : 'earlier'}.${old > 2 || checkingAccounts().some(a => a.liveAt === bankData.at) ? '' : ' New deposits can take a day or two to show.'}</p>`);
+      <p class="nw-foot">Savings and set-aside gift cards aren’t counted.${x.logged > 0.005 ? ` ${fmt(x.logged)} you marked as paid hasn’t left the bank yet, so it is already taken out.` : ''} Bills are a guess from past months, so check for anything new.</p>${old > 2 ? '' : synced}</details>
+    ${old > 2 ? synced : ''}`);
+  if (slide) { const i = document.getElementById('v2s-slide'); if (i) i.focus({ preventScroll: true }); }
 }
+// What paying this much now does: where it goes, what it saves, how low checking gets
+function safePayOut(x, pay) {
+  const smallest = Math.min(...cards.filter(c => c.balance > 0.005).map(c => c.balance)), to = safeSplit(pay, x.open), e = v2ExtraEffect(to);
+  const why = c => v2Strategy() === 'snowball' && c.balance === smallest ? 'Your smallest balance' : getEffectiveApr(c, 0) > 0.005 ? `${Number(getEffectiveApr(c, 0))}% APR` : '0% right now';
+  const rows = to.map(({ c, pay, clears }) => `
+    <${bankTracked(c) ? 'div class="v2s-row"' : `button type="button" class="v2s-row" data-safe-card="${esc(String(c.id))}" data-safe-amt="${pay}" aria-label="Log a ${fmt(pay)} payment to ${esc(c.name)}"`}>
+      <span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n"><span class="nm">${esc(c.name)}</span><small>${clears ? 'Clears the rest of it' : why(c)}</small></span><span class="v">${fmt(pay)}</span>${bankTracked(c) ? '</div>' : '<span class="go">Log</span></button>'}`).join('');
+  return `${e ? `<p class="nw-muted">Saves about <b class="tone-good">${fmt(e.saved)}</b> in interest${e.days >= 1 ? `, done <b class="tone-good">${v2Span(e.days)}</b> sooner` : ''}.</p>` : ''}${safeLow(x, pay)}${rows}${v2PayNote(to)}`;
+}
+function safeLow(x, pay) {
+  const l = lowBeforePayday(x.checking, pay);
+  if (!l) return '';
+  const on = l.when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `<p class="nw-muted v2s-low">${l.low < 0 ? `Checking runs <b class="tone-bad">about ${fmt(-l.low)} short</b> before payday, around ${on}.` : `Checking gets as low as about <b>${fmt(l.low)}</b> before payday, around ${on}.`}</p>`;
+}
+// Interest and days saved by paying these amounts now, against the plan as it stands
+function v2ExtraEffect(to) {
+  const budget = v2PlanBudget(), bal = {}, after = {};
+  if (budget < usualMonthlyMinimums() - 0.005) return null;
+  cards.forEach(c => { bal[c.id] = Math.max(0, c.balance); const x = to.find(y => y.c.id === c.id); after[c.id] = Math.max(0, bal[c.id] - (x ? x.pay : 0)); });
+  const a = v2SimDays(budget, bal), b = v2SimDays(budget, after);
+  return a && b ? { saved: Math.max(0, a.interest - b.interest), days: a.days - b.days } : null;
+}
+(() => {
+  const box = () => document.getElementById('v2-safe'), done = () => { const b = box(); if (b && b._drag) { b._drag = false; renderV2Safe(); } };
+  document.addEventListener('pointerdown', e => { if (e.target.id === 'v2s-slide') box()._drag = true; });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, done));
+  document.addEventListener('keydown', e => {
+    const d = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10, PageUp: 100, PageDown: -100 }[e.key];
+    if (e.target.id !== 'v2s-slide' || !d) return;
+    e.preventDefault(); e.target.value = parseFloat(e.target.value) + d; e.target.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'v2s-slide') return;
+    const i = e.target, max = parseFloat(i.max), raw = parseFloat(i.value), v = raw > max - 5 ? max : Math.max(1, Math.round(raw / 10) * 10), b = box();
+    b.dataset.pay = v >= max ? '' : String(v);   // all the way right means "all of it", also after the amount changes
+    document.getElementById('v2s-pay').textContent = fmt(v); i.setAttribute('aria-valuetext', fmt(v));
+    setHtmlIfChanged(document.getElementById('v2s-out'), safePayOut(b._x, v));
+  });
+})();
 document.addEventListener('click', e => {
   const box = e.target.closest('#v2-safe, #v2-once');
   if (!box) return;
@@ -11254,6 +11521,22 @@ function v2SaveKeep() {
 }
 
 // Planner: when you're done, what this month looks like, and one control to change it.
+// Under the line: when each card is paid off, or what is left on each after the month you drag to
+function v2PlanStep(fin, marks, m) {
+  const st = m ? fin.steps[m - 1] : null, sum = o => Object.values(o).reduce((t, v) => t + Math.max(0, v), 0);
+  const head = st ? `<p class="v2p-mh now"><b>${v2MonthLabel(m, true)}</b><span>Pay ${fmt(sum(st.paid))}, ${fmt(sum(st.bal))} left</span></p>` : '<p class="v2p-mh"><b>Paid off</b><span>Drag the line to see a month</span></p>';
+  return `${head}<ol class="v2p-miles">${marks.map(({ c, m: end }) => {
+    const left = st ? Math.max(0, st.bal[c.id] || 0) : 0;
+    return `<li><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n">${esc(c.name)}</span><span class="w${st && left <= 0.01 ? ' tone-good' : ''}">${!st ? v2MonthLabel(end) : left <= 0.01 ? 'Paid off' : fmt(left)}</span></li>`;
+  }).join('')}</ol>`;
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'v2p-month') return;
+  const box = document.getElementById('v2-plan'), m = parseInt(e.target.value, 10) || 0;
+  box.dataset.month = String(m);
+  e.target.setAttribute('aria-valuetext', m ? v2MonthLabel(m, true) : 'Now');
+  document.getElementById('v2p-steps').innerHTML = v2PlanStep(box._plan.fin, box._plan.marks, m);
+});
 function renderV2Plan() {
   const box = document.getElementById('v2-plan');
   if (!box) return;
@@ -11276,14 +11559,13 @@ function renderV2Plan() {
   if (fin) {
     const marks = active.map(c => ({ c, m: fin.payoff[c.id] || fin.months })).sort((x, y) => x.m - y.m);
     const dots = marks.map(({ c, m }) => `<i class="dot" style="left:${(m / fin.months * 100).toFixed(2)}%;--c:${esc(c.color || '#4FA3FF')}" title="${esc(c.name)}: ${v2MonthLabel(m)}"></i>`).join('');
-    const miles = marks.map(({ c, m }) => `
-      <li><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n">${esc(c.name)}</span><span class="w">${v2MonthLabel(m)}</span></li>`).join('');
+    const at = Math.min(fin.months, parseInt(box.dataset.month, 10) || 0);
+    box._plan = { fin, marks };
     topHtml = `<p class="k">Debt-free by</p><p class="date">${fin.long}</p>
       <p class="v2p-sub">Paying ${fmt(budget)} a month · about ${fmt(fin.interest)} in interest on the way <button type="button" class="nw-link" data-v2-open-fold="whatif">Change ›</button></p>
-      <div class="v2p-line" aria-hidden="true"><span class="track"><b style="width:100%"></b></span>${dots}<i class="end"></i></div>
+      <div class="v2p-line"><span class="track"><b style="width:100%"></b></span>${dots}<i class="end"></i><input type="range" id="v2p-month" min="0" max="${fin.months}" step="1" value="${at}" aria-label="Month in the plan" aria-valuetext="${at ? v2MonthLabel(at, true) : 'Now'}"></div>
       <div class="v2p-ends" aria-hidden="true"><span>Now</span><span>${fin.label}</span></div>
-      <p class="v2p-mh">Paid off</p>
-      <ol class="v2p-miles">${miles}</ol>`;
+      <div id="v2p-steps">${v2PlanStep(fin, marks, at)}</div>`;
   } else {
     topHtml = `<p class="k">Debt-free by</p><p class="date">Not with this amount</p>
       <p class="v2p-sub">${fmt(budget)} a month doesn’t cover the minimums and interest. Pay at least ${fmt(floor)} a month to start bringing it down.</p>`;
@@ -11315,7 +11597,12 @@ function renderV2Plan() {
   const extraSum = extra.reduce((t, a) => t + a.current, 0);
   const have = inChecking + extraSum;
   const from = `Checking has ${fmt(inChecking)}${extra.length ? `, plus ${extra.map(a => `${fmt(a.current)} on ${esc(a.name)}`).join(' and ')}` : ''}`;
-  const cashLine = chk.length && total > 0.005 ? `<p class="nw-muted v2-sa">${have >= total - 0.005
+  // The same bills and cushion Safe to pay now holds back, so the two pages agree
+  let hold = null; try { hold = safeToPay(); } catch (e) {}
+  const spare = hold && !hold.stale ? hold.room + extraSum - Math.max(0, total - hold.mins) : null;
+  const cashLine = chk.length && total > 0.005 && spare != null ? `<p class="nw-muted v2-sa">${from}. After your usual bills and the ${fmt(hold.keep).replace(/\.00$/, '')} you keep, ${spare >= -0.005
+    ? `this month is covered with <b class="tone-good">${fmt(Math.max(0, spare))}</b> to spare.` : `you’re <b class="tone-bad">${fmt(-spare)}</b> short of this month.`}</p>`
+    : chk.length && total > 0.005 ? `<p class="nw-muted v2-sa">${have >= total - 0.005
     ? `${from}: enough for this month with <b class="tone-good">${fmt(have - total)}</b> left.`
     : `${from}: <b class="tone-bad">${fmt(total - have)}</b> short of this month.`}</p>` : '';
   const saLine = chk.length ? cashLine : sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
@@ -11545,8 +11832,8 @@ function v2SetFoldValue(key, text) {
 // Change a block's size smoothly: measure, change, then glide from the old height to the new one.
 function v2Resize(el, change) {
   if (reduceMotion() || !el.animate) { change(); return; }
-  if (el._v2anim) { el._v2anim.cancel(); el._v2anim = null; }
   const from = el.getBoundingClientRect().height;
+  if (el._v2anim) { const was = el._v2anim; el._v2anim = null; was.cancel(); }
   change();
   const to = el.getBoundingClientRect().height;
   if (Math.abs(to - from) < 2) return;
@@ -11561,15 +11848,16 @@ function v2Resize(el, change) {
 // Closing: shrink with the content still showing, then switch to the closed look.
 function v2Collapse(el, close, reopen) {
   if (reduceMotion() || !el.animate) { close(); return; }
-  if (el._v2anim) { el._v2anim.cancel(); el._v2anim = null; }
-  const from = el.getBoundingClientRect().height;
+  const from = el.getBoundingClientRect().height, quiet = () => [...el.children].forEach(c => c.getAnimations && c.getAnimations().forEach(x => x.cancel()));
+  if (el._v2anim) { const was = el._v2anim; el._v2anim = null; was.cancel(); }
+  el._v2closing = true;   // still drawn open while it shrinks: a tap now opens it again
   close(); const to = el.getBoundingClientRect().height; reopen();
   el.style.overflow = 'hidden';
   [...el.children].forEach(c => { if (!c.matches('.nw-head') && c.animate) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }); });
   const a = el.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: Math.min(320, 180 + Math.abs(to - from) * 0.2), easing: 'cubic-bezier(.4,0,.2,1)' });
   el._v2anim = a;
-  a.onfinish = () => { el._v2anim = null; el.style.overflow = ''; close(); [...el.children].forEach(c => c.getAnimations && c.getAnimations().forEach(x => x.cancel())); };
-  a.oncancel = () => { el.style.overflow = ''; };
+  a.onfinish = () => { el._v2anim = null; el._v2closing = false; el.style.overflow = ''; close(); quiet(); };
+  a.oncancel = () => { if (!el._v2anim) el.style.overflow = ''; };
 }
 
 // Overview summaries: one line each, tap to open
@@ -11640,7 +11928,7 @@ document.addEventListener('click', (e) => {
   const sec = e.target.closest('.v2-sum');
   if (!sec) return;
   if (e.target.closest('a, input, select, .nw-link, .nw-seg, .range-switch, details, [data-nw-card], .mark-paid-btn, .txn-row')) return;
-  const isOpen = sec.classList.contains('open');
+  const isOpen = sec.classList.contains('open') && !sec._v2closing;
   if (isOpen && !e.target.closest('.nw-head')) return;
   const open = v2OpenSums().filter(x => x !== sec.id);
   if (!isOpen) open.push(sec.id);
@@ -11648,7 +11936,7 @@ document.addEventListener('click', (e) => {
   const hd = sec.querySelector('.nw-head h3');
   if (hd) hd.setAttribute('aria-expanded', String(!isOpen));
   if (isOpen) v2Collapse(sec, () => sec.classList.remove('open'), () => sec.classList.add('open'));
-  else v2Resize(sec, () => sec.classList.add('open'));
+  else { sec._v2closing = false; [...sec.children].forEach(c => c.getAnimations && c.getAnimations().forEach(x => x.cancel())); v2Resize(sec, () => sec.classList.add('open')); }
 });
 
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.v2-sum .nw-head h3')) { e.preventDefault(); e.target.click(); } });
@@ -11712,7 +12000,8 @@ function renderV2Once() {
   const out = document.getElementById('v2-once-out'), inp = document.getElementById('v2-once-amt');
   if (!out) return;
   const owed = totalOwed(), amount = Math.min(parseFloat(inp.value) || 0, owed), budget = v2PlanBudget();
-  document.getElementById('v2-once').hidden = !(owed > 0.01);
+  const sp = safeToPay();   // Safe to pay on Overview has its own slider
+  document.getElementById('v2-once').hidden = !(owed > 0.01) || !!(sp && !sp.stale && sp.amount >= 1);
   if (!(amount >= 1)) { setHtmlIfChanged(out, '<p class="nw-muted">Type an amount to see what it changes.</p>'); return; }
   const to = v2SplitExtra(amount), bal = {}, after = {};
   cards.forEach(c => { bal[c.id] = Math.max(0, c.balance); const x = to.find(y => y.c.id === c.id); after[c.id] = Math.max(0, bal[c.id] - (x ? x.pay : 0)); });
@@ -11797,7 +12086,7 @@ function v2StyleChart() {
     } else if (plan) {
       // Look ahead: a month on 3M, all the way to debt-free on All
       const back = chart.data.labels.length - 1;
-      const toEnd = Math.ceil((plan.start - now) / 864e5 + plan.months * 30.4375);
+      const toEnd = Math.ceil((plan.start - now) / 864e5 + plan.months * 30.4375) + 1;   // points sit at noon, so a day more to really reach $0
       const ahead = getTrendRange() === 0 ? Math.min(1100, Math.max(30, toEnd)) : 30;
       for (let i = 1; i <= ahead; i++) chart.data.labels.push(TREND_LABEL.format(noon(i)));
       ds.push(line('Plan', chart.data.labels.map((_, i) => { const v = plan.at(noon(i - back)); return v == null ? null : Math.round(v * 100) / 100; }), css.getPropertyValue('--success').trim(), [7, 5]));
@@ -12178,6 +12467,7 @@ if (V2) {
       try { renderV2Subs(); } catch (e) { console.warn('v2 subs', e); }
       try { renderV2Interest(); } catch (e) { console.warn('v2 interest', e); }
       try { renderV2Sums(); } catch (e) { console.warn('v2 sums', e); }
+      try { if (cardPageId) renderCardPage(); achDot(); } catch (e) { console.warn('card page', e); }
       try {
         const sl = document.getElementById('whatif-slider');
         const want = v2PlanBudget();
@@ -12191,6 +12481,7 @@ if (V2) {
       try { if (!document.getElementById('v2-settings').hidden) renderV2Settings(); } catch (e) { console.warn('v2 settings', e); }
       return r;
     };
+    window.v2Live = true;   // everything is loaded: the first draw ran before the bill finder was
     render();
     v2SetHidden(v2Hidden());
     v2RestoreFolds();

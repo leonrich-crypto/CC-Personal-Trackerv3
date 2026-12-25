@@ -96,6 +96,51 @@ for (const size of sizes) {
     if (!/\$0\.00/.test(paidNote[1]) && !paidNote[0].includes(`paid ${paidNote[1]}`)) errors.push(`Planner does not show the ${paidNote[1]} Trends says was paid`);
   }
 
+  // Card page, sliders, due calendar, and the reasons the debt changed all agree with the balances.
+  if (hasTrends) {
+    const bad = await page.evaluate(async () => {
+      const out = [], num = s => parseFloat(String(s).replace(/[^0-9.]/g, '')), q = s => document.querySelector(s), near = (a, b) => Math.abs(a - b) < 0.02;
+      const drag = (id, v) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      switchTab('overview'); render();
+      const c = cards.find(x => x.balance > 0), face = q(`#nw-cards [data-nw-card="${c.id}"]`);
+      face.click();
+      if (q('#v2-card').hidden || !near(num(q('.cp-bal').textContent), c.balance)) out.push('Card page is missing or shows the wrong balance');
+      drag('cp-scrub', 5); if (q('.cp-day').textContent === 'Today') out.push('Dragging the card chart did nothing');
+      q('[data-cp="next"]').click(); if (q('#cp-name').textContent === c.name) out.push('Next card did nothing');
+      q('[data-cp="close"]').click(); if (!q('#v2-card').hidden || document.body.classList.contains('v2-sheet-open')) out.push('Card page did not close');
+      const x = safeToPay();
+      drag('v2s-slide', Math.round(x.amount / 20) * 10);
+      const said = num(q('#v2s-pay').textContent), parts = [...document.querySelectorAll('#v2s-out .v2s-row .v')].reduce((t, e) => t + num(e.textContent), 0);
+      if (!near(said, parts) || said >= x.amount) out.push(`Safe to pay slider: ${said} splits into ${parts}`);
+      render(); if (!near(num(q('#v2s-pay').textContent), said)) out.push('Safe to pay slider jumped back after a redraw');
+      drag('v2s-slide', x.amount); if (!near(num(q('#v2s-pay').textContent), x.amount)) out.push('Slider cannot reach the full safe amount');
+      const day = q('.u-cal .on'); day.click();
+      if (q('.u-day').hidden || !q('.u-rows').hidden || !q('.u-day .l')) out.push('Tapping a due day did nothing');
+      render(); if (q('.u-day').hidden) out.push('The chosen due day was lost after a redraw');
+      q('.u-day [data-due-day=""]').click(); if (q('.u-rows').hidden) out.push('Show all did not bring the list back');
+      q('[data-due-month]').click(); if (!q('.u-cal.month')) out.push('Month view missing'); q('[data-due-month]').click();
+      switchTab('planner');
+      const steps = v2PlanFinish(v2PlanBudget()).steps;
+      drag('v2p-month', 1); const left = [...document.querySelectorAll('.v2p-miles .w')].reduce((t, e) => t + (num(e.textContent) || 0), 0);
+      if (!near(left, Object.values(steps[0].bal).reduce((t, v) => t + Math.max(0, v), 0))) out.push('Payoff month shows the wrong balances');
+      drag('v2p-month', 0);
+      switchTab('trends');
+      const v = [...document.querySelectorAll('.nw-ledger > .r .v')].map(e => (/^−/.test(e.textContent) ? -1 : 1) * num(e.textContent)), end = v.pop();
+      if (!near(v.reduce((t, n) => t + n, 0), end) || !near(end, totalOwed())) out.push(`Reasons the debt changed do not add up: ${v.join(' ')} = ${end}`);
+      const rc = buildRecapData(defaultRecapMonth()), per = k => rc.perCard.reduce((t, r) => t + r[k], 0);
+      if (!near(per('paid'), rc.paid) || !near(per('charged'), rc.charged)) out.push('Recap cards do not add up to its totals');
+      // Changing your mind halfway: the last tap wins
+      const sec = q('#nw-spend'), head = () => sec.querySelector('.nw-head').click(), wait = ms => new Promise(r => setTimeout(r, ms));
+      if (!sec.classList.contains('open')) { head(); await wait(500); }
+      head(); await wait(60); head(); await wait(600);
+      if (!sec.classList.contains('open') || sec.style.overflow || sec.getBoundingClientRect().height < 120) out.push('Section tapped again while closing did not reopen');
+      head(); await wait(600); if (sec.classList.contains('open')) out.push('Section did not close');
+      switchTab('overview');
+      return out;
+    });
+    errors.push(...bad);
+  }
+
   // Debt chart lines sit where the numbers say, and hiding or moving a section works and can be undone.
   if (hasTrends) {
     const bad = await page.evaluate(async () => {
