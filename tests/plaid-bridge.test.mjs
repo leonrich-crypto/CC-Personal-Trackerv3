@@ -383,6 +383,34 @@ const bankEntries = (db) => db.payload.history.filter(h => h.note === NOTE && !h
   check('and is fresh again once it works', t.db.payload.bankAccounts.length === 1 && t.db.payload.bankAccounts[0].current === 9 && !t.db.payload.bankAccounts[0].staleSince, t.db.payload.bankAccounts);
 }
 
+// 21. Live balance: only on request, only banks with checking or savings, never twice in 10 minutes.
+{
+  const at = '2026-12-20T10:00:00.000Z';
+  const t = setup({ cards: [card], history: [], bankDataAt: at, bankTransactions: [{ id: 't1' }],
+    bankAccounts: [{ id: 'a1', itemId: 'item1', current: 5, available: 5, staleSince: at }, { id: 'a2', itemId: 'item2', current: 6 }] });
+  t.kv.m.set('connections', JSON.stringify([{ item_id: 'item1', access_token: 'one', institution_name: 'Bank One' }, { item_id: 'item2', access_token: 'two', institution_name: 'Bank Two' }, { item_id: 'cards', access_token: 'three', institution_name: 'Cards Only' }]));
+  const base = globalThis.fetch, calls = []; let down = ['one', 'two'];
+  globalThis.fetch = async (u, o = {}) => {
+    if (!String(u).endsWith('/accounts/balance/get')) return base(u, o);
+    const b = JSON.parse(o.body); calls.push(b);
+    if (down.includes(b.access_token)) return new Response(JSON.stringify({ error_code: 'INSTITUTION_DOWN', error_message: 'down' }), { status: 400 });
+    t.db.payload.reserves = [{ id: 'new' }];   // the app saves while the bank is thinking
+    return new Response(JSON.stringify({ accounts: [{ account_id: 'a1', balances: { current: 105, available: 100 } }, { account_id: 'other', balances: { current: 1 } }] }));
+  };
+  const go = async (method = 'POST', key = 'app') => (await worker.fetch(new Request('https://w.test/live-balance', { method, headers: { 'x-app-secret': key } }), t.env)).json();
+  check('live check needs the key and POST', !(await go('POST', 'no')).ok && !(await go('GET')).ok && !calls.length);
+  let r = await go();
+  check('if no bank answers, nothing changes and it can be retried', !r.ok && /Bank One/.test(r.error) && t.db.payload.bankDataAt === at && !t.kv.m.has('live-balance-at'), r);
+  down = ['two']; calls.length = 0; r = await go();
+  const [a, b] = t.db.payload.bankAccounts;
+  check('live balance is saved', r.ok && a.available === 100 && a.current === 105 && a.liveAt === r.bankDataAt && !a.staleSince && t.db.payload.bankDataAt === r.bankDataAt, r);
+  check('a bank that did not answer keeps its number and age', b.current === 6 && b.staleSince === at && r.errors.length === 1, b);
+  check('changes saved meanwhile are kept', t.db.payload.reserves[0].id === 'new' && t.db.payload.bankTransactions.length === 1);
+  check('card-only banks are never asked', calls.length === 2 && calls[0].options.account_ids.join() === 'a1', calls);
+  calls.length = 0; r = await go();
+  check('a second check within 10 minutes costs nothing', !r.ok && r.tooSoon && !calls.length && !t.kv.m.has('sync-lock'), r);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 
 process.exit(failed ? 1 : 0);

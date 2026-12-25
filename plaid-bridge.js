@@ -761,6 +761,63 @@ async function runSyncBalances(env) {
   });
 }
 
+// --- Route: ask the bank for checking and savings balances right now. Plaid
+// bills each successful call, so this only runs when the app's button is
+// tapped (never on a schedule), only for banks with a checking or savings
+// account, and at most once every 10 minutes. ---
+const LIVE_KEY = 'live-balance-at';
+const LIVE_GAP_MS = 10 * 60 * 1000;
+async function handleLiveBalance(env) {
+  const token = await acquireSyncLock(env);
+  if (!token) return json({ ok: false, busy: true, error: 'A bank sync is running. Try again in a minute.' });
+  try {
+    return await runLiveBalance(env);
+  } finally {
+    await releaseSyncLock(env, token);
+  }
+}
+
+async function runLiveBalance(env) {
+  const wait = Number(await env.PLAID_TOKENS.get(LIVE_KEY)) + LIVE_GAP_MS - Date.now();
+  if (wait > 0) return json({ ok: false, tooSoon: true, error: `You just checked. Try again in ${Math.ceil(wait / 60000)} min.` });
+  const sb = supabaseConfig(env);
+  const before = await pullPayload(sb);
+  if (before.error) return before.error;
+  const known = before.payload?.bankAccounts || [];
+  const connections = (await getConnections(env)).filter(c => known.some(a => a.itemId === c.item_id));
+  if (!connections.length) return json({ ok: false, error: 'No checking or savings account is connected.' });
+
+  const live = {}, errors = [];
+  for (const conn of connections) {
+    try {
+      const ids = known.filter(a => a.itemId === conn.item_id).map(a => a.id);
+      const r = await plaidFetch(env, '/accounts/balance/get', { access_token: conn.access_token, options: { account_ids: ids } });
+      for (const a of r.accounts || []) if (ids.includes(a.account_id)) live[a.account_id] = a.balances || {};
+    } catch (err) {
+      errors.push({ item_id: conn.item_id, institution: conn.institution_name, code: err.plaid?.error_code || null, error: err.message });
+    }
+  }
+  if (!Object.keys(live).length) return json({ ok: false, errors, error: errors.length ? `${errors[0].institution || 'Your bank'} didn't answer: ${errors[0].error}` : 'Your bank sent no balance.' });
+  const at = new Date().toISOString();
+  await env.PLAID_TOKENS.put(LIVE_KEY, String(Date.now()), { expirationTtl: LIVE_GAP_MS / 1000 });
+
+  // Read again: the bank can take several seconds, and the app may have saved meanwhile.
+  const pulled = await pullPayload(sb);
+  if (pulled.error) return pulled.error;
+  const payload = pulled.payload || before.payload;
+  payload.bankAccounts = (payload.bankAccounts || []).map(a => {
+    const b = live[a.id];
+    // A bank that didn't answer keeps its number and its real age.
+    if (!b) return { ...a, staleSince: a.staleSince || payload.bankDataAt || at };
+    const { staleSince, ...rest } = a;
+    return { ...rest, current: b.current ?? a.current, available: b.available ?? null, liveAt: at };
+  });
+  payload.bankDataAt = at;
+  const pushError = await pushPayload(sb, payload, at);
+  if (pushError) return pushError;
+  return json({ ok: true, bankDataAt: at, bankAccounts: payload.bankAccounts, bankTransactions: payload.bankTransactions || [], errors: errors.length ? errors : undefined });
+}
+
 // --- Route: update a single loyalty/points program balance, called by the
 // desktop bookmarklet after you click a balance on a loyalty site while
 // already logged in yourself. No credentials are ever stored here -- this
@@ -866,6 +923,10 @@ async function route(request, env, url) {
     }
     if (url.pathname === '/sync-balances') {
       return await handleSyncBalances(env);
+    }
+    if (url.pathname === '/live-balance') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await handleLiveBalance(env);
     }
     if (url.pathname === '/connections') {
       return await handleListConnections(env);

@@ -234,6 +234,18 @@ for (const size of sizes) {
       const a = add(50, 'Already in'); if (!near(num(total()), t0)) out.push('Money already in the bank must not add to Cash');
       const c = add(40, 'Cash'); if (!near(num(total()), t0 + 40)) out.push('Cash in hand should add to Cash');
       if (reserves.length !== n0 + 3 || !/Cash/.test(document.getElementById('reserve-per-bank-list').textContent)) out.push('Not in Planner set aside');
+      reserves.length = n0;
+      const live = up => { const at = new Date(Date.now() + 1000).toISOString(); return applyLiveBalance({ bankDataAt: at, bankTransactions: bankData.transactions, bankAccounts: bankData.accounts.map(x => x.id === 'demo-chk' ? { ...x, available: (x.available ?? x.current) + up, current: x.current + up, liveAt: at } : x) }); };
+      render();
+      const keep = JSON.stringify(bankData), base = num(total());
+      const way = add(200, 'On its way'), said = live(180); render();
+      if (way.arriving || !near(num(total()), base + 180) || !/up \$180\.00.*landed/.test(said)) out.push(`Live balance with money on its way: ${total()} ${said}`);
+      if (!/Live from your bank/.test(box.textContent) || !box.querySelector('[data-cash-live]')) out.push('Live balance not shown');
+      const way2 = add(200, 'On its way'); bankData.at = '2020-01-01T00:00:00Z'; live(0);
+      if (!way2.arriving) out.push('Money still on its way was marked as landed');
+      box.querySelector('[data-cash-live]').click();
+      if (!/demo mode/.test(box.textContent)) out.push('Live check must not run in demo');
+      bankData = JSON.parse(keep); delete box.dataset.liveMsg;
       reserves.length = n0; delete box.dataset.msg; saveData(); renderReserves(); render();
       return out;
     });

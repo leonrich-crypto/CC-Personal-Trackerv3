@@ -2069,7 +2069,9 @@
   html.v2 .nw-addcash input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: 17px; }
   html.v2 .nw-addcash :is(.nw-link, .bank-chip) { min-height: 44px; }
   html.v2 .nw-addcash [data-cash-save] { color: var(--accent) !important; }
-  html.v2 #nw-cash [data-cash-add] { margin-top: 10px; }
+  html.v2 .nw-cashbtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  html.v2 .nw-cashbtns .v2-score-btn { flex: 1 1 130px; width: auto; }
+  html.v2 .nw-cashbtns .v2-score-btn:disabled { opacity: .6; }
   html.v2 .v2rw-crow { padding: 12px 0; }
   html.v2 .v2rw-crow + .v2rw-crow { border-top: .5px solid var(--v2-line); }
   html.v2 .v2rw-crow .t { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
@@ -5627,6 +5629,7 @@ document.addEventListener('click', e => {
   const redraw = () => { box.dataset.add = '0'; renderNwCash(); try { renderV2Sums(); } catch (x) {} };
   const chip = e.target.closest('[data-cash-place]');
   if (e.target.closest('[data-cash-add]')) { box.dataset.msg = ''; box.dataset.add = '1'; renderNwCash(); const i = document.getElementById('cash-add-in'); if (i) i.focus(); }
+  else if (e.target.closest('[data-cash-live]')) checkLiveBalance();
   else if (e.target.closest('[data-cash-cancel]')) redraw();
   else if (chip) {
     box.querySelectorAll('[data-cash-place]').forEach(b => { b.classList.toggle('active', b === chip); b.setAttribute('aria-pressed', String(b === chip)); });
@@ -5635,6 +5638,43 @@ document.addEventListener('click', e => {
   else if (e.target.closest('[data-cash-plan]')) { switchTab('planner'); if (typeof v2PlannerView === 'function') v2PlannerView('cash'); window.scrollTo({ top: 0 }); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cash-add-in') { e.preventDefault(); document.querySelector('[data-cash-save]').click(); } });
+// Ask the bank for the balance right now. Plaid bills each check, so only this button does it.
+async function checkLiveBalance() {
+  const box = document.getElementById('nw-cash');
+  if (!box || box.dataset.live === '1') return;
+  const say = m => { box.dataset.live = '0'; box.dataset.liveMsg = m; renderNwCash(); };
+  if (typeof DEMO_MODE !== 'undefined' && DEMO_MODE) return say('Not available in demo mode.');
+  if (!getPlaidAppSecret()) return say('Enter your bank key in Settings first.');
+  box.dataset.live = '1'; box.dataset.liveMsg = ''; renderNwCash();
+  try {
+    const res = await fetch(`${PLAID_BRIDGE_URL}/live-balance`, { method: 'POST', headers: plaidFetchHeaders() });
+    if (res.status === 404) return say('This needs the newest plaid-bridge code in Cloudflare.');
+    const data = await res.json();
+    if (!data.ok) return say(data.error || 'Your bank didn’t answer. Try again later.');
+    say(applyLiveBalance(data));
+    render();
+  } catch (err) { say('Couldn’t reach the bank service. Try again later.'); }
+}
+function applyLiveBalance(data) {
+  const total = () => checkingAccounts().reduce((t, a) => t + (a.available ?? a.current ?? 0), 0);
+  const rise = {}, was = Object.fromEntries(bankData.accounts.map(a => [a.id, a])), old = total();
+  adoptBankData(data);
+  bankData.accounts.forEach(a => {
+    const w = was[a.id], v = x => x.available ?? x.current ?? 0, k = String(a.institution || a.name || '').toLowerCase();
+    if (w && a.liveAt === data.bankDataAt) rise[k] = (rise[k] || 0) + v(a) - v(w);
+  });
+  // The live balance can include a deposit before its transaction is listed. If the balance went up by most of
+  // what was on its way, count it as landed, so Cash never shows it twice.
+  let landed = false;
+  arrivingCash().filter(x => x.state === 'coming').forEach(({ r }) => {
+    const k = String(r.bank).toLowerCase();
+    if ((rise[k] || 0) < r.amount / 2) return;
+    rise[k] -= r.amount; r.arriving = false; r.updatedAt = new Date().toISOString(); landed = true;
+  });
+  if (landed) { saveData(); renderReserves(); }
+  const d = Math.round((total() - old) * 100) / 100, miss = (data.errors || []).map(e => e.institution).filter(Boolean);
+  return `${Math.abs(d) < 0.01 ? 'Checked with your bank: checking hasn’t changed.' : `Checking is ${d > 0 ? 'up' : 'down'} ${fmt(Math.abs(d))}.`}${landed ? ' Your money on its way has landed.' : ''}${miss.length ? ` ${miss.join(', ')} didn’t answer.` : ''}`;
+}
 function saveCashAdd(redraw) {
   const box = document.getElementById('nw-cash'), v = Math.round(parseFloat(document.getElementById('cash-add-in').value) * 100) / 100;
   if (!(v > 0)) { showReminder('Enter an amount', 'Type how much money you’re adding.'); return; }
@@ -5693,8 +5733,9 @@ function renderNwCash() {
     <div class="nw-rows">${rows}</div>
     ${missing.map(({ r }) => `<p class="nw-muted tone-warn">${fmt(r.amount)} hasn’t shown at ${esc(r.bank)} after ${ARRIVING_DAYS} days, so it’s no longer counted here.</p>`).join('')}
     ${isV2 && box.dataset.msg ? `<p class="nw-muted" role="status">${esc(box.dataset.msg)} <button type="button" class="nw-link" data-cash-plan>See it</button></p>` : ''}
-    ${isV2 ? (box.dataset.add === '1' ? cashAddForm() : '<button type="button" class="v2-score-btn" data-cash-add>Add money</button>') : ''}
-    <p class="nw-foot">${bankData.at ? `Synced ${timeAgo(bankData.at)}. New deposits can take a day or two to show.` : ''}</p>`);
+    ${isV2 ? (box.dataset.add === '1' ? cashAddForm() : `<div class="nw-cashbtns"><button type="button" class="v2-score-btn" data-cash-add>Add money</button>${accts.length ? `<button type="button" class="v2-score-btn" data-cash-live${box.dataset.live === '1' ? ' disabled' : ''}>${box.dataset.live === '1' ? 'Checking…' : 'Live balance'}</button>` : ''}</div>
+    ${box.dataset.liveMsg ? `<p class="nw-muted" role="status">${esc(box.dataset.liveMsg)}</p>` : ''}`) : ''}
+    <p class="nw-foot">${!bankData.at ? '' : accts.some(a => a.liveAt === bankData.at) ? `Live from your bank ${timeAgo(bankData.at)}.` : `Synced ${timeAgo(bankData.at)}. New deposits can take a day or two to show.`}${isV2 && accts.length ? ' Plaid may charge a small fee for each live check.' : ''}</p>`);
 }
 
 function renderNwSpend() {
@@ -11166,7 +11207,7 @@ function renderV2Safe() {
       ${part('', 'Left over', 'more than you owe', x.amount > 0 && x.room - x.amount >= 1 ? x.room - x.amount : 0)}</ul>
       <p class="nw-foot">Savings and set-aside gift cards aren’t counted.${x.logged > 0.005 ? ` ${fmt(x.logged)} you marked as paid hasn’t left the bank yet, so it is already taken out.` : ''} Bills are a guess from past months, so check for anything new.</p></details>
     ${rows}
-    <p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking synced '}${checkingSeenAt() ? timeAgo(checkingSeenAt()) : 'earlier'}.${old > 2 ? '' : ' New deposits can take a day or two to show.'}</p>`);
+    <p class="nw-foot${old > 2 ? ' tone-warn' : ''}">${old > 2 ? 'Check your bank first: this balance is from ' : 'Checking synced '}${checkingSeenAt() ? timeAgo(checkingSeenAt()) : 'earlier'}.${old > 2 || checkingAccounts().some(a => a.liveAt === bankData.at) ? '' : ' New deposits can take a day or two to show.'}</p>`);
 }
 document.addEventListener('click', e => {
   const box = e.target.closest('#v2-safe, #v2-once');
