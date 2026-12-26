@@ -2840,6 +2840,137 @@ html.v2 body.log-sheet-open #manual-log-box #add-btn {min-height:48px}
  html.v2 body .cel-ring svg {stroke-dashoffset:0}
 }
 
+/* Sapphire: original bank-inspired surfaces, consistent spacing, responsive shell. */
+html.v2[data-theme=dark] {--bg:#10151c;--surface:#171e27;--surface-2:#222c39;--border:#303b49;--text-primary:#f3f6fa;--text-secondary:#b5bfcd;--text-muted:#95a3b4;--accent:#85d0fa;--accent-bright:#b3e4ff;--v2-line:#2b3643}
+html.v2:not([data-theme=dark]) {--bg:#eef2f6;--surface:#fff;--surface-2:#e5ebf2;--border:#d3dde7;--v2-line:#d8e1ea;--accent:#12659a;--text-primary:#152231;--text-secondary:#47576b;--text-muted:#526276}
+html.v2 body {--bank-pad:14px;--bank-radius:15px}
+html.v2 body :is(#v2-hero,#v2-safe,#activity-box,#achievements-box,#add-card-box,#v2-debt,#manual-log-box,.upcoming-box,.v2p-top,.v2p-body,.v2rw-top,#rw-months,.rw-grid>.nw-card,.nw-grid>.nw-card,.nw-grid>.v2-group,#reserve-box) {background:var(--surface)!important;border:1px solid var(--v2-line)!important;border-radius:var(--bank-radius)!important;padding:var(--bank-pad)!important;box-shadow:none!important;min-width:0}
+html.v2 body :is(.nw-grid,.rw-grid,.more-grid) {gap:12px!important}
+html.v2 body .nw-grid>.v2-group {padding:6px 12px!important}
+html.v2 body #nw-cards {background:transparent!important;border:0!important;padding:4px 0!important}
+html.v2 body #v2-plan {gap:12px;padding-top:0!important}
+html.v2 body #v2-debt .chart-block {background:transparent!important;border:0!important;padding:0!important}
+html.v2 body #v2-rw #rw-months {margin:0!important}
+html.v2 body #v2-rw .v2rw-rail {gap:10px}
+html.v2 body #v2-rw .v2rw-top {padding:var(--bank-pad)!important}
+html.v2 body .tab-panel > :is(#v2-hero,#v2-safe,#v2-debt,#upcoming-banner,#manual-log-box) {margin-bottom:12px!important}
+html.v2 body :is(.w-range,.v2-pseg) {background:var(--surface-2);border-radius:10px}
+html.v2 body .w-range button[aria-pressed=true] {background:var(--accent);color:var(--bg);box-shadow:none}
+html.v2:not([data-theme=dark]) body .w-range button[aria-pressed=true] {color:#fff}
+html.v2 body #v2-hero .w-value {font-size:clamp(26px,7vw,34px)}
+html.v2 body #v2-hero .w-plan {border-top:1px solid var(--v2-line);margin-top:6px}
+html.v2 body #nw-cards .w-card {border-radius:16px;background:#142d4b!important}
+html.v2 body .tab-panel #activity-box .txn-row {padding-inline:3px}
+html.v2 body .sapphire-brand,html.v2 body .sapphire-settings,html.v2 body .cp-sidebar,.sapphire-log-close {display:none}
+html.v2 body #v2-card .cp-body {max-width:720px;display:grid;gap:12px;align-items:start}
+html.v2 body #v2-card .cp-top {max-width:720px;margin-bottom:8px}
+html.v2 body #v2-card .cp-head h2 {font-size:22px;line-height:1.2;letter-spacing:-.3px}
+html.v2 body #v2-card .cp-head {gap:4px}
+html.v2 body #v2-card .cp-sub {margin:4px 0 0;font-size:13px}
+html.v2 body #v2-card .cp-nav {width:44px;height:44px;border:1px solid var(--v2-line)}
+.cp-face {position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:12px;width:min(100%,318px);aspect-ratio:1.72;justify-self:center;color:#fff;padding:20px;border:1px solid #ffffff40;border-radius:16px;background:linear-gradient(132deg,#06162e,#123f7b 70%,#2b8aca);box-shadow:0 8px 24px #0003}
+.cp-face:before,.cp-face:after {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(150deg,#86c9ff26,#1d70c9 54%,#061e48 55%);clip-path:polygon(74% 0,100% 0,100% 30%,19% 100%,0 100%)}
+.cp-face:after {background:#061a3f80;clip-path:polygon(100% 8%,100% 100%,51% 100%,66% 43%)}
+.cp-face[data-palette="1"]{background:linear-gradient(140deg,#062e37,#087b84 75%,#21a2ae)}
+.cp-face[data-palette="2"]{background:linear-gradient(140deg,#392019,#99533e 70%,#d8855c)}
+.cp-face[data-palette="3"]{background:linear-gradient(140deg,#211b3e,#59468d 70%,#a190d0)}
+.cp-face-name {font-size:19px;font-weight:650;max-width:90%;overflow-wrap:anywhere;letter-spacing:-.3px}
+.cp-contact {position:absolute;right:20px;bottom:18px;width:26px;height:26px}
+.cp-contact svg,.cp-actions svg,.cp-txn-icon svg {width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.v2 body #v2-card .cp-panel {background:var(--surface);border:1px solid var(--v2-line);border-radius:15px;padding:14px;min-width:0}
+.cp-metrics,.cp-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cp-metrics>div,.cp-dates>div {min-width:0;display:flex;flex-direction:column;gap:4px}
+.cp-metrics>div+div,.cp-dates>div+div {border-left:1px solid var(--v2-line);padding-left:12px}
+.cp-metrics span,.cp-dates span,.cp-dates small,.cp-util-label span,.cp-limit {font-size:13px;color:var(--text-secondary);line-height:1.35}
+.cp-metrics b {font-size:clamp(20px,6vw,28px);font-weight:650;letter-spacing:-.6px;overflow-wrap:anywhere}
+.cp-dates b {font-size:15px;letter-spacing:-.15px}
+.cp-util-label {display:flex;justify-content:space-between;align-items:center;gap:6px;margin:14px 0 7px;font-size:14px}
+html.v2 body #v2-card .p3-util {height:7px;background:var(--surface-2)}
+.cp-limit {margin:6px 0 0}
+.cp-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html.v2 body .cp-actions button {margin:0;padding:10px 5px;min-height:65px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;line-height:1.25;background:var(--surface);border:1px solid var(--v2-line);border-radius:12px;color:var(--text-primary);white-space:normal}
+html.v2 body .cp-actions button.primary {background:var(--accent);color:var(--bg);border-color:transparent}
+html.v2:not([data-theme=dark]) body .cp-actions button.primary {color:white}
+.cp-actions svg {width:21px;height:21px;color:var(--accent)}
+.cp-actions .primary svg {color:inherit}
+.cp-section-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+html.v2 body #v2-card .cp-body h3 {font-size:17px;line-height:1.3;margin:0!important;font-weight:650}
+html.v2 body #v2-card .cp-now {font-size:13px;min-height:22px;margin:0 0 8px}
+html.v2 body #v2-card .cp-now b {font-size:16px}
+html.v2 body #v2-card .cp-chart {height:150px}
+html.v2 body #v2-card .cp-x {margin:8px 0 0}
+html.v2 body #v2-card .cp-list li {min-height:52px;gap:10px}
+html.v2 body #v2-card .cp-list .n small {display:block;color:var(--text-secondary);font-size:12px;margin-top:3px;line-height:1.3}
+.cp-txn-icon {display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;background:var(--surface-2);color:var(--accent)}
+.cp-txn-icon svg {width:18px;height:18px}
+html.v2 body #v2-card .cp-list .v {white-space:nowrap;font-size:14px}
+html.v2-hide .cp-util-label b {visibility:hidden}
+html.v2 body #v2-card .cp-activity {order:0}
+html.v2 body #v2-card .cp-history {order:1}
+html.v2 body #v2-card .cp-facts {order:2}
+html.v2 body.log-sheet-open #manual-log-box {position:fixed!important;inset:auto 0 0!important;z-index:1001!important;background:var(--surface)!important;border:1px solid var(--v2-line)!important;border-radius:20px 20px 0 0!important;padding:16px 16px calc(16px + env(safe-area-inset-bottom))!important;margin:0!important;max-height:calc(100dvh - 20px);width:auto;transform:none!important}
+html.v2 body.log-sheet-open #manual-log-box .sapphire-log-close {display:inline-grid;place-items:center;float:right;width:44px;min-height:44px;margin:-10px 0 0;background:var(--surface-2);border:0;border-radius:10px;font-size:24px;padding:0;color:var(--text-primary)}
+html.v2 body.log-sheet-open #manual-log-box .row {display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px}
+html.v2 body.log-sheet-open #manual-log-box .money-input-wrap {width:100%}
+html.v2 body.log-sheet-open .sheet-backdrop {display:block!important;position:fixed;inset:0;z-index:1000!important;background:#0009}
+html.v2 body.log-sheet-open {overflow:hidden}
+@media(max-width:640px){html.v2 body #tab-bar .tab-btn.active{color:var(--accent)}html.v2 body #v2-card .cp-face{width:min(100%,280px)}html.v2 body #v2-card .cp-metrics b{font-size:clamp(19px,5.5vw,26px)}html.v2 body #v2-card .cp-panel{padding:12px}}
+@media(min-width:641px){html.v2 body.log-sheet-open #manual-log-box {inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;width:min(430px,90vw);border-radius:18px!important}}
+@media(min-width:900px){
+ html.v2 body .wrap{--desk-gap:16px;--desk-cols:minmax(0,1.1fr) minmax(0,1fr)}
+ html.v2 body #v2-card .cp-body{max-width:1160px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:stretch}
+ html.v2 body #v2-card .cp-top{max-width:1160px}
+ html.v2 body #v2-card .cp-body>*{grid-column:auto;grid-row:auto;order:0}
+ html.v2 body #v2-card .cp-identity{grid-area:1/2;align-self:end}
+ html.v2 body #v2-card .cp-face{grid-area:1/1/3;align-self:center;width:min(100%,380px)}
+ html.v2 body #v2-card .cp-summary{grid-area:2/2}
+ html.v2 body #v2-card .cp-dates{grid-area:3/1}
+ html.v2 body #v2-card .cp-actions{grid-area:3/2;align-items:stretch}
+ html.v2 body #v2-card .cp-actions button{min-height:70px;flex-direction:row;font-size:13px;padding:8px}
+ html.v2 body #v2-card .cp-history{grid-area:4/1;order:0}
+ html.v2 body #v2-card .cp-activity{grid-area:4/2;order:0}
+ html.v2 body #v2-card .cp-facts{grid-area:5/1/6/3;order:0}
+ html.v2 body #v2-card .cp-chart{height:200px}
+ html.v2 body #v2-card .cp-facts .cp-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ html.v2 body #v2-card .cp-facts .cp-list li{border-top:0;flex-wrap:wrap;align-content:start;gap:4px}
+ html.v2 body #v2-card .cp-facts .cp-list li .n{flex-basis:100%}
+ html.v2 body #v2-card .cp-facts .cp-list li .v{white-space:normal}
+}
+@media(min-width:1100px){
+ html.v2 body {--side-width:216px;padding:24px 28px 36px calc(var(--side-width) + 28px)}
+ html.v2 body .wrap{max-width:1380px}
+ html.v2 body #tab-bar,html.v2 body #v2-card .cp-sidebar {position:fixed;inset:0 auto 0 0;width:var(--side-width);z-index:20;transform:none;margin:0!important;padding:22px 12px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;background:color-mix(in srgb,var(--bg) 60%,var(--surface));border:0;border-right:1px solid var(--v2-line);border-radius:0;box-shadow:none;overflow:auto}
+ html.v2 body .sapphire-brand {display:flex;align-items:center;gap:10px;padding:8px 9px 24px;font-size:19px;font-weight:700;letter-spacing:-.4px;color:var(--text-primary);white-space:nowrap}
+ .sapphire-brand>span{display:block;width:24px;height:24px;background:var(--accent);clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%)}
+ html.v2 body #tab-bar .tab-btn,html.v2 body #tab-bar .sapphire-settings,html.v2 body #v2-card .cp-sidebar button {display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;margin:0;padding:0 12px;width:100%;border:0;background:transparent;border-radius:10px;color:var(--text-secondary);font:inherit;font-weight:550;font-size:15px;text-align:left}
+ html.v2 body #tab-bar .tab-btn .tab-lbl {font-size:15px}
+ html.v2 body #tab-bar .tab-btn.active,html.v2 body #v2-card .cp-sidebar [aria-current=page] {background:color-mix(in srgb,var(--accent) 17%,var(--surface));color:var(--text-primary);box-shadow:none}
+ html.v2 body #tab-bar .tab-btn.active svg,html.v2 body #v2-card .cp-sidebar [aria-current=page] svg {color:var(--accent)}
+ html.v2 body #tab-bar .sapphire-settings,html.v2 body #v2-card .cp-sidebar [data-cp=settings] {margin-top:auto}
+ html.v2 body #tab-bar svg,html.v2 body #v2-card .cp-sidebar svg {width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ html.v2 body #v2-gear{display:none}
+ html.v2 body #v2-card:not([hidden]){padding:22px 28px 36px calc(var(--side-width) + 28px)}
+ html.v2 body #v2-card .cp-sidebar{z-index:1}
+ html.v2 body #v2-card .cp-top{position:relative;z-index:2}
+ html.v2 body #v2-card .cp-body{position:relative}
+ html.v2 body #v2-card .cp-top button{font-size:14px}
+ html.v2 body #v2-rw .v2rw-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1100px) and (max-width:1250px){html.v2 body{--side-width:182px;padding-left:204px;padding-right:22px}html.v2 body #v2-card:not([hidden]){padding-left:204px;padding-right:22px}html.v2 body #v2-card .cp-actions button{flex-direction:column}html.v2 body #v2-rw .v2rw-rail{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){html.v2 body :is(.cp-actions button,.tab-btn,.sapphire-settings){transition:none!important;animation:none!important}}
+
+
+html.v2 body .sapphire-nav-action{display:none}
+html.v2 body .cp-sidebar .tab-ico{display:block}
+@media(min-width:1100px){
+ html.v2 body #tab-bar .sapphire-nav-action{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;margin:0;padding:0 12px;width:100%;border:0;background:transparent;border-radius:10px;color:var(--text-secondary);font:inherit;font-weight:550;font-size:15px;text-align:left}
+ html.v2 body #tab-bar :is(.sapphire-settings,.sapphire-nav-action,.tab-btn):hover, html.v2 body .cp-sidebar button:hover{background:var(--surface-2)}
+}
+html.v2 body #v2-card .cp-top button{min-height:44px}
+html.v2 body #v2-card .cp-face:before{opacity:.8}
+html.v2 body .u-cal.month button{min-width:0}
+
+html.v2 body #v2-card .cp-actions button {font-size:13px!important;font-weight:600!important;min-height:65px!important}
 </style>
 </head>
 <body>
@@ -3000,18 +3131,18 @@ html.v2 body.log-sheet-open #manual-log-box #add-btn {min-height:48px}
 
   <div class="form-box" id="manual-log-box">
     <div class="sheet-grab" aria-hidden="true"></div>
-    <p>Log a payment or charge</p>
+    <p>Log a payment or charge <button type="button" class="sapphire-log-close" aria-label="Close log" onclick="closeLogSheet()">×</button></p>
     <div class="row">
-      <select id="card-select"></select>
-      <select id="type-select">
+      <select id="card-select" aria-label="Card"></select>
+      <select id="type-select" aria-label="Entry type">
         <option value="payment">Payment</option>
         <option value="charge">Charge</option>
         <option value="setbalance">Set new balance</option>
       </select>
     </div>
     <div class="row">
-      <div class="money-input-wrap"><input id="amount-input" type="number" step="0.01" placeholder="Amount" /></div>
-      <input id="note-input" type="text" placeholder="Note (optional)" />
+      <div class="money-input-wrap"><input id="amount-input" aria-label="Amount" type="number" step="0.01" placeholder="Amount" /></div>
+      <input id="note-input" aria-label="Note (optional)" type="text" placeholder="Note (optional)" />
       <button class="primary" id="add-btn">Log entry</button>
     </div>
     <p id="type-hint" style="font-size:13px;color:var(--text-muted);margin:6px 0 0;text-transform:none;letter-spacing:0;font-weight:400"></p>
@@ -4830,9 +4961,8 @@ function getUpcomingCards() {
 function renderUpcomingBanner() {
   const banner = document.getElementById('upcoming-banner');
   const upcoming = getUpcomingCards();
-  if (upcoming.length === 0) {
-    banner.innerHTML = '';
-    return;
+  if (upcoming.length === 0 && !(window.v2Live && (banner.dataset.calendar==='1' || cards.some(c=>!c.deleted&&!c.archived)))) {
+    banner.innerHTML = ''; return;
   }
   const dueTotal = upcoming.reduce((s, c) => s + (payWait(c) === 'waiting' ? 0 : minDueNow(c)), 0);
   const rows = upcoming.map(c => {
@@ -4900,7 +5030,7 @@ function renderUpcomingBanner() {
       ${window.v2Live && dueTotal > .005 ? `<div class="due-window"><span>${upcoming[0].daysAway < 0 ? 'Late or due in 14 days' : 'Next 14 days'}</span><b>${fmt(dueTotal)}</b></div>` : ''}
       ${strip}
       <div class="u-day" aria-live="polite" hidden></div>
-      <div class="u-rows">${rows}</div>
+      <div class="u-rows">${rows || '<p class="nw-muted">No card payments due in the next 14 days.</p>'}</div>
     </section>
   `;
   if (strip) { banner.querySelector('.u-cal').scrollLeft = keepX; showDueDay(banner.dataset.day || ''); }
@@ -4929,6 +5059,9 @@ function dueOn(iso) {
   const list = cards.filter(c => !c.deleted && c.balance > 0.005 && c.dueDate === iso).map(c => ({ card: c, name: c.name, color: c.color, amount: minDueNow(c) }));
   usualBillsSoon(35).filter(b => localISO(b.when) === iso).forEach(b => list.push({ name: b.name, amount: b.amount }));
   return list;
+}
+function sapphireCalendar(){
+  switchTab('overview'); const banner=document.getElementById('upcoming-banner');banner.dataset.calendar='1';banner.dataset.month='1';banner.dataset.day='';renderUpcomingBanner();if(banner.querySelector('.u-cal'))banner.scrollIntoView({block:'start'});
 }
 function dueCalendar(month) {
   const t0 = new Date(); t0.setHours(12, 0, 0, 0);
@@ -6475,7 +6608,7 @@ function showCardDetails(id) {
 }
 
 // ---- One page per card (new look): what it owes, over time, what is next, what happened ----
-let cardPageId = null, cardPageFrom = null;
+let cardPageId = null, cardPageFrom = null, cardPageDays = 30;
 function cardPageList() { return cards.filter(c => !c.archived && !c.deleted).sort((a, b) => b.balance - a.balance); }
 function openCardPage(id, from) {
   if (!cards.some(c => String(c.id) === String(id))) return;
@@ -6483,26 +6616,35 @@ function openCardPage(id, from) {
   if (!el) {
     el = document.createElement('div'); el.id = 'v2-card'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'cp-name');
-    el.innerHTML = '<div class="cp-top"><button type="button" data-cp="close">‹ Back</button><button type="button" data-cp="edit">Edit</button></div><div class="cp-body"></div>';
+    el.innerHTML = '<div class="cp-top"><button type="button" data-cp="close">‹ Back</button></div><div class="cp-body"></div>';
     document.body.appendChild(el);
+    const side=document.createElement('nav'); side.className='cp-sidebar'; side.setAttribute('aria-label','Sections');
+    side.innerHTML='<div class="sapphire-brand"><span aria-hidden="true"></span>My Wallet</div>'+[...document.querySelectorAll('#tab-bar .tab-btn,#tab-bar .sapphire-nav-action')].map(b=>b.dataset.tab?`<button type="button" data-cp="section" data-section="${b.dataset.tab}">${b.innerHTML}</button>`:`<button type="button" data-cp="${b.dataset.navAction}" ${b.dataset.navAction==='cards'?'aria-current="page"':''}>${b.innerHTML}</button>`).join('')+'<button type="button" data-cp="settings">'+document.getElementById('v2-gear').innerHTML+'<span>Settings</span></button>';
+    el.prepend(side);
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-cp]'); if (!b) return;
       const what = b.dataset.cp;
       if (what === 'close') closeCardPage();
       else if (what === 'edit') { const was = cardPageId; closeCardPage(); showCardDetails(was); }
-      else if (what === 'activity') { closeCardPage(); switchTab('more'); window.scrollTo({ top: 0 }); }
+      else if (what === 'activity') { const name=cards.find(c=>String(c.id)===cardPageId)?.name || ''; closeCardPage(); switchTab('more'); const q=document.getElementById('wt-query'); document.querySelector('#wt-filter [data-kind=all]')?.click(); if(q){q.value=name;q.dispatchEvent(new Event('input'));} window.scrollTo({ top: 0 }); }
+      else if (what === 'payment' || what === 'charge') { const id=cardPageId; closeCardPage(); switchTab('overview'); const sel=document.getElementById('card-select'), type=document.getElementById('type-select'); if(![...sel.options].some(o=>o.value===id)){showReminder('This card cannot be logged here','');return;} sel.value=id; type.value=what; type.dispatchEvent(new Event('change')); openLogSheet(); }
+      else if (what === 'period') { cardPageDays=Number(b.dataset.days); renderCardPage(); el.querySelector(`[data-days="${cardPageDays}"]`)?.focus({preventScroll:true}); }
+      else if (what === 'section') { closeCardPage(); switchTab(b.dataset.section); window.scrollTo({top:0}); }
+      else if (what === 'settings') { closeCardPage(); openV2(); }
+      else if (what === 'calendar') { closeCardPage(); sapphireCalendar(); }
+      else if (what === 'cards') { closeCardPage(); showCardDetails(null); }
       else { const l = cardPageList(), i = l.findIndex(c => String(c.id) === cardPageId), n = l[(i + (what === 'next' ? 1 : -1) + l.length) % l.length]; cardPageId = String(n.id); renderCardPage(); el.scrollTop = 0; el.querySelector(`[data-cp="${what}"]`).focus({ preventScroll: true }); }
     });
     el.addEventListener('input', e => { if (e.target.id === 'cp-scrub') cardPageDay(parseInt(e.target.value, 10)); });
     el.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.stopPropagation(); closeCardPage(); return; }
       if (e.key !== 'Tab') return;
-      const f = [...el.querySelectorAll('button, input')], first = f[0], last = f[f.length - 1];
+      const f = [...el.querySelectorAll('button, input')].filter(x=>!x.disabled && x.getClientRects().length), first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
   }
-  cardPageId = String(id); cardPageFrom = from || null;
+  cardPageId = String(id); cardPageFrom = from || null; cardPageDays=30;
   renderCardPage();
   el.hidden = false; el.scrollTop = 0;
   document.body.classList.add('v2-sheet-open');
@@ -6521,15 +6663,15 @@ function cardPageDay(i) {
   d.setDate(d.getDate() - (s.length - 1 - i));
   const day = i === s.length - 1 ? 'Today' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   el.querySelector('.cp-day').textContent = day;
-  el.querySelector('.cp-bal').textContent = fmt(s[i]);
+  el.querySelector('.cp-bal').textContent = i === s.length - 1 ? '' : fmt(s[i]);
   const m = el.querySelector('.cp-mark'); m.style.left = (i / w * 100) + '%'; m.style.setProperty('--y', (100 - s[i] / el._top * 100) + '%');
-  el.querySelector('#cp-scrub').setAttribute('aria-valuetext', `${day}, ${fmt(s[i])}`);
+  el.querySelector('#cp-scrub').setAttribute('aria-valuetext', v2Hidden() ? 'Hidden' : `${day}, ${fmt(s[i])}`);
 }
 function renderCardPage() {
   const el = document.getElementById('v2-card'), c = cards.find(x => String(x.id) === cardPageId);
   if (!el) return;
   if (!c) { closeCardPage(); return; }
-  const t = buildTrendData(), s = (t.perCardSeries[c.id] || []).slice(-91);
+  const t = buildTrendData(), s = (t.perCardSeries[c.id] || []).slice(-cardPageDays);
   while (s.length < 2) s.unshift(s[0] ?? Math.max(0, c.balance));
   s[s.length - 1] = Math.max(0, c.balance);
   const step = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000].find(x => Math.max(...s) <= x * 4) || 50000;
@@ -6539,31 +6681,37 @@ function renderCardPage() {
   const md = minDueNow(c), due = c.dueDate ? new Date(c.dueDate + 'T00:00:00') : null, apr = getEffectiveApr(c, 0), owes = c.balance > 0.005, late = due && md > 0.005 && due < new Date(new Date().setHours(0, 0, 0, 0));
   const fin = owes ? v2PlanFinish(v2PlanBudget()) : null, day = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const row = (k, v, sub, tone) => `<li><span class="n">${k}${sub ? `<small>${sub}</small>` : ''}</span><span class="v${tone ? ' tone-' + tone : ''}">${v}</span></li>`;
+  const util = c.limit > 0 ? Math.max(0,c.balance)/c.limit*100 : null;
+  const statement = c.lastStatementDate ? new Date(c.lastStatementDate+'T12:00:00') : null;
   const facts = [
-    owes ? row(late ? 'Overdue' : 'Next payment', md > 0.005 ? fmt(md) : 'Nothing due', due ? `${md > 0.005 ? 'Minimum, due' : 'Due date'} ${day(due)}${c.autopay ? ', autopay on' : ''}` : 'No due date set', late ? 'bad' : '') : '',
     owes ? row('Interest', apr > 0.005 ? `about ${fmt(c.balance * apr / 1200)}` : fmt(0), apr > 0.005 ? 'Each month at today’s balance' : 'No interest right now') : '',
     owes ? row('Paid off by', fin && fin.payoff[c.id] ? v2MonthLabel(fin.payoff[c.id]) : 'Not yet', fin ? `Paying ${fmt(v2PlanBudget())} a month across all cards` : 'Your monthly amount doesn’t cover the minimums') : '',
-    c.limit > 0 ? row('Limit used', `${Math.round(Math.max(0, c.balance) / c.limit * 100)}%`, `${fmt(Math.max(0, c.limit - c.balance))} of ${fmt(c.limit)} left`, ['bad', 'warn'].includes(nwRating(Math.max(0, c.balance) / c.limit * 100).tone) ? nwRating(c.balance / c.limit * 100).tone : '') : ''].join('');
+    row('Autopay', c.autopay ? 'On' : 'Off', 'Tracked preference')].join('');
   const ids = [c.plaidAccountId, ...(c.plaidAltIds || [])].filter(Boolean);
   let acts = (bankData.transactions || []).filter(x => ids.includes(x.accountId)).map(x => ({ name: x.name, d: txnDay(x), out: x.amount, pending: x.pending }));
   if (!acts.length) acts = history.filter(h => !h.deleted && h.cardId === c.id).map(h => ({ name: h.note || (h.type === 'payment' ? 'Payment' : 'Charge'), d: new Date(h.date), out: h.type === 'payment' ? -h.amount : h.amount }));
   acts = acts.sort((a, b) => b.d - a.d).slice(0, 6);
   const many = cardPageList().length > 1, focus = document.activeElement && document.activeElement.id === 'cp-scrub';
   const arrow = (k, d) => many ? `<button type="button" class="cp-nav" data-cp="${k}" aria-label="${k === 'next' ? 'Next' : 'Previous'} card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>` : '';
+  const mask = String(c.plaidMask || c.mask || '').slice(-4);
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const dateLabel=d=>d&&!isNaN(d)?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Not set';
   setHtmlIfChanged(el.querySelector('.cp-body'), `
-    <div class="cp-head" style="--c:${esc(c.color || '#4FA3FF')}">${window.v2Live ? walletStamp(c) : ""}<h2 id="cp-name">${esc(c.name)}</h2>${arrow('prev', 'M15 5l-7 7 7 7')}${arrow('next', 'M9 5l7 7-7 7')}</div>
-    <p class="cp-sub">${[apr != null && !c.aprNeedsReview ? `${Number(apr)}% APR` : 'No APR set', c.plaidMask || c.mask ? `ends in ${esc(String(c.plaidMask || c.mask))}` : ''].filter(Boolean).join(', ')}</p>
-    ${window.v2Live ? `<div class="p3-card-art" aria-hidden="true">${walletStamp(c)}</div>` : ""}
-    <p class="cp-now"><b class="cp-bal"></b><span class="cp-day"></span></p>
-    <div class="cp-chart"><div class="cp-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 0H100M0 50H100M0 100H100"/><path class="a" d="${path}L100 100L0 100Z"/><path class="l" d="${path}"/></svg><i class="cp-mark" aria-hidden="true"></i>
-      <input type="range" id="cp-scrub" min="0" max="${s.length - 1}" step="1" value="${s.length - 1}" aria-label="Balance by day"></div>
-      <div class="cp-y" aria-hidden="true"><span>$${top.toLocaleString('en-US')}</span><span>$${(top / 2).toLocaleString('en-US')}</span><span>$0</span></div></div>
-    <p class="cp-x" aria-hidden="true"><span>${day(since)}</span><span>Today</span></p>
-    ${window.v2Live && c.limit > 0 ? `<div class="p3-util" role="presentation"><i style="width:${Math.max(0,Math.min(100,c.balance/c.limit*100))}%"></i></div>` : ""}
-    <ul class="cp-list">${facts}</ul>
-    <h3>Recent activity</h3>
-    ${acts.length ? `<ul class="cp-list">${acts.map(a => row(esc(a.name || 'Card purchase'), `${a.out < 0 ? '−' : ''}${fmt(Math.abs(a.out))}`, day(a.d) + (a.pending ? ', pending' : ''), a.out < 0 ? 'good' : '')).join('')}</ul><button type="button" class="nw-link" data-cp="activity">All activity ›</button>` : '<p class="nw-muted">Nothing yet.</p>'}`);
-  const sc = document.getElementById('cp-scrub'); sc.value = s.length - 1;
+    <div class="cp-identity">
+      <div class="cp-head"><h2 id="cp-name">${esc(c.name)}</h2>${arrow('prev','M15 5l-7 7 7 7')}${arrow('next','M9 5l7 7-7 7')}</div>
+      <p class="cp-sub">${[mask?`•• ${esc(mask)}`:'',apr != null && !c.aprNeedsReview ? `${Number(apr)}% APR` : 'No APR set'].filter(Boolean).join(' · ')}</p>
+    </div>
+    <div class="cp-face" aria-hidden="true" data-palette="${walletPalette(c)}"><div class="cp-face-name">${esc(c.name)}</div><span class="cf-chip"></span><span class="cp-contact">${icon('M5 9Q7 12 5 15 M9 6Q13 12 9 18 M13 3Q19 12 13 21')}</span></div>
+    <section class="cp-summary cp-panel" aria-label="Current card balance"><div class="cp-metrics"><div><span>Current balance</span><b>${fmt(c.balance)}</b></div>${util!==null?`<div><span>Available credit</span><b>${fmt(Math.max(0,c.limit-c.balance))}</b></div>`:''}</div>
+      ${util!==null?`<div class="cp-util-label"><span>Credit utilization</span><b>${util.toFixed(1)}%</b></div><div class="p3-util" aria-hidden="true"><i style="width:${Math.min(100,util)}%"></i></div><p class="cp-limit">Credit limit ${fmt(c.limit)}</p>`:''}</section>
+    <section class="cp-dates cp-panel" aria-label="Payment dates"><div><span>${late?'Overdue':'Next payment'}</span><b>${dateLabel(due)}</b><small>${md>0.005?`${fmt(md)} minimum due`:'No minimum due'}</small></div><div><span>Last statement</span><b>${dateLabel(statement)}</b></div></section>
+    <div class="cp-actions"><button type="button" data-cp="payment" class="primary">${icon('M3 6h18v12H3zM3 10h18')}<span>Log payment</span></button><button type="button" data-cp="charge">${icon('M12 5v14M5 12h14')}<span>Log charge</span></button><button type="button" data-cp="edit">${icon('M4 7h16M4 12h16M4 17h16M8 5v4M15 10v4M10 15v4')}<span>Manage card</span></button></div>
+    <section class="cp-history cp-panel"><div class="cp-section-head"><h3>Balance history</h3><div class="w-range" role="group" aria-label="History range">${[30,90].map(n=>`<button type="button" data-cp="period" data-days="${n}" aria-pressed="${cardPageDays===n}">${n===30?'1M':'3M'}</button>`).join('')}</div></div>
+    <p class="cp-now"><span class="cp-day"></span><b class="cp-bal"></b></p>
+    <div class="cp-chart"><div class="cp-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 0H100M0 50H100M0 100H100"/><path class="a" d="${path}L100 100L0 100Z"/><path class="l" d="${path}"/></svg><i class="cp-mark" aria-hidden="true"></i><input type="range" id="cp-scrub" min="0" max="${s.length-1}" step="1" value="${s.length-1}" aria-label="Balance by day"></div><div class="cp-y" aria-hidden="true"><span>$${top.toLocaleString('en-US')}</span><span>$${(top/2).toLocaleString('en-US')}</span><span>$0</span></div></div><p class="cp-x" aria-hidden="true"><span>${day(since)}</span><span>Today</span></p></section>
+    <section class="cp-activity cp-panel"><div class="cp-section-head"><h3>Recent activity</h3>${acts.length?'<button type="button" class="nw-link" data-cp="activity">See all ›</button>':''}</div>${acts.length ? `<ul class="cp-list">${acts.map(a=>`<li><span class="cp-txn-icon" aria-hidden="true">${icon(a.out<0?'M12 4v16M5 13l7 7 7-7':'M12 20V4M5 11l7-7 7 7')}</span><span class="n">${esc(a.name||'Card purchase')}<small>${day(a.d)}${a.pending?', pending':''}</small></span><span class="v${a.out<0?' tone-good':''}">${a.out<0?'−':''}${fmt(Math.abs(a.out))}</span></li>`).join('')}</ul>`:'<p class="nw-muted">Nothing yet.</p>'}</section>
+    <section class="cp-facts cp-panel"><h3>Card details</h3><ul class="cp-list">${facts}</ul></section>`);
+  const sc = document.getElementById('cp-scrub'); sc.value = s.length - 1; sc.disabled=v2Hidden();
   if (focus) sc.focus({ preventScroll: true });
   cardPageDay(s.length - 1);
 }
@@ -10614,8 +10762,12 @@ window.addEventListener('resize', updateCardDots);
 // Floating + button opens the log form as a bottom sheet (phones).
 function openLogSheet() {
   const box = document.getElementById('manual-log-box');
-  if (!box) return;
+  if (!box || document.body.classList.contains('log-sheet-open')) return;
   box.style.display = '';
+  if (document.documentElement.classList.contains('v2')) {
+    box._returnFocus=document.activeElement;
+    box._logAnchor=document.createComment('log form'); box.before(box._logAnchor); document.body.append(box);
+  }
   document.body.classList.add('log-sheet-open');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Log a payment or charge');
   setTimeout(() => { const a = document.getElementById('amount-input'); if (a) a.focus({ preventScroll: true }); }, 250);
@@ -10623,6 +10775,8 @@ function openLogSheet() {
 function closeLogSheet() {
   if (!document.body.classList.contains('log-sheet-open')) return;
   document.body.classList.remove('log-sheet-open');
+  const box=document.getElementById('manual-log-box');
+  if(box._logAnchor){box._logAnchor.replaceWith(box);box._logAnchor=null;box.removeAttribute('role');box.removeAttribute('aria-modal');box._returnFocus?.focus({preventScroll:true});}
   // An amount filled in from Safe to pay doesn't wait around for the next time
   const amt = document.getElementById('amount-input');
   if (amt && document.body.dataset.logPrefill && amt.value === document.body.dataset.logPrefill) amt.value = '';
@@ -11569,13 +11723,7 @@ function walletPalette(c) {
 function walletArt(i,id){
 const pal=[['#254f82','#669cd2','#d6f5ff','#4876ad','#17365f','#0a1934'],['#006070','#0aadb1','#c2fff6','#297f89','#0d485b','#042436'],['#733529','#cd7d55','#ffe3a9','#b66142','#682c28','#28161e'],['#3e3569','#9685da','#e6dfff','#725ca2','#413666','#19182e']][i];
 let [a,b,c,d,e,f]=pal;
-const thin=i===0||id.startsWith('thumb')?'':Array.from({length:16},(_,n)=>`<path d="M -15 ${78+n*3} Q 72 ${55+n*4} 133 ${107+n*3} T 345 ${82+n*3}" />`).join('');
-return `<svg class="art" viewBox="0 0 320 186" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sky${id}" x1="0" x2="1" y1="0" y2=".75"><stop stop-color="${f}"/><stop offset=".54" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><linearGradient id="base${id}" x2=".14" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${f}"/></linearGradient></defs><path fill="url(#sky${id})" d="M0 0H320V186H0Z"/>
-${i===0?`<circle cx="236" cy="69" r="27" fill="#effcff" opacity=".82"/><path fill="${d}" d="M0 103L50 89 70 94 99 79 106 82 118 77 140 86 167 65 177 70 191 61 197 68 206 63 229 83 253 79 280 55 298 62 320 49V186H0Z"/>
-<path fill="${c}" opacity=".89" d="M139 87L167 65 177 70 191 61 197 68 206 63 229 83 207 72 211 80 189 67 174 85 178 74 166 71 161 80 159 77ZM253 79L280 55 298 62 320 49 301 69 282 60 270 75 271 68Z"/>
-<path fill="${e}" d="M0 95L32 83 57 86 90 63 119 83 132 82 164 97 201 85 251 100 301 79 320 78V186H0Z"/>
-<path fill="url(#base${id})" d="M0 81L57 100 98 94 150 111 210 118 260 104 320 80V186H0Z"/>
-<path fill="${f}" opacity=".53" d="M0 101L65 116 88 115 187 139 230 133 320 104V186H0Z"/>`:`<circle cx="244" cy="80" r="41" fill="${c}" opacity=".7"/><path fill="${d}" d="M0 94Q90 55 170 92T320 61V186H0Z"/><path fill="url(#base${id})" d="M0 100Q80 76 150 113T320 88V186H0Z"/><g stroke="white" stroke-width=".55" fill="none" opacity=".29">${thin}</g>`}</svg>`}
+return `<svg class="art" viewBox="0 0 320 186" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sky${id}" x1="0" x2="1" y1="1" y2="0"><stop stop-color="${f}"/><stop offset=".62" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#sky${id})" d="M0 0H320V186H0Z"/><path fill="${f}" opacity=".65" d="M0 186L204 0H320L205 186Z"/><path fill="${b}" opacity=".45" d="M70 186L255 0H320L122 186Z"/><path fill="${d}" d="M320 0L206 75L320 47Z"/><path fill="${c}" opacity=".36" d="M70 186L255 0L248 0L64 186Z"/></svg>`}
 // Small card faces use the same artwork and color assignment as My Wallet.
 function walletStamp(card) {
   return `<span class="wt-stamp" aria-hidden="true"><svg viewBox="0 0 320 186" preserveAspectRatio="none"><use href="#wt-art-${walletPalette(card)}"/></svg></span>`;
@@ -11589,6 +11737,12 @@ function setupWalletTabs() {
   defs.innerHTML = [0,1,2,3].map(i=>`<symbol id="wt-art-${i}" viewBox="0 0 320 186">${walletArt(i,'thumbShared'+i)}</symbol>`).join('');
   document.body.prepend(defs);
   document.querySelector('.tab-btn[data-tab="overview"] .tab-lbl').textContent='Wallet';
+  const nav=document.getElementById('tab-bar');
+  const settings=document.createElement('button'); settings.type='button'; settings.className='sapphire-settings'; settings.innerHTML=document.getElementById('v2-gear').innerHTML+'<span>Settings</span>'; settings.addEventListener('click',()=>openV2()); nav.append(settings);
+  const shortcut=(label,action,path)=>{const b=document.createElement('button');b.type='button';b.className='sapphire-nav-action';b.dataset.navAction=action;b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${label}</span>`;return b;};
+  const cardNav=shortcut('Cards','cards','M3 6h18v12H3zM3 10h18');cardNav.onclick=()=>{const c=cardPageList()[0];if(c){openCardPage(c.id,cardNav)}else{showCardDetails(null)}};nav.querySelector('[data-tab=overview]').after(cardNav);
+  const calNav=shortcut('Calendar','calendar','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4');calNav.onclick=sapphireCalendar;nav.insertBefore(calNav,settings);
+  const brand=document.createElement('div'); brand.className='sapphire-brand'; brand.innerHTML='<span aria-hidden="true"></span>My Wallet'; nav.prepend(brand);
 
   const host = document.getElementById('activity-box');
   host.querySelector('p').outerHTML = `<div class="wt-search">
