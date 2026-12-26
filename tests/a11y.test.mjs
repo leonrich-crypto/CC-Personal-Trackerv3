@@ -8,7 +8,7 @@ const app = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url))
 const browser = await chromium.launch();
 const open = {
   overview: () => { switchTab('overview'); document.querySelectorAll('.v2-sum:not(.open) .nw-head').forEach(h => h.click()); document.querySelector('.v2s-how').open = true; },
-  'due calendar': () => { switchTab('overview'); document.querySelector('[data-due-month]').click(); document.querySelector('.u-cal .on').click(); },
+  'due calendar': () => { switchTab('overview'); document.querySelector('[data-toggle-dates]').click(); document.querySelector('.u-cal .on').click(); },
   'card page': () => openCardPage(cards[0].id),
   planner: () => { closeCardPage(); switchTab('planner'); document.querySelector('.v2-fold').open = true; },
   'set aside': () => v2PlannerView('cash'),

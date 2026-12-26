@@ -93,7 +93,7 @@ for (const size of sizes) {
   // Planner and Trends count this month's payments the same way.
   if (hasTrends) {
     const paidNote = await page.evaluate(() => { switchTab('planner'); render(); return [document.querySelector('.v2p-body').textContent, fmt(cardFlowMonths(1)[0].paid)]; });
-    if (!/\$0\.00/.test(paidNote[1]) && !paidNote[0].includes(`paid ${paidNote[1]}`)) errors.push(`Planner does not show the ${paidNote[1]} Trends says was paid`);
+    if (!/\$0\.00/.test(paidNote[1]) && !paidNote[0].includes(`${paidNote[1]} paid`)) errors.push(`Planner does not show the ${paidNote[1]} Trends says was paid`);
   }
 
   // Card page, sliders, due calendar, and the reasons the debt changed all agree with the balances.
@@ -114,11 +114,21 @@ for (const size of sizes) {
       if (!near(said, parts) || said >= x.amount) out.push(`Safe to pay slider: ${said} splits into ${parts}`);
       render(); if (!near(num(q('#v2s-pay').textContent), said)) out.push('Safe to pay slider jumped back after a redraw');
       drag('v2s-slide', x.amount); if (!near(num(q('#v2s-pay').textContent), x.amount)) out.push('Slider cannot reach the full safe amount');
+      if (q('.u-cal')) out.push('Due calendar should start closed');
+      q('[data-toggle-dates]').click(); if (!q('.u-cal.month')) out.push('Calendar button did not open the month');
       const day = q('.u-cal .on'); day.click();
       if (q('.u-day').hidden || !q('.u-rows').hidden || !q('.u-day .l')) out.push('Tapping a due day did nothing');
       render(); if (q('.u-day').hidden) out.push('The chosen due day was lost after a redraw');
       q('.u-day [data-due-day=""]').click(); if (q('.u-rows').hidden) out.push('Show all did not bring the list back');
-      q('[data-due-month]').click(); if (!q('.u-cal.month')) out.push('Month view missing'); q('[data-due-month]').click();
+      q('[data-due-month]').click(); if (!q('.u-cal') || q('.u-cal.month')) out.push('Week view missing');
+      q('[data-toggle-dates]').click(); if (q('.u-cal')) out.push('Calendar did not close');
+      // Every card has its own picture, and it never depends on balances or order
+      const real = cards.splice(0);
+      for (let i = 0; i < 6; i++) cards.push({ id: 'plaid_t' + i, name: 'T' + i, color: '#4FA3FF', balance: i });
+      const looks = () => cards.map(x => [x.id, walletPalette(x)]).sort().join('|'), first = looks();
+      if (new Set(cards.map(walletPalette)).size !== 6) out.push('Two cards share a picture');
+      cards.reverse().forEach(x => { x.balance = 50 - x.balance; }); if (looks() !== first) out.push('Sorting cards changed their pictures');
+      cards.splice(0, cards.length, ...real); render();
       switchTab('planner');
       const steps = v2PlanFinish(v2PlanBudget()).steps;
       drag('v2p-month', 1); const left = [...document.querySelectorAll('.v2p-miles .w')].reduce((t, e) => t + (num(e.textContent) || 0), 0);
@@ -162,7 +172,8 @@ for (const size of sizes) {
       switchTab('overview'); openV2('layout');
       const shown = id => document.getElementById(id).getBoundingClientRect(), tap = k => document.querySelector(`[data-lay="overview|${k}"]`).click();
       tap('safe|up'); tap('safe|up'); tap('cash|sw');
-      if (!(shown('v2-safe').top < shown('nw-cards').top)) out.push('Moving a section did nothing');
+      const a = shown('v2-safe'), z = shown('nw-cards'); // side by side on a laptop
+      if (!(a.top < z.top - 1 || (Math.abs(a.top - z.top) <= 1 && a.left < z.left))) out.push('Moving a section did nothing');
       if (shown('nw-cash').height) out.push('Hidden section still shows');
       if (document.querySelector('[data-lay="overview|due|sw"]')) out.push('Due soon can be hidden');
       document.querySelector('[data-lay="reset||"]').click();
@@ -354,8 +365,8 @@ for (const size of sizes) {
     if (sel.value !== String(cards[cards.length - 1].id)) out.push('a redraw changed the card picked in the log form');
     // One debt-free date: Overview and Planner say the same month.
     if (document.getElementById('v2-hero')) {
-      const h = document.querySelector('#v2-hero .date').textContent, pl = document.querySelector('.v2p-top .date').textContent;
-      if (h !== pl) out.push(`debt-free date: Overview ${h}, Planner ${pl}`);
+      const pl = document.querySelector('.v2p-top .date').textContent, h = document.querySelector('#v2-hero .w-target').textContent.replace(/Target|›/g, '').trim();
+      if (h !== pl.replace(/^([A-Z][a-z]{2})[a-z]*/, '$1')) out.push(`debt-free date: Overview ${h}, Planner ${pl}`);
       if (document.querySelector('#nw-tip:not([hidden])') && !document.getElementById('v2-safe').hidden) out.push('tip and Safe to pay both show');
     }
     // Minimums: a paid bill needs nothing this month but still counts later.
