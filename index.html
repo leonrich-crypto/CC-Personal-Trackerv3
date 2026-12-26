@@ -3104,6 +3104,55 @@ html.v2 body .header-row > div:first-child { min-width:0; }
 html.v2 body .sapphire-brand { font-size:18px; gap:8px; }
 html.v2 body .sapphire-brand > span { flex:none; }
 @media(max-width:359px) { html.v2 body .header-row h1 .v2-hi { font-size:21px; } html.v2 body .header-row #app-sub { font-size:11px; } }
+
+/* Finance tools — small panels, native controls, and no new primary navigation. */
+html.v2 body #finance-bank-status{display:inline-flex;align-items:center;gap:6px;min-height:25px;margin:2px 0 0;padding:0;font-size:12px;color:var(--text-secondary);text-align:left;white-space:normal}
+#finance-bank-status i{height:7px;width:7px;background:var(--text-muted);border-radius:50%;flex:none}
+#finance-bank-status[data-state=ok] i{background:var(--success)}
+#finance-bank-status[data-state=warn] i{background:var(--warning, #d29a38)}
+html.v2 body [data-tab-panel=rewards]:not([data-v2-rwview=benefits])>#finance-benefits{display:none!important}
+html.v2 body [data-v2-rwview=benefits]>:not(.v2-pseg):not(#finance-benefits){display:none!important}
+html.v2 body [data-v2-rwview=cards]>#finance-benefits{display:none!important}
+html.v2 body [data-tab-panel=rewards]>.v2-pseg{max-width:none;width:min(100%,440px)}
+html.v2 body .finance-panel{background:var(--surface);border:1px solid var(--v2-line);border-radius:var(--bank-radius);padding:14px;margin:12px 0;min-width:0;color:var(--text-primary)}
+.finance-head,.finance-record-top,.finance-record-bottom{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.finance-head{margin-bottom:10px;align-items:center}.finance-head h3{margin:0!important;font-size:17px;color:var(--text-primary)}
+.finance-head small,.finance-record small,.finance-review-row small,.finance-cash-row small,.finance-forecast-summary small{display:block;font-size:12px;color:var(--text-secondary);line-height:1.4;font-weight:400}
+.finance-benefit-summary,.finance-forecast-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0;padding:12px;border-radius:10px;background:var(--surface-2)}
+.finance-benefit-summary>span,.finance-forecast-summary>span{font-size:12px;color:var(--text-secondary);min-width:0}
+.finance-benefit-summary strong,.finance-forecast-summary strong{display:block;margin-top:4px;font-size:20px;font-weight:650;color:var(--text-primary);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finance-record,.finance-review-row{padding:12px 0;border-bottom:1px solid var(--v2-line)}
+.finance-record-top>div{min-width:0;overflow-wrap:anywhere}.finance-record-top strong{flex:none;max-width:46%;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
+.finance-record-top b,.finance-cash-row b{font-weight:550;color:var(--text-primary)}
+.finance-record-bottom{align-items:center;margin-top:4px}.finance-record-bottom>div{display:flex;gap:8px}
+.finance-record-bottom button{min-height:44px!important;padding:0 4px!important;margin:0!important}
+.finance-progress{height:5px;background:var(--surface-2);border-radius:6px;overflow:hidden;margin:10px 0 4px}.finance-progress i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.finance-panel details>summary,#finance-review>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text-primary);font-weight:600}
+.finance-panel details>summary:after,#finance-review>summary:after{content:'›';color:var(--text-secondary);font-size:20px;flex:none}
+.finance-panel details[open]>summary:after,#finance-review[open]>summary:after{transform:rotate(90deg)}
+.finance-private-edit label{font-size:13px;font-weight:500;color:var(--text-secondary);display:block;min-width:0}
+.finance-form-grid,.finance-review-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.finance-form-wide{grid-column:1/-1}
+html.v2 body .finance-panel :is(input,select){width:100%;min-width:0;min-height:44px;font-size:16px!important;box-sizing:border-box;margin:4px 0 0}
+.finance-form-actions{display:flex;align-items:center;gap:12px;margin:12px 0}
+.finance-private-edit button[type=submit]{min-height:44px}
+.finance-privacy-note{display:none}
+html.v2-hide .finance-private-edit,html.v2-hide .finance-record [data-benefit-edit],html.v2-hide .finance-record [data-benefit-delete]{display:none!important}
+html.v2-hide .finance-privacy-note{display:block}
+html.v2-hide .finance-progress i{visibility:hidden}
+#finance-review{margin:12px 0}
+#finance-review .finance-review-count{font-size:12px;margin-left:auto;color:var(--accent);font-weight:500}
+#finance-review .finance-review-controls{grid-template-columns:minmax(0,1fr);gap:6px}
+#finance-review [data-review-bulk],#finance-review [data-review-more]{min-height:44px}
+#finance-review [data-review-bulk]:disabled{opacity:.6;cursor:default}
+.finance-cash-list{list-style:none;margin:8px 0;padding:0}
+.finance-cash-row{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(76px,auto);align-items:start;gap:9px;padding:12px 0;border-top:1px solid var(--v2-line);font-size:14px}
+.finance-cash-row>span{min-width:0;overflow-wrap:anywhere}.finance-cash-day{font-size:12px;color:var(--text-secondary)}
+.finance-cash-amt{text-align:right;font-variant-numeric:tabular-nums}.finance-cash-amt strong{font-size:14px}
+.finance-warning{color:var(--text-primary);background:var(--surface-2);border-left:3px solid var(--accent);padding:10px;border-radius:6px;margin:8px 0}
+html.v2 body .finance-outlook-link{display:block;margin:8px 0 0;min-height:44px}
+@media(min-width:900px){#finance-benefits,#finance-forecast{max-width:800px;margin-inline:auto}#finance-review .finance-review-controls{grid-template-columns:minmax(0,1fr) 170px}}
+@media(max-width:359px){.finance-cash-row{grid-template-columns:40px minmax(0,1fr) minmax(66px,auto);gap:6px}.finance-benefit-summary strong,.finance-forecast-summary strong{font-size:17px}}
 </style>
 </head>
 <body>
@@ -3780,6 +3829,11 @@ if (DEMO_MODE) {
       ],
       transactions: tx.map((t, i) => ({ id: 'demo-tx-' + i, accountId: t[1], itemId: 'demo-item', date: iso(addDays(-t[0])), amount: t[2], name: t[3], category: t[4], pending: t[0] < 2 }))
     });
+    mem['cc-tracker-plan-prefs'] = JSON.stringify({at:new Date().toISOString(),benefits:[
+      {id:'demo-fee',cardId:'demo-travel',name:'Annual fee',type:'fee',target:95,used:0,date:iso(addDays(90)),at:new Date().toISOString()},
+      {id:'demo-credit',cardId:'demo-travel',name:'Travel credit',type:'credit',target:100,used:45,date:iso(addDays(20)),at:new Date().toISOString()},
+      {id:'demo-bonus',cardId:'demo-everyday',name:'Welcome bonus',type:'bonus',target:1000,used:640,date:iso(addDays(38)),at:new Date().toISOString()}
+    ]});
     mem['cc-tracker-rewards-v2'] = JSON.stringify([
       [70, 1, 'points', 4200, 'Flights bonus'], [55, 0, 'cashback', 18.4, 'Statement credit'], [40, 1, 'points', 1850, 'Dining'],
       [32, 3, 'cashback', 12.75, 'Monthly cash back'], [25, 0, 'cashback', 22.1, 'Groceries'], [20, 1, 'points', -3000, 'Redeemed for travel'],
@@ -9793,11 +9847,13 @@ function cleanPlanPrefs(p) {
   if (['avalanche', 'snowball', 'hybrid'].includes(p.strat)) out.strat = p.strat;
   if (p.cats && typeof p.cats === 'object' && !Array.isArray(p.cats)) out.cats = Object.fromEntries(Object.entries(p.cats).filter(([k, v]) => k.length <= 60 && (v === '' || Object.hasOwn(TXN_CATEGORY_NAMES, v))).slice(-500));
   if (Array.isArray(p.bills)) out.bills = p.bills.filter(b => b && String(b.n || '').trim() && Number(b.a) > 0 && Number.isInteger(b.d) && b.d >= 1 && b.d <= 31).slice(0, 30).map(b => ({ n: String(b.n).trim().slice(0, 40), a: Math.round(Number(b.a) * 100) / 100, d: b.d }));
+  if (Array.isArray(p.benefits)) out.benefits = cleanFinanceRecords(p.benefits,'benefits');
+  if (Array.isArray(p.reviews)) out.reviews = cleanFinanceRecords(p.reviews,'reviews');
   if (p.layout && typeof p.layout === 'object') out.layout = cleanLayout(p.layout);
   out.at = String(p.at).slice(0, 30);
   // When each one was set, so changing the cushion here can't undo a newer plan amount from elsewhere
   out.t = {};
-  ['budget', 'keep', 'strat', 'layout', 'cats', 'bills'].forEach(k => {
+  ['budget', 'keep', 'strat', 'layout', 'cats', 'bills', 'benefits', 'reviews'].forEach(k => {
     if (out[k] == null) return;
     const at = p.t && p.t[k];
     out.t[k] = at && !isNaN(new Date(at)) ? String(at).slice(0, 30) : out.at;
@@ -9822,6 +9878,12 @@ function adoptPlanPrefs(p) {
     if (flat(both) !== flat(next.cats)) { changed = true; next.cats = both; }
     if (newer) next.t.cats = c.t.cats;
   }
+  for (const k of ['benefits','reviews']) {
+    if (!c[k]) continue;
+    const merged = mergeFinanceRecords(next[k],c[k],k);
+    if (JSON.stringify(merged)!==JSON.stringify(next[k]||[])) { next[k]=merged;changed=true; }
+    if (!next.t[k] || new Date(c.t[k])>new Date(next.t[k])) next.t[k]=c.t[k];
+  }
   if (!next.at || new Date(c.at) > new Date(next.at)) next.at = c.at;
   planPrefs = next;
   localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs));
@@ -9836,7 +9898,7 @@ function applyPlanStrategy() {
 }
 function setPlanPrefs(change, quiet) {
   const at = new Date().toISOString(), t = { ...(planPrefs.t || {}) };
-  ['budget', 'keep', 'strat', 'layout', 'cats', 'bills'].forEach(k => { if (change[k] != null) t[k] = at; });
+  ['budget', 'keep', 'strat', 'layout', 'cats', 'bills', 'benefits', 'reviews'].forEach(k => { if (change[k] != null) t[k] = at; });
   planPrefs = { ...planPrefs, ...change, at, t };
   try { localStorage.setItem('cc-tracker-plan-prefs', JSON.stringify(planPrefs)); } catch (e) {}
   if (!quiet) saveData();
@@ -12315,7 +12377,7 @@ function nextPayday() {
     if (!step || (today - txnDay(list[0])) / DAY > step[1] + 4) return;   // stopped coming
     const next = txnDay(list[0]);
     while (next <= today) { if (step[0] === 27) next.setMonth(next.getMonth() + 1); else next.setDate(next.getDate() + gaps[0]); }
-    if (!best || -list[0].amount > best.amount) best = { when: next, amount: -list[0].amount };
+    if (!best || -list[0].amount > best.amount) best = { when: next, amount: -list[0].amount, interval: step[0]===27?'month':gaps[0] };
   });
   return best;
 }
@@ -12413,7 +12475,7 @@ function renderV2Safe() {
       ${part('s', 'Safe to pay', '', x.amount)}
       ${part('', 'Left over', 'more than you owe', x.amount > 0 && x.room - x.amount >= 1 ? x.room - x.amount : 0)}</ul>
       <p class="nw-foot">Savings and set-aside gift cards aren’t counted.${x.logged > 0.005 ? ` ${fmt(x.logged)} you marked as paid hasn’t left the bank yet, so it is already taken out.` : ''} Bills are a guess from past months, so check for anything new.</p>${old > 2 ? '' : synced}</details>
-    ${old > 2 ? synced : ''}`);
+    ${old > 2 ? synced : ''}<button type="button" class="nw-link finance-outlook-link" data-finance-outlook>30-day cash outlook ›</button>`);
   if (slide) { const i = document.getElementById('v2s-slide'); if (i) i.focus({ preventScroll: true }); }
 }
 // What paying this much now does: where it goes, what it saves, how low checking gets
@@ -13146,6 +13208,7 @@ function v2SetHidden(on) {
   if (scrub) { scrub.disabled = on; if (on) scrub.setAttribute('aria-valuetext','Hidden'); else scrub.oninput?.(); }
   const b = document.getElementById('v2-eye');
   if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Show amounts' : 'Hide amounts'); }
+  if (window.v2Live) renderFinanceFeatures();
 }
 
 function v2StyleChart() {
@@ -13351,6 +13414,173 @@ function v2LayoutTap(b) {
     row = null;
   });
 })();
+// Finance tools: keep calculations local; only explicit review/benefit edits join existing sync payload.
+function cleanFinanceRecords(raw, kind) {
+  const limit = kind === 'benefits' ? 250 : 2000, by = new Map();
+  if (!Array.isArray(raw)) return [];
+  for (const r of raw) {
+    if (!r || typeof r !== 'object' || !r.id || typeof r.id !== 'string' || r.id.length > 200 || !Number.isFinite(Date.parse(r.at))) continue;
+    const at = new Date(r.at).toISOString(), id = r.id;
+    let value;
+    if (kind === 'reviews') value = {id, at, reviewed: r.reviewed === true};
+    else {
+      if (r.deleted === true) value = {id, at, deleted:true};
+      else {
+        const cardId = String(r.cardId || ''), name = String(r.name || '').trim().slice(0, 80), type = r.type;
+        const target = Number(r.target), used = Number(r.used || 0), date = String(r.date || '');
+        if (!cardId || cardId.length > 200 || !name || !['fee','credit','bonus'].includes(type) || !Number.isFinite(target) || target < 0 || target > 1000000 || !Number.isFinite(used) || used < 0 || used > 1000000 || (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))))) continue;
+        value = {id, at, cardId, name, type, target:Math.round(target*100)/100, used:type==='fee'?0:Math.round(used*100)/100, date};
+      }
+    }
+    if (!by.has(id) || by.get(id).at < at) by.set(id,value);
+  }
+  return [...by.values()].sort((a,b)=>b.at.localeCompare(a.at)||a.id.localeCompare(b.id)).slice(0,limit);
+}
+function mergeFinanceRecords(local, incoming, kind) { return cleanFinanceRecords([...(local || []), ...(incoming || [])], kind); }
+function financeRecordChange(key, rows) {
+  const now = new Date().toISOString();
+  setPlanPrefs({[key]:mergeFinanceRecords(planPrefs[key],rows.map(r=>({...r,at:now})),key)});
+}
+const financeMoney = n => v2Hidden() ? 'Hidden' : fmt(n);
+function financeDate(s) { return s ? new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'No deadline'; }
+function financeBankBadge() {
+  const btn=document.getElementById('finance-bank-status'); if(!btn)return;
+  const result=lastBankSync(), errors=(result?.errors || []), acctAges=(bankData.accounts || []).map(a=>a.staleSince).filter(x=>Number.isFinite(Date.parse(x)));
+  const dates=[bankData.at,...acctAges].filter(x=>Number.isFinite(Date.parse(x)));
+  const seen=dates.length?dates.sort((a,b)=>Date.parse(a)-Date.parse(b))[0]:lastPlaidSyncAt;
+  const age=seen ? Math.max(0,Date.now()-Date.parse(seen)) : Infinity;
+  const connected=localStorage.getItem('cc-tracker-plaid-connected')==='true'||!!seen;
+  let label= !connected ? 'Connect a bank' : !seen ? 'Bank data not synced' : (bankData.at?'Bank data':'Card data')+' · '+(age<60000?'just now':age<3600000?Math.floor(age/60000)+'m ago':age<86400000?Math.floor(age/3600000)+'h ago':Math.floor(age/86400000)+'d ago');
+  if(errors.length)label='Bank sync needs attention';
+  btn.dataset.state=errors.length||connected&&age>86400000?'warn':connected?'ok':'off';
+  if(btn.querySelector('span').textContent!==label)btn.querySelector('span').textContent=label;
+  btn.setAttribute('aria-label',label+'. Open bank connection and sync settings');
+}
+function financeBenefitHost() { return document.getElementById('finance-benefits'); }
+function renderFinanceBenefits() {
+  const host=financeBenefitHost();if(!host)return;
+  const active=cards.filter(c=>!c.deleted&&!c.archived), live=(planPrefs.benefits||[]).filter(r=>!r.deleted&&active.some(c=>String(c.id)===r.cardId));
+  const list=host.querySelector('.finance-benefit-list'), form=host.querySelector('form'), sel=form.elements.card;
+  const old=sel.value;
+  const options=active.map(c=>`<option value="${esc(String(c.id))}">${esc(c.name)}</option>`).join('');
+  if(sel.__src!==options){setHtmlIfChanged(sel,options);if(active.some(c=>String(c.id)===old))sel.value=old;}
+  form.querySelector('button[type=submit]').disabled=!active.length;
+  const now=localISO(new Date()), sorted=[...live].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name));
+  const credit=live.filter(r=>r.type==='credit'), used=credit.reduce((s,r)=>s+Math.min(r.target,r.used),0), fee=live.filter(r=>r.type==='fee').reduce((s,r)=>s+r.target,0);
+  const cardName=id=>active.find(c=>String(c.id)===id)?.name||'Card';
+  setHtmlIfChanged(host.querySelector('.finance-benefit-summary'),`<span>Credits used <strong>${financeMoney(used)}</strong></span><span>Entered annual fees <strong>${financeMoney(fee)}</strong></span>`);
+  const rows=sorted.map(r=>{
+    const remain=Math.max(0,r.target-r.used), past=r.date&&r.date<now, done=r.type!=='fee'&&remain<=.005;
+    const label=r.type==='fee'?'Annual fee':r.type==='bonus'?'Welcome bonus spend':'Statement credit';
+    const status=r.type==='fee'?r.date?'Renews '+financeDate(r.date):'Renewal not entered':done?'Complete':past?'Expired':r.date?'Due '+financeDate(r.date):'No deadline';
+    return `<article class="finance-record"><div class="finance-record-top"><div><b>${esc(r.name)}</b><small>${esc(cardName(r.cardId))} · ${label}</small></div><strong>${r.type==='fee'?financeMoney(r.target):financeMoney(r.used)+' / '+financeMoney(r.target)}</strong></div>
+      ${r.type!=='fee'?`<div class="finance-progress" aria-hidden="true"><i style="width:${r.target?Math.min(100,100*r.used/r.target):100}%"></i></div>`:''}
+      <div class="finance-record-bottom"><small class="${past&&!done?'tone-warn':''}">${status}</small><div><button type="button" class="nw-link" data-benefit-edit="${esc(r.id)}">Edit</button><button type="button" class="nw-link" data-benefit-delete="${esc(r.id)}" aria-label="Remove ${esc(r.name)}">Remove</button></div></div></article>`;
+  }).join('');
+  setHtmlIfChanged(list,rows||'<p class="nw-muted">Nothing tracked yet. Add a card credit, annual fee or welcome bonus below.</p>');
+}
+function financeBenefitEditor(record) {
+  const host=financeBenefitHost(),f=host.querySelector('form');f.reset();
+  f.elements.record.value=record?.id||'';
+  if(record){f.elements.card.value=record.cardId;f.elements.name.value=record.name;f.elements.type.value=record.type;f.elements.target.value=record.target;f.elements.used.value=record.used;f.elements.date.value=record.date;}
+  f.querySelector('button[type=submit]').textContent=record?'Save changes':'Add benefit';
+  f.querySelector('[data-benefit-cancel]').hidden=!record;
+  host.querySelector('details').open=true;
+  financeBenefitLabels();f.elements.name.focus({preventScroll:true});
+}
+function financeBenefitLabels() {
+  const f=financeBenefitHost()?.querySelector('form');if(!f)return;
+  const fee=f.elements.type.value==='fee',bonus=f.elements.type.value==='bonus';
+  f.querySelector('[data-benefit-target-label]').textContent=fee?'Annual fee ($)':bonus?'Required spend ($)':'Credit value ($)';
+  f.querySelector('[data-benefit-used-label]').textContent=bonus?'Spend completed ($)':'Credit used ($)';
+  f.elements.used.disabled=fee;f.querySelector('[data-benefit-used-wrap]').hidden=fee;
+  f.querySelector('[data-benefit-date-label]').textContent=fee?'Renewal date':'Expiry / deadline';
+}
+function financeRecentTransactions(days=30) {
+  const start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-days+1);
+  const end=new Date();end.setHours(23,59,59,999);
+  const seen=new Set();
+  return [...(bankData.transactions||[])].filter(t=>t&&typeof t.id==='string'&&t.id.length<=200&&t.id&&Number.isFinite(Number(t.amount))&&txnDay(t)>=start&&txnDay(t)<=end).sort((a,b)=>txnDay(b)-txnDay(a)).filter(t=>{if(seen.has(t.id))return false;seen.add(t.id);return true;});
+}
+function financeReviewRows() {
+  const box=document.getElementById('finance-review'); if(!box)return {all:[],visible:[]};
+  const status=box.querySelector('select').value, q=box.querySelector('input').value.trim().toLowerCase(), states=new Map((planPrefs.reviews||[]).map(r=>[r.id,r.reviewed]));
+  const all=financeRecentTransactions(), posted=all.filter(t=>!t.pending), needs=posted.filter(t=>!states.get(t.id)).length;
+  const match=all.filter(t=>(status==='all'||status==='pending'&&t.pending||status==='reviewed'&&!t.pending&&states.get(t.id)||status==='review'&&!t.pending&&!states.get(t.id))&&(!q||[t.name,bankAccountFor(t.accountId).name,txnCategoryName(catOf(t))].some(v=>String(v||'').toLowerCase().includes(q))));
+  const visible=match.slice(0,Number(box.dataset.limit)||15);
+  return {all,visible,match,needs,states};
+}
+function renderFinanceReview() {
+  const box=document.getElementById('finance-review');if(!box)return;
+  const {all,visible,match,needs,states}=financeReviewRows();
+  box.querySelector('.finance-review-count').textContent=needs?needs+' to review':all.length?'All caught up':'No transactions';
+  box.querySelector('[data-review-bulk]').disabled=!visible.some(t=>!t.pending&&!states.get(t.id));
+  box.querySelector('[data-review-more]').hidden=visible.length>=match.length;
+  const rows=visible.map(t=>{
+    const reviewed=states.get(t.id),a=bankAccountFor(t.accountId),out=t.amount>0,amount=financeMoney(Math.abs(t.amount));
+    return `<div class="finance-review-row"><div class="finance-record-top"><div><b>${esc(String(t.name||'Transaction'))}</b><small>${esc(txnDate(t.date))} · ${esc(a.name)} · ${esc(txnCategoryName(catOf(t)))}</small></div><strong>${v2Hidden()?'Hidden':(out?'−':'+')+amount}</strong></div><div class="finance-record-bottom"><small>${t.pending?'Pending · not ready to review':reviewed?'Reviewed':'Not reviewed'}</small>${t.pending?'':`<button class="nw-link" type="button" data-review-id="${esc(t.id)}" data-review-state="${reviewed?'0':'1'}" aria-label="${reviewed?'Undo review of':'Review'} ${esc(String(t.name||'transaction'))}">${reviewed?'Undo':'Mark reviewed'}</button>`}</div></div>`;
+  }).join('');
+  setHtmlIfChanged(box.querySelector('.finance-review-list'),rows||`<p class="nw-muted">${all.length?'No transactions match this filter.':'No recent bank transactions. Connect a bank and enable transaction sharing.'}</p>`);
+}
+function financeCashForecast(now = new Date()) {
+  const checking=checkingNow();if(!checking)return null;
+  const seen=checkingSeenAt(), stale=!seen||Date.now()-Date.parse(seen)>SAFE_STALE_DAYS*864e5;
+  const today=new Date(now);today.setHours(12,0,0,0);const end=new Date(today);end.setDate(end.getDate()+30);
+  const rows=[], add=(when,name,amount,kind)=>{
+    if(!Number.isFinite(+when)||!Number.isFinite(amount)||when>end)return;
+    const d=when<today?new Date(today):new Date(when);d.setHours(12,0,0,0);
+    rows.push({when:d,name,amount,kind});
+  };
+  // Only checking-account bills, as in Safe to pay now; card purchases are not counted again.
+  const bills=usualBillsSoon(30);
+  bills.forEach(b=>add(b.when,b.name,-b.amount,b.when<today?'Bill may be overdue':'Estimated bill'));
+  cards.filter(c=>!c.deleted&&!c.archived&&c.dueDate).forEach(c=>{const due=minDueNow(c);if(due>.005)add(new Date(c.dueDate+'T12:00:00'),c.name,-due,payWait(c)==='waiting'?'Payment awaiting bank':'Card minimum');});
+  const payday=nextPayday();
+  if(payday){
+    const d=new Date(payday.when);
+    for(let i=0;i<8&&d<=end;i++){add(d,'Expected paycheck',payday.amount,'Estimated income');if(payday.interval==='month'){const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));}else if(payday.interval>0)d.setDate(d.getDate()+payday.interval);else break;}
+  }
+  // Same-day outflows before uncertain income is deliberately conservative.
+  rows.sort((a,b)=>a.when-b.when||a.amount-b.amount);
+  let balance=checking.checking,low=balance,high=balance,lowDate=today;
+  for(const r of rows){balance=Math.round((balance+r.amount)*100)/100;r.balance=balance;if(balance<low){low=balance;lowDate=r.when;}high=Math.max(high,balance);}
+  return {checking:checking.checking,rows,balance,low,high,lowDate,stale,payday:!!payday,seen};
+}
+function renderFinanceForecast() {
+  const host=document.getElementById('finance-forecast');if(!host)return;
+  const f=financeCashForecast();
+  if(!f){setHtmlIfChanged(host.querySelector('.finance-forecast-body'),'<p class="nw-muted">Connect a checking account to estimate your cash over the next 30 days. Savings are not counted.</p>');return;}
+  const day=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const rows=f.rows.map(r=>`<li class="finance-cash-row"><span class="finance-cash-day">${day(r.when)}</span><span><b>${esc(r.name)}</b><small>${esc(r.kind)}</small></span><span class="finance-cash-amt"><strong class="${r.amount>0?'tone-good':''}">${v2Hidden()?'Hidden':(r.amount>0?'+':'−')+fmt(Math.abs(r.amount))}</strong><small>${f.stale?'Balance unavailable':financeMoney(r.balance)+' after'}</small></span></li>`).join('');
+  setHtmlIfChanged(host.querySelector('.finance-forecast-body'),`${f.stale?'<p class="finance-warning">Checking data is stale. Sync your bank before relying on this forecast.</p>':`<div class="finance-forecast-summary"><span>Lowest estimate<strong class="${f.low<0?'tone-bad':''}">${financeMoney(f.low)}</strong><small>${day(f.lowDate)}</small></span><span>In 30 days<strong>${financeMoney(f.balance)}</strong><small>Highest ${financeMoney(f.high)}</small></span></div>`}
+    <p class="nw-muted">Starting checking: ${f.stale?'out of date':financeMoney(f.checking)}. ${f.payday?'Includes estimated recurring paychecks.':'No recurring paycheck detected; no future income assumed.'}</p>
+    <ul class="finance-cash-list">${rows||'<li class="nw-muted">No upcoming recurring bills or card minimums detected.</li>'}</ul>
+    <p class="nw-foot">Estimate only: expected recurring bills, known card minimums and identified paychecks. Does not include unplanned purchases, new bills or extra payments. Review in your bank before paying.</p>`);
+}
+function setupFinanceFeatures() {
+  const date=document.getElementById('app-sub'),status=document.createElement('button');status.id='finance-bank-status';status.type='button';status.className='nw-link';status.innerHTML='<i aria-hidden="true"></i><span></span>';status.onclick=()=>openV2('bank');date.after(status);
+  const rewardsPanel=document.querySelector('[data-tab-panel="rewards"]'), root=document.getElementById('v2-rw');
+  const benefits=document.createElement('section');benefits.id='finance-benefits';benefits.className='finance-panel';benefits.setAttribute('aria-label','Card benefits');
+  benefits.innerHTML=`<div class="finance-head"><h3>Card benefits</h3><small>Manual tracker</small></div><div class="finance-benefit-summary"></div><div class="finance-benefit-list"></div>
+    <details><summary>Add or edit a benefit</summary><form class="finance-private-edit"><input type="hidden" name="record"><div class="finance-form-grid"><label>Card<select name="card" required></select></label><label>Type<select name="type"><option value="credit">Statement credit</option><option value="fee">Annual fee</option><option value="bonus">Welcome bonus</option></select></label><label class="finance-form-wide">Name<input required maxlength="80" name="name" placeholder="e.g. Travel credit"></label><label><span data-benefit-target-label>Credit value ($)</span><input required type="number" name="target" min="0" max="1000000" step=".01" inputmode="decimal"></label><label data-benefit-used-wrap><span data-benefit-used-label>Credit used ($)</span><input type="number" name="used" min="0" max="1000000" step=".01" inputmode="decimal" value="0"></label><label class="finance-form-wide"><span data-benefit-date-label>Expiry / deadline</span><input type="date" name="date"></label></div><div class="finance-form-actions"><button class="primary" type="submit">Add benefit</button><button class="nw-link" type="button" data-benefit-cancel hidden>Cancel edit</button></div></form><p class="nw-muted finance-privacy-note">Show amounts to edit benefits.</p></details><p class="nw-foot">Enter credits, fees and spending progress yourself; these do not change your bank balance or rewards ledger.</p>`;
+  root.after(benefits);
+  const rseg=rewardsPanel.querySelector('.v2-pseg');const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.v2Rwview='benefits';b.setAttribute('aria-selected','false');b.textContent='Benefits';rseg.appendChild(b);
+  const form=benefits.querySelector('form');form.elements.type.addEventListener('change',financeBenefitLabels);
+  form.addEventListener('submit',e=>{e.preventDefault();if(v2Hidden()||!form.reportValidity())return;const cardId=form.elements.card.value;if(!cards.some(c=>String(c.id)===cardId&&!c.deleted&&!c.archived))return;
+    const id=form.elements.record.value||crypto.randomUUID(), name=form.elements.name.value.trim(), type=form.elements.type.value, target=Number(form.elements.target.value), used=Number(form.elements.used.value||0), date=form.elements.date.value;
+    if(!name)return;financeRecordChange('benefits',[{id,cardId,name,type,target,used,date}]);form.reset();form.elements.record.value='';form.querySelector('button[type=submit]').textContent='Add benefit';form.querySelector('[data-benefit-cancel]').hidden=true;financeBenefitLabels();renderFinanceBenefits();});
+  benefits.addEventListener('click',e=>{const edit=e.target.closest('[data-benefit-edit]'),del=e.target.closest('[data-benefit-delete]');if(edit&&!v2Hidden()){const r=(planPrefs.benefits||[]).find(x=>x.id===edit.dataset.benefitEdit&&!x.deleted);if(r)financeBenefitEditor(r);}else if(del&&!v2Hidden()){const r=(planPrefs.benefits||[]).find(x=>x.id===del.dataset.benefitDelete&&!x.deleted);if(r&&confirm('Remove this benefit?')){financeRecordChange('benefits',[{id:r.id,deleted:true}]);renderFinanceBenefits();}}else if(e.target.closest('[data-benefit-cancel]'))financeBenefitEditor(null);});
+  const activity=document.getElementById('activity-box'), inbox=document.createElement('details');inbox.id='finance-review';inbox.className='finance-panel';inbox.innerHTML=`<summary><b>Transaction review</b><span class="finance-review-count"></span></summary><p class="nw-muted">Review the last 30 days of bank transactions. This does not change balances.</p><div class="finance-review-controls"><input type="search" placeholder="Merchant, card or category" aria-label="Search bank transactions"><select aria-label="Transaction review status"><option value="review">Needs review</option><option value="pending">Pending</option><option value="reviewed">Reviewed</option><option value="all">All bank transactions</option></select></div><button class="nw-link" type="button" data-review-bulk>Mark shown as reviewed</button><div class="finance-review-list"></div><button class="nw-link" type="button" data-review-more hidden>Show more</button>`;
+  activity.querySelector('#history-list').before(inbox);
+  inbox.querySelector('input').addEventListener('input',()=>{inbox.dataset.limit='15';renderFinanceReview();});inbox.querySelector('select').addEventListener('change',()=>{inbox.dataset.limit='15';renderFinanceReview();});
+  inbox.addEventListener('click',e=>{const id=e.target.closest('[data-review-id]');if(id){financeRecordChange('reviews',[{id:id.dataset.reviewId,reviewed:id.dataset.reviewState==='1'}]);renderFinanceReview();}else if(e.target.closest('[data-review-bulk]')){const {visible,states}=financeReviewRows(),rows=visible.filter(t=>!t.pending&&!states.get(t.id)).map(t=>({id:t.id,reviewed:true}));if(rows.length){financeRecordChange('reviews',rows);renderFinanceReview();}}else if(e.target.closest('[data-review-more]')){inbox.dataset.limit=String((Number(inbox.dataset.limit)||15)+15);renderFinanceReview();}});
+  const planner=document.querySelector('[data-tab-panel="planner"]'), forecast=document.createElement('section');forecast.id='finance-forecast';forecast.className='finance-panel v2-cash-page';forecast.innerHTML='<div class="finance-head"><h3>30-day cash outlook</h3><small>Estimate</small></div><div class="finance-forecast-body"></div>';
+  planner.querySelector('#reserve-box').before(forecast);
+  document.addEventListener('click',e=>{if(!e.target.closest('[data-finance-outlook]'))return;switchTab('planner');v2PlannerView('cash');window.scrollTo({top:0});});
+  financeBenefitLabels();
+}
+function renderFinanceFeatures() { financeBankBadge();renderFinanceBenefits();renderFinanceReview();renderFinanceForecast(); }
+
 if (V2) {
   try {
     // Header: settings button in place of theme and save
@@ -13596,11 +13826,13 @@ if (V2) {
       } catch (e) { console.warn('v2 plan', e); }
       try { v2StyleChart(); } catch (e) { console.warn('v2 chart', e); }
       try { renderV2Rewards(); } catch (e) { console.warn('v2 rewards', e); }
+      try { renderFinanceFeatures(); } catch (e) { console.warn('finance features', e); }
       try { v2Greeting(); } catch (e) { console.warn('v2 greeting', e); }
       try { if (!document.getElementById('v2-settings').hidden) renderV2Settings(); } catch (e) { console.warn('v2 settings', e); }
       return r;
     };
     setupWalletTabs();
+    setupFinanceFeatures();
     // Move the same summary into Wallet's desktop grid, leaving the mobile header unchanged.
     const wideWallet = matchMedia('(min-width:900px)');
     const placeSummary = () => {
@@ -13614,7 +13846,7 @@ if (V2) {
     v2SetHidden(v2Hidden());
     v2RestoreFolds();
     try { if (localStorage.getItem('cc-tracker-tab') === 'trends') switchTab('trends'); } catch (e) {}
-    const refreshHeaderClock = () => { try { v2Greeting(); } catch (e) {} };
+    const refreshHeaderClock = () => { try { v2Greeting(); financeBankBadge(); } catch (e) {} };
     setInterval(refreshHeaderClock, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHeaderClock(); });
     window.addEventListener('pageshow', refreshHeaderClock);

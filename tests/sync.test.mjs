@@ -168,5 +168,19 @@ const full = () => ({ payload: { cards: [card({ balance: 400, lastPlaidBalance: 
   const kept = JSON.parse(before).length === (cloud.row.payload.cards || []).filter(c => !c.deleted).length;
   check('reset clears the device and leaves the cloud alone', had === '1,true' && left === '0,false' && kept, `${had} | ${left} | ${kept}`);
 }
+// Benefits and review decisions are carried in the existing optional sync payload.
+{
+  const cloud={row:full()}; const older=ago(4), newer=ago(2);
+  cloud.row.payload.planPrefs={at:newer,t:{benefits:newer,reviews:newer},
+    benefits:[{id:'credit-b',at:newer,cardId:'plaid_a',name:'Travel credit',type:'credit',target:100,used:25,date:'2030-01-01'}],
+    reviews:[{id:'txn-a',at:newer,reviewed:false}]};
+  const p=await device(cloud,synced({'cc-tracker-cards-v2':[card()],'cc-tracker-data-ts':ago(24),
+    'cc-tracker-plan-prefs':{at:older,t:{benefits:older,reviews:older},
+      benefits:[{id:'fee-a',at:older,cardId:'plaid_a',name:'Annual fee',type:'fee',target:95,used:0,date:''}],
+      reviews:[{id:'txn-a',at:older,reviewed:true},{id:'txn-b',at:older,reviewed:true}]}}));
+  await wait(p,3500);
+  const checks=await p.evaluate(()=>({benefits:(planPrefs.benefits||[]).map(p=>p.id).sort().join(','),reviewA:planPrefs.reviews?.find(x=>x.id==='txn-a')?.reviewed,reviewB:planPrefs.reviews?.find(x=>x.id==='txn-b')?.reviewed}));
+  check('benefits and reviews merge without losing an independent edit',checks.benefits==='credit-b,fee-a'&&checks.reviewA===false&&checks.reviewB===true,checks);
+}
 await browser.close();
 process.exit(failed ? 1 : 0);

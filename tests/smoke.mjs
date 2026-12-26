@@ -73,6 +73,37 @@ for (const size of sizes) {
     for (const [key, ok] of Object.entries(headerChecks)) if (!ok) errors.push('Header: ' + key);
   }
 
+  if (await page.isVisible('.tab-btn[data-tab="trends"]')) {
+    const featureChecks = await page.evaluate(() => {
+      const out = [], check = (label, ok) => { if (!ok) out.push(label); };
+      const stamp = new Date().toISOString();
+      check('Bank freshness status present', document.querySelector('#finance-bank-status').textContent.includes('Bank data'));
+      const cleaned = cleanFinanceRecords([{id:'bad',at:stamp,cardId:'x',name:'Invalid',type:'credit',target:-1}], 'benefits');
+      check('Invalid benefit rejected', cleaned.length === 0);
+      const newer = new Date(Date.now()+1000).toISOString();
+      const edits = mergeFinanceRecords([{id:'a',at:stamp,reviewed:true},{id:'b',at:stamp,reviewed:true}],
+        [{id:'a',at:newer,reviewed:false},{id:'c',at:newer,reviewed:true}], 'reviews');
+      check('Review changes merge independently', edits.length === 3 && edits.find(r=>r.id==='a').reviewed===false);
+      const tomb = mergeFinanceRecords([{id:'x',at:stamp,name:'Credit',cardId:'demo-travel',type:'credit',target:50,used:20}],
+        [{id:'x',at:newer,deleted:true}], 'benefits');
+      check('Benefit deletions survive merge', tomb.length===1 && tomb[0].deleted);
+      switchTab('rewards'); v2RewardsView('benefits');
+      check('Benefits view visible', document.querySelector('#finance-benefits').getClientRects().length>0 && !document.querySelector('#v2-rw').getClientRects().length);
+      switchTab('more');
+      const list = financeRecentTransactions();
+      check('Review inbox uses unique bank transaction IDs', new Set(list.map(t=>t.id)).size===list.length);
+      switchTab('planner'); v2PlannerView('cash');
+      const f=financeCashForecast();
+      check('Forecast has expected dated events and balances', !!f && f.rows.length>0 && Math.abs(f.checking + f.rows.reduce((n,r)=>n+r.amount,0)-f.balance)<.02);
+      check('Forecast limit and lowest point', f.rows.every(r=>r.when>=new Date(new Date().setHours(0,0,0,0)) && r.kind) && f.low<=f.balance && f.low<=f.checking);
+      v2SetHidden(true);
+      check('Forecast privacy masks numeric amounts', document.querySelector('.finance-forecast-summary')?.textContent.includes('Hidden'));
+      v2SetHidden(false); v2PlannerView('plan'); switchTab('rewards');v2RewardsView('earned');switchTab('overview');
+      return out;
+    });
+    errors.push(...featureChecks);
+  }
+
   const tabs = await page.$$eval('.tab-btn[data-tab]', els => [...new Set(els.map(e => e.dataset.tab))]);
   for (const tab of tabs) {
     await page.click(`.tab-btn[data-tab="${tab}"]:visible`);
@@ -430,10 +461,18 @@ for (const size of sizes) {
       const bal = {}, less = {}; cards.forEach(x => { bal[x.id] = less[x.id] = x.balance; }); v2SplitExtra(300).forEach(x => { less[x.c.id] -= x.pay; });
       const p = v2SimDays(850, bal), q = v2SimDays(850, less);
       if (!(q.days < p.days && q.interest < p.interest)) out.push('Paying extra should finish sooner and cost less');
-      const before = document.body.textContent;
+      const legacyText = () => {
+        const copy = document.body.cloneNode(true);
+        copy.querySelectorAll('#finance-benefits, #finance-review, #finance-forecast').forEach(el => el.remove());
+        return copy.textContent;
+      };
+      const before = legacyText();
       v2SetHidden(true);
       if (!CSS.highlights.get('v2-money') || CSS.highlights.get('v2-money').size < 10) out.push('Amounts are not hidden');
-      if (document.body.textContent !== before) out.push('Hiding amounts changed the page text');
+      if (legacyText() !== before) out.push('Hiding amounts changed legacy page text');
+      for (const panel of document.querySelectorAll('#finance-benefits, #finance-review, #finance-forecast')) {
+        if (/\$[\d,.]+/.test(panel.textContent)) out.push('New finance panel leaks amounts in privacy mode: ' + panel.id);
+      }
       v2SetHidden(false);
       if (CSS.highlights.has('v2-money')) out.push('Amounts stay hidden');
       return out;
