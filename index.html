@@ -2694,6 +2694,72 @@ html.v2-hide body :is(.rw-prog .v, .wt-check .nw-muted, .wt-flow, .rw-bars .col)
  .nw-vsm .pair { transition:opacity 150ms ease-out }
 }
 
+/* Planner: balance chart, monthly amount, this month's list, payoff dates. */
+@media (max-width:359px) { html.v2 body #v2-plan .v2p-top .date { font-size:26px } }
+html.v2 body #v2-plan .v2p-togo { flex:none; align-self:flex-end; padding-bottom:8px; font-size:14px; color:var(--text-secondary) }
+.v2p-chart { position:relative; height:148px; margin-top:6px; color:var(--accent); touch-action:pan-y }
+.v2p-chart svg { display:block; width:100%; height:100%; overflow:visible }
+.v2p-chart polyline { fill:none; stroke:currentColor; stroke-width:2.25; stroke-linejoin:round; stroke-linecap:round }
+.v2p-chart .least { stroke:var(--text-muted); stroke-width:1.5; stroke-dasharray:3 5 }
+.v2p-chart .base { stroke:var(--v2-line); fill:none }
+.v2p-chart .pin { position:absolute; pointer-events:none; transform:translate(-50%, calc(-100% - 5px - (var(--k) - 1) * 21px)) }
+html.v2 body .v2p-chart .pin .wt-stamp { display:block; width:30px; height:19px; border-radius:4px; box-shadow:0 0 0 2px var(--bg) }
+.v2p-chart .cur { position:absolute; top:0; bottom:6%; width:0; border-left:1.5px solid currentColor; pointer-events:none }
+.v2p-chart .cur::after { content:""; position:absolute; left:-7px; top:var(--y); width:9px; height:9px; margin-top:-7px; border-radius:50%; background:var(--accent); border:2px solid var(--bg) }
+.v2p-chart .cur[hidden] { display:none }
+html.v2 body #v2p-month { position:absolute; inset:0 auto 0 -12px; height:100%; margin:0; opacity:0; cursor:ew-resize; touch-action:pan-y }
+.v2p-chart:has(#v2p-month:focus-visible) { outline:2px solid var(--accent); outline-offset:4px; border-radius:6px }
+html.v2 body .v2p-ends { position:relative; display:block; height:18px; margin:2px 0 0 }
+.v2p-ends .fin { position:absolute; transform:translateX(-50%); color:var(--text-primary); white-space:nowrap }
+.v2p-key { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:30px; font-size:13px; color:var(--text-secondary); font-variant-numeric:tabular-nums }
+.v2p-key .read b { color:var(--text-primary); font-weight:600; margin-right:8px }
+.v2p-key .lk { flex:none } .v2p-key .lk::before { content:""; display:inline-block; width:16px; border-top:1.5px dashed var(--text-muted); vertical-align:middle; margin-right:6px }
+.v2p-pay { margin-top:10px; padding-top:14px; border-top:.5px solid var(--v2-line) }
+.v2p-amt { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.v2p-amt label { font-size:17px; font-weight:600; color:var(--text-primary) }
+.v2p-amt .in { display:flex; align-items:center; font:600 24px/1.2 var(--t-figure); color:var(--text-primary); border-bottom:1px dotted var(--text-muted) }
+html.v2 body #v2-plan #v2p-amt { width:4.4em; min-height:44px; padding:0 !important; margin:0; border:0; background:none; box-shadow:none; text-align:right; font:inherit !important; color:inherit; font-variant-numeric:tabular-nums; appearance:textfield; -moz-appearance:textfield; field-sizing:content; min-width:1.6em; max-width:6em }
+@supports (field-sizing:content) { html.v2 body #v2-plan #v2p-amt { width:auto } }
+#v2p-amt::-webkit-inner-spin-button { appearance:none; margin:0 }
+html.v2 body #v2p-slide { width:100%; height:44px; margin:0; touch-action:pan-y }
+html.v2 body #v2p-slide::-webkit-slider-thumb { width:24px; height:24px; margin-top:-9px; border:0 }
+.v2p-lim { display:flex; justify-content:space-between; margin-top:-6px; font-size:13px; color:var(--text-muted); font-variant-numeric:tabular-nums }
+.v2p-gain { display:flex; flex-wrap:wrap; margin-top:12px; font-size:13px; color:var(--text-secondary) }
+.v2p-gain span { flex:1 1 0; min-width:max-content; padding-right:8px } .v2p-gain span + span { border-left:.5px solid var(--v2-line); padding-left:12px }
+.v2p-gain b { display:block; margin-top:2px; font-size:17px; font-weight:600; color:var(--text-primary); font-variant-numeric:tabular-nums }
+.v2p-gain b.tone-good { color:var(--success) }
+.v2p-gain p { flex:1 0 100%; margin:8px 0 0; font-size:13px; color:var(--text-muted) }
+html.v2 body #v2-plan .v2p-body { margin-top:26px }
+.v2p-prog { height:6px; margin:4px 0 8px; border-radius:3px; background:var(--v2-line); overflow:hidden } .v2p-prog i { display:block; height:100%; border-radius:3px; background:var(--success) }
+html.v2 body #v2-plan .v2p-row { gap:12px }
+html.v2 body #v2-plan .v2p-row .amt.tone-good { color:var(--success) }
+#v2p-steps { margin-top:26px }
+#v2p-steps .v2p-miles li { position:relative }
+#v2p-steps .v2p-miles li + li::before { content:""; position:absolute; left:21px; top:-12px; height:23px; border-left:1.5px solid var(--v2-line) }
+html.v2 body #v2p-steps .v2p-miles li + li { border-top:0 }
+html.v2 body [data-tab-panel=planner] .v2-fold > #whatif-box { display:none !important }
+/* Payoff order: each choice with its date and cost, side by side */
+html.v2 body [data-tab-panel] #strategy-pick { grid-template-columns:minmax(0,1fr); padding:0; background:none; border-radius:0 }
+html.v2 body [data-tab-panel] #strategy-pick button { display:grid; grid-template-columns:22px minmax(0,1fr) auto; column-gap:12px; row-gap:1px; align-items:center; min-height:62px; padding:9px 0 !important; border-radius:0; background:none !important; box-shadow:none !important; text-align:left }
+html.v2 body #strategy-pick button + button { border-top:.5px solid var(--v2-line) }
+html.v2 body #strategy-pick button::before { content:""; grid-row:1/3; width:20px; height:20px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--text-muted) }
+html.v2 body #strategy-pick button.active::before { border:6px solid var(--accent) }
+html.v2 body #strategy-pick button::after { display:none }
+html.v2 body #strategy-pick button b { grid-column:2; font-size:16px; font-weight:500; color:var(--text-primary) } html.v2 body #strategy-pick button.active b { font-weight:600 }
+html.v2 body #strategy-pick button b::after { content:none }
+html.v2 body #strategy-pick button > span { display:block; grid-column:2; font-size:13px; line-height:1.3; font-weight:400; color:var(--text-secondary) }
+html.v2 body #strategy-pick .st-r { grid-column:3; grid-row:1/3; text-align:right; font-style:normal; font-size:13px; font-weight:400; color:var(--text-secondary); font-variant-numeric:tabular-nums }
+html.v2 body #strategy-pick .st-r u { display:block; text-decoration:none; font-size:16px; font-weight:500; color:var(--text-primary) }
+html.v2 body #strategy-note { display:none !important }
+html.v2-hide .v2p-chart svg, html.v2-hide .v2p-chart .pin, html.v2-hide .v2p-prog, html.v2-hide .v2p-amt .in, html.v2-hide .v2p-lim { visibility:hidden }
+html.v2-hide #v2p-slide { pointer-events:none; opacity:.4 }
+@media (min-width:900px) {
+  html.v2 body #v2-plan .v2p-body { margin-top:0 }
+  .v2p-chart { height:200px }
+  html.v2 body [data-tab-panel] #strategy-pick { grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:32px }
+  html.v2 body #strategy-pick button + button { border-top:0 }
+}
+
 /* Laptop and landscape tablet layouts. Mobile keeps the bottom tab bar. */
 @media (min-width:641px) and (max-width:899px) {
   html.v2 body .wrap { max-width:700px }
@@ -7474,6 +7540,7 @@ function simulateMinimumOnly() {
   cards.forEach(c => { balances[c.id] = c.balance; });
   let totalInterest = 0;
   let months = 0;
+  const sum = () => Object.values(balances).reduce((t, b) => t + Math.max(0, b), 0), totals = [sum()];
   while (Object.values(balances).some(b => b > 0.01) && months < 600) {
     months++;
     cards.forEach(c => {
@@ -7485,8 +7552,9 @@ function simulateMinimumOnly() {
         balances[c.id] = start + interest - pay;
       }
     });
+    totals.push(sum());
   }
-  return { months, totalInterest, capped: months >= 600 };
+  return { months, totalInterest, totals, capped: months >= 600 };
 }
 
 // "7 months", "1 year", "2 years, 3 months"
@@ -11765,7 +11833,7 @@ function v2PlanFinish(budget) {
   if (budget < usualMonthlyMinimums() - 0.005) return null;
   const sim = v2Sim(budget, v2Strategy());
   if (!sim || sim.months >= 600) return null;
-  return { label: v2MonthLabel(sim.months), long: v2MonthLabel(sim.months, true), months: sim.months, interest: sim.totalInterest, payoff: sim.payoff, steps: sim.steps };
+  return { label: v2MonthLabel(sim.months), long: v2MonthLabel(sim.months, true), months: sim.months, interest: sim.totalInterest, payoff: sim.payoff, steps: sim.steps, totals: sim.totals };
 }
 const V2_STRAT_NAMES = { avalanche: 'Avalanche', snowball: 'Snowball', hybrid: 'Smart' };
 function v2SetBudget(v) {
@@ -11774,7 +11842,7 @@ function v2SetBudget(v) {
   setPlanPrefs({ budget: v });
   const sl = document.getElementById('whatif-slider');
   if (sl) { if (v > parseFloat(sl.max)) sl.max = v; sl.value = v; try { renderWhatIf(); } catch (e) {} }
-  renderV2Plan(); renderV2Hero(); renderV2Once(); v2SetFoldValue('whatif', fmt(v) + '/mo');
+  renderV2Plan(); renderV2Hero(); renderV2Once();
 }
 
 // ----- Safe to pay now: checking, minus what is about to leave it, minus what you keep there -----
@@ -12159,64 +12227,125 @@ function v2SaveKeep() {
   renderV2Safe();
 }
 
-// Planner: when you're done, what this month looks like, and one control to change it.
-// Under the line: when each card is paid off, or what is left on each after the month you drag to
+// Planner: the balance falling to zero, the monthly amount that drives it, this month's
+// payments as a list, and when each card is done.
+// The payoff list shows each card's date, or what is left on it after the month you drag to.
 function v2PlanStep(fin, marks, m) {
-  const st = m ? fin.steps[m - 1] : null, sum = o => Object.values(o).reduce((t, v) => t + Math.max(0, v), 0);
-  const head = st ? `<p class="v2p-mh now"><b>${v2MonthLabel(m, true)}</b><span>Pay ${fmt(sum(st.paid))}, ${fmt(sum(st.bal))} left</span></p>` : '<p class="v2p-mh"><b>Payoff dates</b><span>Slide to preview</span></p>';
-  return `${head}<ol class="v2p-miles">${marks.map(({ c, m: end }) => {
-    const left = st ? Math.max(0, st.bal[c.id] || 0) : 0;
-    return `<li>${walletStamp(c)}<span class="n">${esc(c.name)}</span><span class="w${st && left <= 0.01 ? ' tone-good' : ''}">${!st ? v2MonthLabel(end) : left <= 0.01 ? 'Paid off' : fmt(left)}</span></li>`;
+  const st = m ? fin.steps[m - 1] : null;
+  return `<div class="nw-head"><h3>${st ? `After ${v2MonthLabel(m, true)}` : 'Payoff dates'}</h3>${st ? '<button type="button" class="nw-link" data-plan-now>Show dates</button>' : ''}</div>
+    <ol class="v2p-miles">${marks.map(({ c, m: end }) => {
+    const left = st ? Math.max(0, st.bal[c.id] || 0) : 0, done = st && left <= 0.01;
+    return `<li>${walletStamp(c)}<span class="n">${esc(c.name)}</span><span class="w${done ? ' tone-good' : ''}">${!st ? v2MonthLabel(end) : done ? 'Paid off' : fmt(left)}</span></li>`;
   }).join('')}</ol>`;
 }
+// What the chart says about the month under your finger
+function v2PlanRead(fin, m) {
+  const sum = o => Object.values(o).reduce((t, v) => t + Math.max(0, v), 0), st = m ? fin.steps[m - 1] : null;
+  return st ? `<b>${v2MonthLabel(m)}</b><span>${fmt(sum(st.bal))} left</span>` : '<span>Drag to see any month</span>';
+}
+// Your plan as a solid line, only paying the minimums as a dashed one, and a small card where each one is paid off
+function v2PlanChart(fin, marks, least, at) {
+  const n = fin.months, top = Math.max(1, ...fin.totals, ...least.totals.slice(0, n + 1));
+  const span = Math.max(n, Math.min(least.months, Math.max(n + 1, Math.ceil(n * 1.35))));
+  const x = m => m / span * 100, y = v => 6 + 88 * (1 - v / top), pts = t => t.slice(0, span + 1).map((v, m) => `${x(m).toFixed(2)},${y(Math.max(0, v)).toFixed(2)}`).join(' ');
+  const plan = pts(fin.totals), stack = {};
+  const pins = marks.map(({ c, m }) => {
+    const k = stack[m] = (stack[m] || 0) + 1;
+    return `<span class="pin" style="left:${x(m).toFixed(2)}%;top:${y(Math.max(0, fin.totals[m] || 0)).toFixed(2)}%;--k:${k}">${walletStamp(c)}</span>`;
+  }).join('');
+  return `<div class="v2p-chart">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="planWash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>
+        <path class="base" d="M0 94H100" vector-effect="non-scaling-stroke"/>
+        ${least.months > n ? `<polyline class="least" points="${pts(least.totals)}" vector-effect="non-scaling-stroke"/>` : ''}
+        <polygon points="0,94 ${plan} ${x(n).toFixed(2)},94" fill="url(#planWash)"/>
+        <polyline class="mine" points="${plan}" vector-effect="non-scaling-stroke"/>
+      </svg>${pins}
+      <span class="cur" style="left:${x(at).toFixed(2)}%;--y:${y(fin.totals[at] || 0).toFixed(2)}%"${at ? '' : ' hidden'}></span>
+      <input type="range" id="v2p-month" style="width:calc(${x(n).toFixed(2)}% + 24px)" min="0" max="${n}" step="1" value="${at}" aria-label="Month in the plan" aria-valuetext="${at ? v2MonthLabel(at, true) : 'Now'}">
+    </div>
+    <div class="v2p-ends" aria-hidden="true"><span>Now</span><span class="fin" style="left:${Math.min(88, Math.max(20, x(n))).toFixed(2)}%">${fin.label}</span></div>
+    <div class="v2p-key"><span class="read" id="v2p-read" aria-live="polite">${v2PlanRead(fin, at)}</span>${least.months > n ? '<span class="lk">Minimums only</span>' : ''}</div>`;
+}
+function v2PlanAt(m) {
+  const box = document.getElementById('v2-plan'), i = document.getElementById('v2p-month'), { fin, marks } = box._plan;
+  box.dataset.month = String(m); i.value = m;
+  i.setAttribute('aria-valuetext', m ? v2MonthLabel(m, true) : 'Now');
+  const cur = box.querySelector('.v2p-chart .cur'), svgTop = Math.max(1, ...fin.totals, ...box._plan.least.totals.slice(0, fin.months + 1));
+  cur.hidden = !m; cur.style.left = `${parseFloat(box._plan.end) * m / fin.months}%`; cur.style.setProperty('--y', `${6 + 88 * (1 - (fin.totals[m] || 0) / svgTop)}%`);
+  document.getElementById('v2p-read').innerHTML = v2PlanRead(fin, m);
+  document.getElementById('v2p-steps').innerHTML = v2PlanStep(fin, marks, m);
+}
 document.addEventListener('input', e => {
-  if (e.target.id !== 'v2p-month') return;
-  const box = document.getElementById('v2-plan'), m = parseInt(e.target.value, 10) || 0;
-  box.dataset.month = String(m);
-  e.target.setAttribute('aria-valuetext', m ? v2MonthLabel(m, true) : 'Now');
-  document.getElementById('v2p-steps').innerHTML = v2PlanStep(box._plan.fin, box._plan.marks, m);
+  if (e.target.id === 'v2p-month') v2PlanAt(parseInt(e.target.value, 10) || 0);
+  if (e.target.id === 'v2p-slide') {
+    const i = e.target, v = parseFloat(i.value), lo = parseFloat(i.min), hi = parseFloat(i.max);
+    setPlanPrefs({ budget: v <= lo + 0.5 ? lo : v >= hi ? hi : Math.max(lo, Math.round(v / 10) * 10) }, true);
+    renderV2Plan(); renderV2Hero();
+  }
 });
+document.addEventListener('change', e => {
+  if (e.target.id === 'v2p-slide') { v2SetBudget(v2PlanBudget()); saveData(); }
+  if (e.target.id === 'v2p-amt') {
+    const v = parseFloat(e.target.value);
+    if (!(v > 0)) { e.target.value = v2PlanBudget(); return; }
+    v2SetBudget(v); saveData(); e.target.value = v2PlanBudget();
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'v2p-amt') e.target.blur(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-plan-now]')) { v2PlanAt(0); document.getElementById('v2p-month').focus({ preventScroll: true }); } });
+
+// The monthly amount: type it or drag it. Built once, so redraws never take it from under a finger.
+function v2PlanPay(el, budget, floor, fin, least) {
+  if (!el.firstChild) el.innerHTML = `<div class="v2p-amt"><label for="v2p-amt">Every month</label><span class="in">$<input type="number" id="v2p-amt" inputmode="decimal" min="0" step="any"></span></div>
+    <input type="range" id="v2p-slide" step="any" aria-label="Monthly payment"><div class="v2p-lim" aria-hidden="true"><span class="lo"></span><span class="hi"></span></div><div class="v2p-gain" aria-live="polite"></div>`;
+  const amt = el.querySelector('#v2p-amt'), sl = el.querySelector('#v2p-slide');
+  if (document.activeElement !== amt) amt.value = Number.isInteger(budget) ? budget : budget.toFixed(2);
+  if (!sl.matches(':active')) {   // the end of the slider moves only when nobody is holding it
+    const all = Math.ceil(totalOwed() * 1.05 / 50) * 50;
+    sl.min = floor; sl.max = Math.max(floor + 50, budget, Math.min(all, Math.ceil(Math.max(budget * 2, floor * 3) / 50) * 50));
+    sl.value = budget;
+  }
+  sl.setAttribute('aria-valuetext', `${fmt(budget)} a month`);
+  const whole = v => fmt(v).replace(/\.00$/, '');
+  setHtmlIfChanged(el.querySelector('.lo'), `Minimums ${whole(floor)}`); setHtmlIfChanged(el.querySelector('.hi'), whole(parseFloat(sl.max)));
+  const saves = fin ? least.totalInterest - fin.interest : 0, sooner = fin ? least.months - fin.months : 0;
+  setHtmlIfChanged(el.querySelector('.v2p-gain'), !fin ? '' : `<span>Interest<b>${fmt(fin.interest)}</b></span>${saves > 1 ? `<span>You save<b class="tone-good">${fmt(saves)}</b></span>` : ''}${sooner >= 1 ? `<span>Sooner by<b class="tone-good">${least.capped ? '50+ years' : fmtDuration(sooner).replace(/ months?/, ' mo').replace(/ years?/, ' yr').replace(',', '')}</b></span>` : ''}${saves > 1 || sooner >= 1 ? '<p>Compared with paying only the minimums.</p>' : ''}`);
+}
 function renderV2Plan() {
   const box = document.getElementById('v2-plan');
   if (!box) return;
-  if (!box.querySelector('.v2p-body')) box.innerHTML = '<div class="v2p-top"></div><div class="v2p-body"></div>';
-  const top = box.querySelector('.v2p-top'), body = box.querySelector('.v2p-body');
+  if (!box.querySelector('.v2p-body')) box.innerHTML = '<div class="v2p-a"><div class="v2p-top"></div><div class="v2p-pay"></div></div><div class="v2p-b"><div class="v2p-body"></div><div id="v2p-steps"></div></div>';
+  const top = box.querySelector('.v2p-top'), body = box.querySelector('.v2p-body'), payBox = box.querySelector('.v2p-pay'), steps = document.getElementById('v2p-steps');
   const budget = v2PlanBudget();
   const strategy = v2Strategy();
   const active = cards.filter(c => !c.deleted && !c.archived && c.balance > 0.005);
+  payBox.hidden = !active.length;
   if (!active.length) {
     setHtmlIfChanged(top, cards.some(c => !c.deleted) ? `<p class="k">You’re</p><p class="date">Debt-free</p><p class="v2p-sub">Every card is paid off. Nothing to plan.</p>`
       : `<p class="k">Your plan</p><p class="date">Add a card first</p><p class="v2p-sub">Then this page shows when you’ll be debt-free and what to pay each month.</p><button type="button" class="nw-link" data-add-card>Add a card ›</button>`);
-    setHtmlIfChanged(body, '');
+    setHtmlIfChanged(body, ''); setHtmlIfChanged(steps, '');
     return;
   }
   const floor = Math.ceil(usualMonthlyMinimums());
-  const fin = v2PlanFinish(budget);
+  const fin = v2PlanFinish(budget), least = simulateMinimumOnly();
 
-  // Top: the finish date and a line from now to then, with each card's payoff on it
-  let topHtml;
+  // Top: the finish date, and the way there
   if (fin) {
     const marks = active.map(c => ({ c, m: fin.payoff[c.id] || fin.months })).sort((x, y) => x.m - y.m);
-    const dots = marks.map(({ c, m }) => `<i class="dot" style="left:${(m / fin.months * 100).toFixed(2)}%;--c:${esc(c.color || '#4FA3FF')}" title="${esc(c.name)}: ${v2MonthLabel(m)}"></i>`).join('');
     const at = Math.min(fin.months, parseInt(box.dataset.month, 10) || 0);
-    box._plan = { fin, marks };
-    topHtml = `<div class="wt-hero-row">
-        <div><p class="k">Debt-free by</p><p class="date">${fin.long}</p></div>
-        <button type="button" class="wt-change" data-v2-open-fold="whatif">Edit plan</button></div>
-      <div class="wt-stats">
-        <span>Monthly payment<b>${fmt(budget)}</b></span>
-        <span>Est. interest<b>${fmt(fin.interest)}</b></span>
-      </div>
-      <div class="v2p-line"><span class="track"><b style="width:100%"></b></span>${dots}<i class="end"></i><input type="range" id="v2p-month" min="0" max="${fin.months}" step="1" value="${at}" aria-label="Month in the plan" aria-valuetext="${at ? v2MonthLabel(at, true) : 'Now'}"></div>
-      <div class="v2p-ends" aria-hidden="true"><span>Now</span><span>${fin.months} ${fin.months===1 ? "month":"months"}</span></div>
-      <div id="v2p-steps">${v2PlanStep(fin, marks, at)}</div>`;
+    box._plan = { fin, marks, least };
+    setHtmlIfChanged(top, `<div class="wt-hero-row"><div><p class="k">Debt-free by</p><p class="date">${fin.long}</p></div><span class="v2p-togo">${fmtDuration(fin.months)} to go</span></div>${v2PlanChart(fin, marks, least, at)}`);
+    box._plan.end = parseFloat(top.querySelector('#v2p-month').style.width.replace('calc(', ''));
+    setHtmlIfChanged(steps, v2PlanStep(fin, marks, at));
   } else {
-    topHtml = `<p class="k">Debt-free by</p><p class="date">Not with this amount</p>
-      <p class="v2p-sub">${fmt(budget)} a month doesn’t cover the minimums and interest. Pay at least ${fmt(floor)} a month to start bringing it down.</p>`;
+    setHtmlIfChanged(top, `<p class="k">Debt-free by</p><p class="date">Not with this amount</p>
+      <p class="v2p-sub">${fmt(budget)} a month doesn’t cover the minimums and interest. Pay at least ${fmt(floor)} a month to start bringing it down.</p>`);
+    setHtmlIfChanged(steps, '');
   }
-  setHtmlIfChanged(top, topHtml);
+  v2PlanPay(payBox, budget, floor, fin, least);
 
-  // This month: how the money splits, and how much of each balance it clears
+  // This month: what to pay on each card, and what is already done
   const minsNow = active.reduce((a, c) => a + minDueNow(c), 0);
   const paid = cardFlowMonths(1)[0].paid;   // the same count as Trends
   const amount = Math.max(budget - paid, minsNow, 0);
@@ -12224,13 +12353,11 @@ function renderV2Plan() {
   const rows = (alloc.plan || []).filter(p => p.amount > 0.005 || p.minAlreadyPaid).map(p => {
     const extra = Math.max(0, p.amount - p.minimumPaid);
     const card = cards.find(c => String(c.id) === String(p.id));
-    const bal = card ? card.balance : 0;
-    const share = bal > 0.005 ? Math.min(1, p.amount / bal) : 0;
-    const note = p.payoff ? 'Pays it off' : p.amount <= 0.005 ? 'Minimum already paid' : p.minimumPaid > 0.005 && extra > 0.005 ? `Minimum + ${fmt(extra)} extra` : p.minimumPaid > 0.005 ? 'Minimum' : 'Extra';
-    return `<button type="button" class="nw-row v2p-row" data-nw-card="${esc(String(p.id))}" style="--c:${esc(p.color || '#4FA3FF')}">
-      <span class="mid"><span class="n">${esc(p.name)}</span><span class="s">${note}</span>
-      <span class="barrow"><span class="bar"><i style="width:${(share * 100).toFixed(1)}%"></i></span><span class="pc">${share > 0.005 ? `${Math.round(share * 100)}% of ${fmt(bal)}` : ''}</span></span></span>
-      <span class="amt${p.amount <= 0.005 ? ' zero' : ''}">${fmt(p.amount)}</span></button>`;
+    const done = !p.payoff && p.amount <= 0.005;
+    const note = done ? 'Minimum already paid' : p.payoff ? 'Pays it off' : p.minimumPaid > 0.005 && extra > 0.005 ? `Minimum + ${fmt(extra)} extra` : p.minimumPaid > 0.005 ? 'Minimum' : 'Extra';
+    return `<button type="button" class="nw-row v2p-row" data-nw-card="${esc(String(p.id))}">
+      ${card ? walletStamp(card) : ''}<span class="mid"><span class="n">${esc(p.name)}</span><span class="s">${note}</span></span>
+      ${done ? '<span class="amt tone-good">✓ Paid</span>' : `<span class="amt">${fmt(p.amount)}</span>`}</button>`;
   }).join('');
   const total = (alloc.plan || []).reduce((a, p) => a + p.amount, 0);
   const sa = reserves.filter(x => !x.deleted).reduce((a, x) => a + x.amount, 0);
@@ -12252,8 +12379,8 @@ function renderV2Plan() {
   const saLine = chk.length ? cashLine : sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
   const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
   setHtmlIfChanged(body, `
-    <div class="nw-head"><h3 id="v2-plan-title">${paid > 0.005 ? 'Left this month' : 'This month'}</h3><span class="nw-total">${fmt(total)}</span></div>
-    ${paid > 0.005 ? `<p class="nw-muted">${total > 0.005 ? `${fmt(paid)} paid so far.` : `Done for the month: you’ve paid ${fmt(paid)}.`}</p>` : ''}
+    <div class="nw-head"><h3 id="v2-plan-title">${new Date().toLocaleDateString('en-US', { month: 'long' })} plan</h3><span class="nw-total">${total > 0.005 ? `${fmt(total)} left` : 'Done'}</span></div>
+    ${paid > 0.005 ? `<div class="v2p-prog" aria-hidden="true"><i style="width:${(paid / (paid + total) * 100).toFixed(1)}%"></i></div><p class="nw-muted">${fmt(paid)} paid so far</p>` : ''}
     ${warn}${chk.length && cashLine && spare != null && spare >= 0 ? `<details class="wt-check"><summary>After bills and payments <strong>${fmt(spare)} left</strong></summary><p class="nw-muted">${from}. This leaves your ${fmt(hold.keep)} cushion untouched.</p></details>` : saLine}<div class="v2-plan-rows">${rows}</div>
     ${alloc.leftover > 0.005 ? `<p class="nw-muted">Left over: ${fmt(alloc.leftover)}</p>` : ''}`);
 
@@ -12263,6 +12390,11 @@ function renderV2Plan() {
     let t = '';
     if (fin) {
       const res = Object.keys(V2_STRAT_NAMES).map(k => ({ k, sim: v2Sim(Math.max(budget, floor), k) }));
+      res.forEach(({ k, sim }) => {   // each choice shows its own date and cost
+        const b = document.querySelector(`#strategy-pick [data-strategy="${k}"]`); if (!b) return;
+        let o = b.querySelector('.st-r'); if (!o) { o = document.createElement('i'); o.className = 'st-r'; b.appendChild(o); const d = b.querySelector('span'); d.textContent = d.textContent.split('. ')[0].replace(/\.$/, ''); }
+        setHtmlIfChanged(o, sim.months >= 600 ? '' : `<u>${v2MonthLabel(sim.months)}</u>${fmt(sim.totalInterest)} interest`);
+      });
       const mine = res.find(r => r.k === strategy), best = res.reduce((x, y) => y.sim.totalInterest < x.sim.totalInterest ? y : x), worst = res.reduce((x, y) => y.sim.totalInterest > x.sim.totalInterest ? y : x);
       if (worst.sim.totalInterest - best.sim.totalInterest < 5) t = 'For your cards, all three cost about the same in interest.';
       else if (mine.k === best.k || mine.sim.totalInterest - best.sim.totalInterest < 1) t = `${V2_STRAT_NAMES[mine.k]} saves ${fmt(worst.sim.totalInterest - mine.sim.totalInterest)} in interest compared with ${V2_STRAT_NAMES[worst.k]}.`;
@@ -13018,7 +13150,7 @@ if (V2) {
       pl.insertBefore(plan, pl.firstElementChild);
       // One fold to change the plan: the monthly amount, or a debt-free month to work back from.
       // "Split a set amount" is left out: This month already shows the split.
-      const folds = [v2Fold('whatif-box', 'whatif', 'Change your plan')].filter(Boolean);
+      const folds = [v2Fold('whatif-box', 'whatif', 'Pick a debt-free month')].filter(Boolean);
       if (folds[0]) {
         const once = document.createElement('div'); once.className = 'form-box'; once.id = 'v2-once';
         once.innerHTML = '<h3>One extra payment</h3><div class="v2o-in"><label for="v2-once-amt">Pay once</label><div class="money-input-wrap"><input id="v2-once-amt" type="number" inputmode="decimal" min="0" step="10" value="100"></div></div><div id="v2-once-out" aria-live="polite"></div>';
@@ -13026,7 +13158,7 @@ if (V2) {
         document.getElementById('v2-once-amt').addEventListener('input', renderV2Once);
       }
       const tgt = document.getElementById('target-box');
-      if (folds[0] && tgt) { tgt.classList.add('v2-target'); folds[0].appendChild(tgt); const h = tgt.querySelector('p'); if (h) h.textContent = 'Or pick a debt-free month'; }
+      if (folds[0] && tgt) { tgt.classList.add('v2-target'); folds[0].appendChild(tgt); const h = tgt.querySelector('p'); if (h) h.textContent = 'Finish by'; }
       // A month picked here can become the plan in one tap
       const tr = document.getElementById('target-result');
       if (tr) {
@@ -13151,7 +13283,7 @@ if (V2) {
         const want = v2PlanBudget();
         if (sl && document.activeElement !== sl && Math.abs(parseFloat(sl.value) - want) > 5) { if (want > parseFloat(sl.max)) sl.max = want; sl.value = want; renderWhatIf(); }
         renderV2Plan(); renderV2Once();
-        v2SetFoldValue('whatif', fmt(want) + '/mo');
+       
       } catch (e) { console.warn('v2 plan', e); }
       try { v2StyleChart(); } catch (e) { console.warn('v2 chart', e); }
       try { renderV2Rewards(); } catch (e) { console.warn('v2 rewards', e); }

@@ -133,7 +133,16 @@ for (const size of sizes) {
       const steps = v2PlanFinish(v2PlanBudget()).steps;
       drag('v2p-month', 1); const left = [...document.querySelectorAll('.v2p-miles .w')].reduce((t, e) => t + (num(e.textContent) || 0), 0);
       if (!near(left, Object.values(steps[0].bal).reduce((t, v) => t + Math.max(0, v), 0))) out.push('Payoff month shows the wrong balances');
+      if (!q('#v2p-read').textContent.includes(fmt(Object.values(steps[0].bal).reduce((t, v) => t + Math.max(0, v), 0)))) out.push('Plan chart reads the wrong total');
       drag('v2p-month', 0);
+      // The monthly amount: dragging and typing both move the date, and paying more never costs more
+      const was = v2PlanBudget(), cost = () => num([...document.querySelectorAll('.v2p-gain span')][0].textContent), c0 = cost(), sl = q('#v2p-slide');
+      drag('v2p-slide', sl.max); if (!(v2PlanBudget() > was) || cost() > c0 + 0.01) out.push('Dragging the monthly amount up did not help the plan');
+      if (q('#v2p-slide') !== sl) out.push('The slider was rebuilt while dragging');
+      const typed = q('#v2p-amt'); typed.value = was; typed.dispatchEvent(new Event('change', { bubbles: true }));
+      if (!near(v2PlanBudget(), was) || !near(cost(), c0)) out.push('Typing the monthly amount did not set it');
+      const lo = simulateMinimumOnly(); if (!near(lo.totals[0], totalOwed()) || lo.totals.length !== lo.months + 1) out.push('Minimums-only line does not start at what is owed');
+      const pick = q('#strategy-pick .active .st-r'); if (!pick || !near(num(pick.textContent.replace(/^.*?20\d\d/, '')), c0)) out.push('Payoff order shows a different cost than the plan');
       switchTab('trends');
       const v = [...document.querySelectorAll('.nw-ledger > .r .v')].map(e => (/^−/.test(e.textContent) ? -1 : 1) * num(e.textContent)), end = v.pop();
       if (!near(v.reduce((t, n) => t + n, 0), end) || !near(end, totalOwed())) out.push(`Reasons the debt changed do not add up: ${v.join(' ')} = ${end}`);
