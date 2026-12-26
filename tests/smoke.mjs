@@ -128,7 +128,7 @@ for (const size of sizes) {
       q('.sapphire-log-close').click(); if(document.body.classList.contains('log-sheet-open') || !q('.wrap').contains(q('#manual-log-box'))) out.push('Log dialog did not restore the original form');
       if(matchMedia('(min-width:1100px)').matches){
         if(getComputedStyle(q('#tab-bar')).position!=='fixed' || !q('.sapphire-settings').getClientRects().length)out.push('Laptop sidebar is not visible');
-        q('[data-nav-action=calendar]').click(); if(!q('.u-cal.month'))out.push('Laptop calendar shortcut failed'); q('[data-toggle-dates]').click();
+        if(q('[data-nav-action=calendar]'))out.push('Standalone calendar shortcut should be removed'); if(!q('[data-toggle-dates]')?.getAttribute('aria-label'))out.push('Payment dates need an accessible inline toggle');
       }
 
       const x = safeToPay();
@@ -169,6 +169,46 @@ for (const size of sizes) {
       if (!sec.classList.contains('open') || sec.style.overflow || sec.getBoundingClientRect().height < 120) out.push('Section tapped again while closing did not reopen');
       head(); await wait(600); if (sec.classList.contains('open')) out.push('Section did not close');
       switchTab('overview');
+      return out;
+    });
+    errors.push(...bad);
+  }
+
+  // Navigation refreshes local model changes without a separate render or bank request.
+  if (hasTrends) {
+    const bad = await page.evaluate(() => {
+      const out = [], q = s => document.querySelector(s);
+      switchTab('overview');
+      const c = cards.find(x => x.balance > 0), before = c.balance;
+      try {
+        c.balance += 17.31;
+        switchTab('trends');
+        if (q('.chart-balance').textContent !== fmt(totalOwed())) out.push('Trends retained an old balance after navigation');
+        const owe = chart.data.datasets.find(d => d.label === 'You owe');
+        if (Math.abs(owe.data.findLast(v => v != null) - totalOwed()) > .02) out.push('Chart retained an old balance');
+        switchTab('overview');
+        openCardPage(c.id);
+        if (q('.cp-current').textContent !== fmt(c.balance)) out.push('Card did not show latest balance');
+        q('[data-cp=next]').click();
+        const next = cards.find(x => String(x.id) === cardPageId);
+        if (q('.cp-current').textContent !== fmt(next.balance)) out.push('Switching cards retained the previous balance');
+        closeCardPage();
+      } finally { c.balance = before; render(); }
+      switchTab('rewards'); v2RewardsView('earned');
+      const old = q('#rw-months [data-earn]:not(:last-child)');
+      if (old) {
+        old.click();
+        const wanted = old.dataset.period, initial = Number(old.dataset.earn);
+        const last = rewards.length;
+        const d = new Date(wanted); d.setDate(15); d.setHours(12);
+        try {
+          rewards.push({ id: 'nav-fixture', cardId: c.id, type: 'cashback', amount: 12.34, date: d.toISOString() });
+          switchTab('planner'); switchTab('rewards');
+          const active = q('#rw-months [aria-pressed=true]');
+          if (active?.dataset.period !== wanted || Math.abs(Number(active?.dataset.earn) - initial - 12.34) > .02 ||
+              q('.v2rw-top .date').textContent !== fmt(initial + 12.34)) out.push('Rewards month or amount went stale after navigation');
+        } finally { rewards.splice(last); render(); }
+      }
       return out;
     });
     errors.push(...bad);

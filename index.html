@@ -2979,6 +2979,54 @@ html.v2-hide body #v2-card :is(.cp-plot,.p3-util,.cp-util-label b,.cp-sub){visib
 html.v2:not([data-theme=dark]) body .w-range button[aria-pressed=true]{background:#12659a;color:white}
 @media(prefers-reduced-motion:no-preference){html.v2 body :is(.sapphire-settings,.sapphire-nav-action,.cp-actions button){transition:background-color .16s ease,color .16s ease,border-color .16s ease}html.v2 body .p3-util i{transition:width .2s ease}}
 
+
+/* Sapphire refinement: in-context dates, payment progress, chart and reward hierarchy. */
+html.v2 body .due-date-toggle{display:inline-grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;background:transparent;color:var(--accent);border-radius:10px}
+html.v2 body .due-date-toggle[aria-expanded=true],html.v2 body .due-date-toggle:hover{background:var(--surface-2)}
+.due-date-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+html.v2 body #v2-plan{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html.v2 body #v2-plan .v2p-top,html.v2 body #v2-plan .v2p-body{margin:0!important}
+html.v2 body #v2-plan .v2p-body:empty{display:none}
+html.v2 body #v2-plan .v2p-top .date{font-size:clamp(24px,6vw,30px)!important;line-height:1.14}
+html.v2 body #v2-plan .v2p-top .wt-stats{padding:12px 0;margin:8px 0;border-block:1px solid var(--v2-line)}
+html.v2 body #v2-plan .v2p-mh{margin-top:12px}
+html.v2 body #v2-plan .v2p-miles li{min-height:46px}
+html.v2 body #v2-plan .v2p-row{gap:9px;align-items:center}
+html.v2 body #v2-plan .v2p-row .wt-stamp{flex:none;width:32px;height:20px}
+html.v2 body #v2-plan .v2p-row .mid{min-width:0}
+html.v2 body #v2-plan .v2p-row .pc{min-width:0;font-size:11px!important}
+html.v2 body .plan-month-progress{height:6px;background:var(--surface-2);border-radius:10px;overflow:hidden;margin:10px 0}
+html.v2 body .plan-month-progress i{display:block;height:100%;border-radius:10px;background:var(--accent)}
+html.v2-hide body .plan-month-progress i{visibility:hidden}
+html.v2 body #strategy-box{padding:12px!important;border:1px solid var(--v2-line)!important;border-radius:var(--bank-radius)!important;background:var(--surface)!important}
+html.v2 body #v2-debt #v2-chart-note{display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 13px}
+html.v2 body .trend-current{display:flex;flex-direction:column;gap:2px;min-width:0}
+html.v2 body .trend-current>span{font-size:12px;color:var(--text-secondary)}
+html.v2 body #v2-debt #v2-chart-note .say{margin:0;max-width:24em}
+html.v2 body [data-tab-panel=trends] .nw-grid>.v2-group{background:transparent!important;border:none!important;padding:10px 2px 0!important;font-size:15px!important}
+html.v2 body #v2-debt #trend-range{border-radius:9px;background:var(--surface-2);padding:2px;gap:2px}
+html.v2 body #v2-debt #trend-range button.active{background:var(--surface)!important;color:var(--accent)!important;border-radius:7px;box-shadow:none}
+html.v2 body #v2-rw .v2rw-top .date{font-size:clamp(26px,7vw,32px)!important;font-variant-numeric:tabular-nums}
+html.v2 body #v2-rw #rw-months:not([hidden]){padding-top:8px!important}
+html.v2 body #v2-rw .rw-bars{gap:8px}
+html.v2 body #v2-rw .rw-bars .m{min-height:44px}
+html.v2 body #v2-rw .v2rw-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:4px 0;overflow:visible}
+html.v2 body #v2-rw .wt-reward{min-height:114px;min-width:0;width:100%;padding:12px}
+html.v2 body #v2-rw .wt-reward .wt-name{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:900px){
+ html.v2 body #v2-plan{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}
+ html.v2 body [data-tab-panel=trends].active:not(.v2-own-order,.desk-no-chart){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:12px}
+ html.v2 body [data-tab-panel=trends]:not(.v2-own-order,.desk-no-chart) > .nw-grid:not(.v2-own){grid-column:1;grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ html.v2 body [data-tab-panel=trends]:not(.v2-own-order,.desk-no-chart) > .nw-grid > .v2-group{grid-column:1/-1}
+ html.v2 body [data-tab-panel=trends]:not(.v2-own-order,.desk-no-chart) > #v2-debt .chart-box{height:235px}
+ html.v2 body [data-tab-panel=trends]:not(.v2-own-order,.desk-no-chart) > #overview-more{grid-row:auto;margin-top:0}
+ html.v2 body [data-v2-rwview=earned] #v2-rw{align-items:stretch}
+ html.v2 body #v2-rw .v2rw-top{display:flex;flex-direction:column;justify-content:center}
+ html.v2 body #v2-rw .v2rw-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1100px) and (max-width:1250px){html.v2 body #v2-rw .v2rw-rail{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){html.v2 body #v2-plan .v2p-body{grid-row:1}html.v2 body #v2-plan .v2p-top{grid-row:2}html.v2 body #v2-rw .wt-reward{aspect-ratio:1.55;min-height:110px}}
+@media(max-width:360px){html.v2 body #v2-plan .v2p-row .wt-stamp{display:none}html.v2 body #v2-rw .wt-reward{padding:8px}}
 </style>
 </head>
 <body>
@@ -5032,7 +5080,7 @@ function renderUpcomingBanner() {
     <section class="upcoming-box" aria-labelledby="upcoming-title">
       <div class="block-head">
         <h3 id="upcoming-title">Due soon</h3>
-        ${window.v2Live ? `<button class="nw-link" type="button" data-toggle-dates aria-expanded="${!!strip}">${strip ? 'Close calendar' : 'Calendar'}</button>` : ''}
+        ${window.v2Live ? `<button class="due-date-toggle" type="button" data-toggle-dates aria-expanded="${!!strip}" aria-label="${strip ? 'Hide payment dates' : 'Show payment dates'}" title="${strip ? 'Hide payment dates' : 'Show payment dates'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/><path d="M8 14h2m4 0h2m-8 3h2"/></svg></button>` : ''}
         ${!window.v2Live && dueTotal > 0.005 ? `<span class="u-total">${fmt(dueTotal)}${upcoming[0].daysAway < 0 ? ' late or due' : ''} in the next 14 days</span>` : ''}
       </div>
       ${window.v2Live && dueTotal > .005 ? `<div class="due-window"><span>${upcoming[0].daysAway < 0 ? 'Late or due in 14 days' : 'Next 14 days'}</span><b>${fmt(dueTotal)}</b></div>` : ''}
@@ -5067,9 +5115,6 @@ function dueOn(iso) {
   const list = cards.filter(c => !c.deleted && c.balance > 0.005 && c.dueDate === iso).map(c => ({ card: c, name: c.name, color: c.color, amount: minDueNow(c) }));
   usualBillsSoon(35).filter(b => localISO(b.when) === iso).forEach(b => list.push({ name: b.name, amount: b.amount }));
   return list;
-}
-function sapphireCalendar(){
-  switchTab('overview'); const banner=document.getElementById('upcoming-banner');banner.dataset.calendar='1';banner.dataset.month='1';banner.dataset.day='';renderUpcomingBanner();if(banner.querySelector('.u-cal'))banner.scrollIntoView({block:'start'});
 }
 function dueCalendar(month) {
   const t0 = new Date(); t0.setHours(12, 0, 0, 0);
@@ -6639,7 +6684,6 @@ function openCardPage(id, from) {
       else if (what === 'period') { cardPageDays=Number(b.dataset.days); renderCardPage(); el.querySelector(`[data-days="${cardPageDays}"]`)?.focus({preventScroll:true}); }
       else if (what === 'section') { closeCardPage(); switchTab(b.dataset.section); window.scrollTo({top:0}); }
       else if (what === 'settings') { closeCardPage(); openV2(); }
-      else if (what === 'calendar') { closeCardPage(); sapphireCalendar(); }
       else if (what === 'cards') { closeCardPage(); showCardDetails(null); }
       else { const l = cardPageList(), i = l.findIndex(c => String(c.id) === cardPageId), n = l[(i + (what === 'next' ? 1 : -1) + l.length) % l.length]; cardPageId = String(n.id); cardPageActivityLimit=6; renderCardPage(); el.scrollTop = 0; el.querySelector(`[data-cp="${what}"]`).focus({ preventScroll: true }); }
     });
@@ -6969,7 +7013,7 @@ if ('serviceWorker' in navigator) {
 }
 setTimeout(() => { try { openRecapFromUrl(location.href); } catch (e) {} }, 0);
 
-function render() {
+function render(options = {}) {
   cards.forEach(c => recalcAutoMin(c));
   document.getElementById('total-owed').textContent = fmt(totalOwed());
   const manualLogBox = document.getElementById('manual-log-box');
@@ -6987,7 +7031,7 @@ function render() {
   renderCards();
   renderPace();
   renderMonthlyCosts();
-  checkMilestones();
+  if (!options?.navigation) checkMilestones();
   renderUpcomingBanner();
   renderPromoWarningBanner();
   renderTiles();
@@ -7001,7 +7045,7 @@ function render() {
   renderDeletedCards();
   renderNetPosition();
   renderProgress();
-  checkAchievements();
+  if (!options?.navigation) checkAchievements();
   renderAchievements();
   updateWhatIfSliderRange();
   renderWhatIf();
@@ -8406,9 +8450,13 @@ function renderRewards() {
     else {
       monthsBox.hidden = false;
       if (window.v2Live) {
+        const previous = monthsBox.dataset.selectedPeriod;
+        const periods = months.map(x => new Date(x.y,x.m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}));
+        const selected = periods.includes(previous) ? previous : periods.at(-1);
+        monthsBox.dataset.selectedPeriod = selected;
         const monthsHtml = months.map((x,i)=>{
           const period = new Date(x.y,x.m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
-          return `<button class="m${i===months.length-1?' now':''}" type="button" data-period="${period}" data-earn="${x.v}" aria-label="${period}" aria-pressed="${i===months.length-1}">
+          return `<button class="m${period===selected?' now':''}" type="button" data-period="${period}" data-earn="${x.v}" aria-label="${period}" aria-pressed="${period===selected}">
             <span class="col"><i style="height:${x.v>0.005 ? Math.max(5,x.v/max*100).toFixed(1) : '0'}%"></i></span>
             <span class="lbl">${x.label}</span></button>`;
         }).join('');
@@ -10650,6 +10698,7 @@ function tabEntrance() {
 }
 
 function switchTab(tabName) {
+  const changed = document.body.dataset.tab !== tabName;
   document.body.dataset.tab = tabName;
   const newLook = document.documentElement.matches('.v2.v2-ready');
   if (newLook) v2Greeting();
@@ -10659,6 +10708,7 @@ function switchTab(tabName) {
   document.querySelectorAll('.tab-panel').forEach(panel => {
     panel.classList.toggle('active', panel.getAttribute('data-tab-panel') === tabName);
   });
+  if (changed && newLook) render({navigation:true}); // redraw from the current local balances, history and rewards
   // Charts created while their tab was hidden render at zero size — force a
   // resize now that the panel is actually visible so they draw correctly.
   [chart, barChart, statementCompareChart, plannerChart, reserveChart, rewardsCashbackChart, rewardsPointsChart].forEach(c => {
@@ -10668,6 +10718,12 @@ function switchTab(tabName) {
   });
   if (newLook) achDot();
   if (newLook) renderV2Sums();   // rows measure their title, which needs a visible tab
+  if (changed && newLook) requestAnimationFrame(() => {
+    if (document.body.dataset.tab !== tabName) return;
+    [chart, barChart, statementCompareChart, plannerChart, reserveChart, rewardsCashbackChart, rewardsPointsChart].forEach(c => {
+      if (c?.canvas?.getClientRects().length) c.resize();
+    });
+  });
 }
 
 document.getElementById('tab-bar').addEventListener('click', (e) => {
@@ -11776,7 +11832,6 @@ function setupWalletTabs() {
   const settings=document.createElement('button'); settings.type='button'; settings.className='sapphire-settings'; settings.innerHTML=document.getElementById('v2-gear').innerHTML+'<span>Settings</span>'; settings.addEventListener('click',()=>openV2()); nav.append(settings);
   const shortcut=(label,action,path)=>{const b=document.createElement('button');b.type='button';b.className='sapphire-nav-action';b.dataset.navAction=action;b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${label}</span>`;return b;};
   const cardNav=shortcut('Cards','cards','M3 6h18v12H3zM3 10h18');cardNav.onclick=()=>{const c=cardPageList()[0];if(c){openCardPage(c.id,cardNav)}else{showCardDetails(null)}};nav.querySelector('[data-tab=overview]').after(cardNav);
-  const calNav=shortcut('Calendar','calendar','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4');calNav.onclick=sapphireCalendar;nav.insertBefore(calNav,settings);
   const brand=document.createElement('div'); brand.className='sapphire-brand'; brand.innerHTML='<span aria-hidden="true"></span>My Wallet'; nav.prepend(brand);
 
   const host = document.getElementById('activity-box');
@@ -11815,6 +11870,7 @@ function setupWalletTabs() {
       b.setAttribute('aria-pressed', String(b===selected));
       b.classList.toggle('now',b===selected);
     }
+    months.dataset.selectedPeriod = selected.dataset.period;
     heading.textContent='Earned in '+selected.dataset.period;
     value.textContent=fmt(Number(selected.dataset.earn));
   });
@@ -11865,12 +11921,13 @@ function walletRail(box) {
   const pick = i => {
     if(rail.clientWidth) rail.scrollTo({left:pos(i),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     mark(i);
+    renderNwCardFaces(); // update card faces if the local snapshot changed
   };
   thumbs.forEach((t,i)=>{t.onclick=()=>pick(i)});
   rail.addEventListener('scroll',()=>{
     if(faces.length<2 || !rail.clientWidth || !pos(1)) return;
     const i=Math.min(faces.length-1,Math.max(0,Math.round(rail.scrollLeft/pos(1))));
-    if(i!==active)mark(i);
+    if(i!==active){mark(i);renderNwCardFaces();}
   },{passive:true});
   mark(active);
   if(rail.clientWidth)rail.scrollLeft=pos(active);
@@ -12466,7 +12523,7 @@ function renderV2Plan() {
     const share = bal > 0.005 ? Math.min(1, p.amount / bal) : 0;
     const note = p.payoff ? 'Pays it off' : p.amount <= 0.005 ? 'Minimum already paid' : p.minimumPaid > 0.005 && extra > 0.005 ? `Minimum + ${fmt(extra)} extra` : p.minimumPaid > 0.005 ? 'Minimum' : 'Extra';
     return `<button type="button" class="nw-row v2p-row" data-nw-card="${esc(String(p.id))}" style="--c:${esc(p.color || '#4FA3FF')}">
-      <span class="mid"><span class="n">${esc(p.name)}</span><span class="s">${note}</span>
+      ${card ? walletStamp(card) : ''}<span class="mid"><span class="n">${esc(p.name)}</span><span class="s">${note}</span>
       <span class="barrow"><span class="bar"><i style="width:${(share * 100).toFixed(1)}%"></i></span><span class="pc">${share > 0.005 ? `${Math.round(share * 100)}% of ${fmt(bal)}` : ''}</span></span></span>
       <span class="amt${p.amount <= 0.005 ? ' zero' : ''}">${fmt(p.amount)}</span></button>`;
   }).join('');
@@ -12491,6 +12548,7 @@ function renderV2Plan() {
   const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
   setHtmlIfChanged(body, `
     <div class="nw-head"><h3 id="v2-plan-title">${paid > 0.005 ? 'Left this month' : 'This month'}</h3><span class="nw-total">${fmt(total)}</span></div>
+    <div class="plan-month-progress" role="img" aria-label="${v2Hidden() ? 'Monthly payment progress hidden' : 'Monthly payment progress'}"><i style="width:${Math.min(100, budget > 0 ? Math.max(0,paid/budget*100) : 0)}%"></i></div>
     ${paid > 0.005 ? `<p class="nw-muted">${total > 0.005 ? `${fmt(paid)} paid so far.` : `Done for the month: you’ve paid ${fmt(paid)}.`}</p>` : ''}
     ${warn}${chk.length && cashLine && spare != null && spare >= 0 ? `<details class="wt-check"><summary>After bills and payments <strong>${fmt(spare)} left</strong></summary><p class="nw-muted">${from}. This leaves your ${fmt(hold.keep)} cushion untouched.</p></details>` : saLine}<div class="v2-plan-rows">${rows}</div>
     ${alloc.leftover > 0.005 ? `<p class="nw-muted">Left over: ${fmt(alloc.leftover)}</p>` : ''}`);
@@ -12622,7 +12680,7 @@ function renderV2Rewards() {
   if (Math.abs(cash) > 0.005) bits.push(`${fmt(cash)} cash back`);
   if (Math.abs(pts) >= 1) bits.push(`${fmtPts(pts)} points`);
   if (programs.length) bits.push(`${programs.length} miles ${programs.length === 1 ? 'program' : 'programs'}`);
-  const chosen = host.querySelector('#rw-months button.now:not(:last-child)');
+  const chosen = host.querySelector('#rw-months button.now:not(:last-child)'); // renderRewards has refreshed each month's value
   const top = host.querySelector('.v2rw-top');
   setHtmlIfChanged(top, `
     <div class="v2rw-hd"><div><p class="k">Earned in ${chosen ? chosen.dataset.period : month}</p><p class="date" aria-live="polite">${fmt(chosen ? Number(chosen.dataset.earn) : thisMonth)}</p></div>
@@ -13015,7 +13073,7 @@ function v2StyleChart() {
     : Math.abs(diff) < 10 ? 'You’re right on plan.'
     : diff > 0 ? `<b class="tone-warn">${fmt(diff)} behind plan</b>`
     : `<b class="tone-good">${fmt(-diff)} ahead of plan</b>`;
-  setHtmlIfChanged(note, `<div class="chart-balance">${fmt(totalOwed())}</div>${say ? `<p class="say">${say}</p>` : ''}`);
+  setHtmlIfChanged(note, `<div class="trend-current"><span>Current balance</span><div class="chart-balance">${fmt(totalOwed())}</div></div>${say ? `<p class="say">${say}</p>` : ''}`);
   setHtmlIfChanged(document.getElementById('v2-chart-key'), `<span><i class="o"></i>You owe</span>${plan ? '<span><i class="p"></i>Plan</span>' : ''}${hasLast ? '<span><i class="l"></i>Last month</span>' : ''}`);
   const foot = document.getElementById('v2-chart-foot');
   foot.hidden = !plan;
@@ -13294,6 +13352,7 @@ if (V2) {
       window.v2PlannerView = v => {
         if (pl.dataset.v2View === v) return;
         pl.dataset.v2View = v;
+        if (window.v2Live) render({navigation:true});
         seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v2Pview === v)));
         if (!reduceMotion() && pl.animate) pl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
         try { [reserveChart].forEach(c => c && c.resize && c.resize()); } catch (e) {}
@@ -13336,6 +13395,7 @@ if (V2) {
         window.v2RewardsView = v => {
           if (rwp.dataset.v2Rwview === v) return;
           rwp.dataset.v2Rwview = v;
+          if (window.v2Live) render({navigation:true});
           rseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v2Rwview === v)));
           if (!reduceMotion() && rwp.animate) rwp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
         };
