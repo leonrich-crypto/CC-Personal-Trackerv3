@@ -2694,6 +2694,88 @@ html.v2-hide body :is(.rw-prog .v, .wt-check .nw-muted, .wt-flow, .rw-bars .col)
  .nw-vsm .pair { transition:opacity 150ms ease-out }
 }
 
+/* Laptop and landscape tablet layouts. Mobile keeps the bottom tab bar. */
+@media (min-width:641px) and (max-width:899px) {
+  html.v2 body .wrap { max-width:700px }
+  html.v2 body #nw-cards :is(.w-rail,.w-actions) { max-width:440px; margin-inline:auto }
+  html.v2 body .tab-panel .v2-pseg:not(#wt-filter) { max-width:400px }
+}
+@media (min-width:900px) {
+  html.v2 body { padding:22px clamp(24px,4vw,64px) 38px }
+  html.v2 body .wrap { position:relative; max-width:1140px; --desk-gap:clamp(32px,4.4vw,72px); --desk-cols:minmax(0,1.28fr) minmax(0,1fr) }
+  html.v2 body .header-row { padding-bottom:18px; border-bottom:1px solid var(--v2-line); margin-bottom:18px !important }
+  html.v2 body #tab-bar { position:absolute; top:3px; left:50%; transform:translateX(-50%); border:0; margin:0; padding:4px; background:var(--surface-2); gap:3px; box-shadow:none; overflow:visible; z-index:2 }
+  html.v2 body #tab-bar .tab-btn { display:flex; justify-content:center; align-items:center; gap:7px; padding:0 clamp(10px,1.2vw,20px); min-height:38px; color:var(--text-secondary); background:none; border:0; border-radius:10px; box-shadow:none }
+  html.v2 body #tab-bar .tab-btn .tab-ico { display:block; width:17px; height:17px }
+  html.v2 body #tab-bar .tab-btn .tab-lbl { font-size:14px; font-weight:550 }
+  html.v2 body #tab-bar .tab-btn.active { color:var(--accent); background:var(--bg); box-shadow:0 1px 4px #0001 }
+  html.v2 body #tab-bar .tab-btn:hover { color:var(--accent) }
+  html.v2 body .tab-panel > .v2-pseg { max-width:350px; margin:0 0 10px }
+  html.v2 body .tab-panel > * { min-width:0 }
+  html.v2 body :is(.nw-grid,.rw-grid,.more-grid) { column-gap:var(--desk-gap) !important }
+  html.v2 body .v2-own-order .v2-own:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+
+  /* Default Wallet. Keep the graph and card together, then the upcoming and safe payment lists. */
+  html.v2 body [data-tab-panel=overview].active:not(.v2-own-order) { display:grid; grid-template-columns:var(--desk-cols); column-gap:var(--desk-gap); align-items:start }
+  html.v2 body [data-tab-panel=overview] > * { grid-column:1 / -1 }
+  html.v2 body [data-tab-panel=overview]:not(.v2-own-order,.desk-no-cards) > #v2-hero { grid-column:1; padding:6px 0 18px }
+  html.v2 body [data-tab-panel=overview] > #nw-cards { grid-column:2; align-self:center; padding:2px 0 18px !important }
+  html.v2 body #nw-cards :is(.w-actions,.w-rail) { max-width:100% }
+  html.v2 body #nw-cards .w-card { min-height:clamp(200px,17vw,244px); padding:20px 23px }
+  html.v2 body #nw-cards .w-actions { margin-top:6px }
+  html.v2 body .w-plot { height:clamp(108px,10vw,142px) }
+  html.v2 body #v2-hero .w-plan { margin-top:4px }
+  html.v2 body #v2-hero .w-value { font-size:32px }
+  html.v2 body #v2-hero .w-assume { font-size:13px }
+  html.v2 body [data-tab-panel=overview]:not(.v2-own-order,.desk-no-safe):has(> #v2-safe:not([hidden])) > #upcoming-banner { grid-column:1 }
+  html.v2 body [data-tab-panel=overview]:not(.v2-own-order) > #v2-safe { grid-column:2; grid-row:2 / span 3 }
+  html.v2 body [data-tab-panel=overview]:not(.v2-own-order,.desk-no-safe):has(> #v2-safe:not([hidden])) > :is(#promo-warning-banner,.nw-grid:not(.v2-own)) { grid-column:1; grid-template-columns:minmax(0,1fr) }
+  html.v2 body [data-tab-panel=overview] > #nw-tip { grid-column:1 }
+  html.v2 body [data-tab-panel=overview] > #manual-log-box { gap:12px; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.95fr) minmax(0,1.4fr) auto }
+  html.v2 body #manual-log-box > p:not(#type-hint) { grid-column:1/-1; margin-bottom:0 }
+  html.v2 body #manual-log-box #add-btn { min-width:114px }
+
+  /* Compare the long-term plan and this month's payments. */
+  html.v2 body #v2-plan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--desk-gap); align-items:start }
+  html.v2 body #v2-plan .v2p-body { margin-top:0; min-width:0 }
+  html.v2 body #v2-plan .v2p-top { min-width:0 }
+  html.v2 body #v2-plan .v2p-miles li { min-height:54px }
+  html.v2 body #reserve-box { max-width:760px; margin-inline:auto }
+  html.v2 body [data-tab-panel=planner] > .v2-fold[open] { max-width:820px; margin-inline:auto }
+
+  /* Trends. Give Chart.js a stable, bounded container even when the tab starts hidden. */
+  html.v2 body [data-tab-panel=trends].active:not(.v2-own-order,.desk-no-chart) { display:grid; grid-template-columns:var(--desk-cols); gap:0 var(--desk-gap); align-items:start; grid-template-rows:auto 1fr auto }
+  html.v2 body [data-tab-panel=trends]:not(.v2-own-order,.desk-no-chart) > .nw-grid:not(.v2-own) { grid-column:2; grid-row:1/3; grid-template-columns:minmax(0,1fr) }
+  html.v2 body [data-tab-panel=trends]:not(.v2-own-order,.desk-no-chart) .g-month { padding-top:6px; border-top:0 }
+  html.v2 body #v2-debt { display:block; min-width:0 }
+  html.v2 body #v2-debt .chart-block { min-width:0; width:100%; border-top:none !important }
+  html.v2 body #v2-debt .chart-box { flex:none; height:clamp(246px,32vh,330px); min-width:0; min-height:0 }
+  html.v2 body [data-tab-panel=trends] > .v2-edit { grid-column:1/-1 }
+  html.v2 body [data-tab-panel=trends] > #overview-more { grid-column:1; margin-top:12px }
+  html.v2 body .nw-vsm .pair i { width:clamp(16px,1.6vw,22px) }
+
+  /* Rewards. Show cards in a grid so a mouse user can reach every card. */
+  html.v2 body [data-v2-rwview=earned] #v2-rw { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); column-gap:var(--desk-gap); align-items:center }
+  html.v2 body #v2-rw > * { min-width:0 }
+  html.v2 body #v2-rw .v2rw-top { padding-top:0 !important }
+  html.v2 body #v2-rw #rw-months { grid-column:2; grid-row:1; padding:12px 0 14px }
+  html.v2 body #v2-rw :is(.v2rw-cards,#rewards-log-fold) { grid-column:1/-1 }
+  html.v2 body #v2-rw .v2rw-rail { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:0; padding:4px 0 8px; overflow:visible }
+  html.v2 body #v2-rw .wt-reward { min-height:clamp(118px,11vw,150px); padding:16px; min-width:0 }
+  html.v2 body #v2-rw .v2rw-tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 var(--desk-gap) }
+  html.v2 body .rw-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+
+  /* Activity. Keep the log next to card management and achievements. */
+  html.v2 body [data-tab-panel=more].active { display:grid; grid-template-columns:var(--desk-cols); column-gap:var(--desk-gap); grid-template-rows:auto 1fr; align-items:start }
+  html.v2 body [data-tab-panel=more] .more-grid { display:contents }
+  html.v2 body #activity-box { grid-column:1; grid-row:1/3; min-width:0; padding-top:0 !important }
+  html.v2 body #add-card-box, html.v2 body #achievements-box { grid-column:2; min-width:0 }
+  html.v2 body #achievements-box :is(.ach-next,.ach-grid) { grid-template-columns:1fr }
+  html.v2 body #add-card-box { border-top:0 !important; padding-top:0 !important }
+  html.v2 body #history-list .txn-row { min-height:70px }
+  html.v2 body #history-list .txn-row:hover { background:color-mix(in srgb,var(--accent) 4%,transparent) }
+}
+
 </style>
 </head>
 <body>
@@ -12732,6 +12814,11 @@ function v2ApplyLayout() {
     else { const want = L.order.map(id => v2Home[t].at[id]).filter(Boolean).map(h => h.el); if (want.some((el, i) => wrap.children[i] !== el)) want.forEach(el => wrap.appendChild(el)); }
     wrap.hidden = std;
     wrap.parentElement.classList.toggle('v2-own-order', !std);
+    if (t==='overview') {
+      wrap.parentElement.classList.toggle('desk-no-cards',L.off.includes('cards'));
+      wrap.parentElement.classList.toggle('desk-no-safe',L.off.includes('safe'));
+    }
+    if (t==='trends') wrap.parentElement.classList.toggle('desk-no-chart',L.off.includes('debt'));
     // A group heading with nothing left under it goes too
     if (t === 'trends') [['.g-month', ['flow', 'spend', 'interest', 'recap']], ['.g-credit', ['credit', 'score']]].forEach(([c, ids]) => { if (ids.every(x => L.off.includes(x))) css += `html.v2 body ${c}{display:none!important}`; });
   });
@@ -13056,6 +13143,14 @@ if (V2) {
       return r;
     };
     setupWalletTabs();
+    // Move the same summary into Wallet's desktop grid, leaving the mobile header unchanged.
+    const wideWallet = matchMedia('(min-width:900px)');
+    const placeSummary = () => {
+      if (wideWallet.matches) document.querySelector('[data-tab-panel="overview"]').prepend(hero);
+      else document.getElementById('celebration-banner').before(hero);
+    };
+    placeSummary();
+    wideWallet.addEventListener('change',placeSummary);
     window.v2Live = true;   // everything is loaded: the first draw ran before the bill finder was
     render();
     v2SetHidden(v2Hidden());
