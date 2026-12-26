@@ -90,8 +90,12 @@ for (const size of sizes) {
       switchTab('rewards'); v2RewardsView('benefits');
       check('Benefits view visible', document.querySelector('#finance-benefits').getClientRects().length>0 && !document.querySelector('#v2-rw').getClientRects().length);
       switchTab('more');
-      const list = financeRecentTransactions();
-      check('Review inbox uses unique bank transaction IDs', new Set(list.map(t=>t.id)).size===list.length);
+      const list=financeBankHealthRows();
+      check('Bank health uses saved Plaid item IDs',list.length>0&&list.every(r=>r.posted>=0&&r.pending>=0));
+      check('No transaction review inbox',!document.querySelector('#finance-review')&&!!document.querySelector('#finance-bank-health'));
+      const fixture=financeBankHealthRows([{item_id:'a',institution_name:'A',transactions:'ok'},{item_id:'b',institution_name:'B',transactions:'needs-consent'}],null,{at:stamp,accounts:[],transactions:[{id:'1',itemId:'a',date:'2026-12-01'},{id:'1',itemId:'a',date:'2026-12-01'},{id:'2',itemId:'a',pending:true}]});
+      check('Bank health distinguishes banks, deduplicates and detects consent',fixture[0].posted===1&&fixture[0].pending===1&&fixture[1].posted===0&&fixture[1].label==='Sharing needed');
+      switchTab('trends');check('Trends monthly insights grouped',document.querySelector('.trend-group #nw-month')&&document.querySelector('.trend-group #nw-spend'));
       switchTab('planner'); v2PlannerView('cash');
       const f=financeCashForecast();
       check('Forecast has expected dated events and balances', !!f && f.rows.length>0 && Math.abs(f.checking + f.rows.reduce((n,r)=>n+r.amount,0)-f.balance)<.02);
@@ -147,8 +151,8 @@ for (const size of sizes) {
 
   // Planner and Trends count this month's payments the same way.
   if (hasTrends) {
-    const paidNote = await page.evaluate(() => { switchTab('planner'); render(); return [document.querySelector('.v2p-body').textContent, fmt(cardFlowMonths(1)[0].paid)]; });
-    if (!/\$0\.00/.test(paidNote[1]) && !paidNote[0].includes(`${paidNote[1]} paid`)) errors.push(`Planner does not show the ${paidNote[1]} Trends says was paid`);
+    const paidNote = await page.evaluate(() => { switchTab('planner'); render(); return [document.querySelector('.v2p-month-paid b').textContent, fmt(cardFlowMonths(1)[0].paid)]; });
+    if (!/\$0\.00/.test(paidNote[1]) && paidNote[0] !== paidNote[1]) errors.push(`Planner does not show the ${paidNote[1]} Trends says was paid`);
   }
 
   // Card page, sliders, due calendar, and the reasons the debt changed all agree with the balances.
@@ -208,6 +212,12 @@ for (const size of sizes) {
       cards.reverse().forEach(x => { x.balance = 50 - x.balance; }); if (looks() !== first) out.push('Sorting cards changed their pictures');
       cards.splice(0, cards.length, ...real); render();
       switchTab('planner');
+      if (q('#v2-plan').firstElementChild !== q('.v2p-body')) out.push('Monthly plan must appear first');
+      if (q('.v2p-chart .pin')) out.push('Payoff chart should not stack card thumbnails');
+      const breakdown = q('.v2p-breakdown');
+      if (!breakdown || breakdown.open) out.push('Payment breakdown should start compact');
+      if (breakdown) { breakdown.querySelector('summary').click(); render(); if (!q('.v2p-breakdown').open) out.push('Payment breakdown lost its open state'); q('.v2p-breakdown summary').click(); }
+      if (!q('[data-v2-pview=cash]').textContent.includes('Cash outlook')) out.push('Cash forecast is not discoverable');
       const steps = v2PlanFinish(v2PlanBudget()).steps;
       drag('v2p-month', 1); const left = [...document.querySelectorAll('.v2p-miles .w')].reduce((t, e) => t + (num(e.textContent) || 0), 0);
       if (!near(left, Object.values(steps[0].bal).reduce((t, v) => t + Math.max(0, v), 0))) out.push('Payoff month shows the wrong balances');
@@ -463,14 +473,14 @@ for (const size of sizes) {
       if (!(q.days < p.days && q.interest < p.interest)) out.push('Paying extra should finish sooner and cost less');
       const legacyText = () => {
         const copy = document.body.cloneNode(true);
-        copy.querySelectorAll('#finance-benefits, #finance-review, #finance-forecast').forEach(el => el.remove());
+        copy.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast').forEach(el => el.remove());
         return copy.textContent;
       };
       const before = legacyText();
       v2SetHidden(true);
       if (!CSS.highlights.get('v2-money') || CSS.highlights.get('v2-money').size < 10) out.push('Amounts are not hidden');
       if (legacyText() !== before) out.push('Hiding amounts changed legacy page text');
-      for (const panel of document.querySelectorAll('#finance-benefits, #finance-review, #finance-forecast')) {
+      for (const panel of document.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast')) {
         if (/\$[\d,.]+/.test(panel.textContent)) out.push('New finance panel leaks amounts in privacy mode: ' + panel.id);
       }
       v2SetHidden(false);

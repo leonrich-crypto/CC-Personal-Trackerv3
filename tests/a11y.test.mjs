@@ -15,7 +15,7 @@ const open = {
   trends: () => { switchTab('trends'); document.querySelectorAll('.v2-sum:not(.open) .nw-head').forEach(h => h.click()); },
   'debt changes': () => document.querySelector('[data-why="used"]').click(),
   rewards: () => switchTab('rewards'), 'which card': () => v2RewardsView('cards'), 'card benefits': () => { v2RewardsView('benefits'); document.querySelector('#finance-benefits details').open=true; },
-  activity: () => { switchTab('more'); document.querySelector('#finance-review').open=true; }, settings: () => openV2()
+  activity: () => { switchTab('more'); document.querySelector('#finance-bank-health').open=true; }, settings: () => openV2()
 };
 const chart = process.env.CHART_JS_PATH;
 // label-content-name-mismatch is still experimental in axe and dislikes names that say more than the button does ("Friday, December 25, 1 due").

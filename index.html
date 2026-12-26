@@ -3153,6 +3153,81 @@ html.v2-hide .finance-progress i{visibility:hidden}
 html.v2 body .finance-outlook-link{display:block;margin:8px 0 0;min-height:44px}
 @media(min-width:900px){#finance-benefits,#finance-forecast{max-width:800px;margin-inline:auto}#finance-review .finance-review-controls{grid-template-columns:minmax(0,1fr) 170px}}
 @media(max-width:359px){.finance-cash-row{grid-template-columns:40px minmax(0,1fr) minmax(66px,auto);gap:6px}.finance-benefit-summary strong,.finance-forecast-summary strong{font-size:17px}}
+
+/* Planner 2: monthly decisions first; one compact what-if card; payoff dates outside the plot. */
+html.v2 body #v2-plan {display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"month" "scenario" "steps";gap:12px;align-items:start}
+html.v2 body #v2-plan .v2p-body{grid-area:month}
+html.v2 body #v2-plan .v2p-scenario{grid-area:scenario;min-width:0;background:var(--surface);border:1px solid var(--v2-line);border-radius:var(--bank-radius);padding:var(--bank-pad)}
+html.v2 body #v2-plan #v2p-steps{grid-area:steps}
+html.v2 body #v2-plan #v2p-steps:empty{display:none}
+html.v2 body #v2-plan .v2p-scenario :is(.v2p-top,.v2p-pay){background:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+html.v2 body #v2-plan .v2p-scenario .v2p-pay:not([hidden]){margin-top:8px!important;padding-top:9px!important;border-top:1px solid var(--v2-line)!important}
+html.v2 body #v2-plan .v2p-month-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+html.v2 body #v2-plan .v2p-month-head h3{margin:0;font-size:17px;font-weight:650}
+.v2p-month-state{font-size:12px;color:var(--text-secondary)}
+.v2p-month-value{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.v2p-month-value>div{min-width:0}
+.v2p-month-value span{display:block;font-size:12px;color:var(--text-secondary)}
+.v2p-month-value strong{display:block;font-size:clamp(24px,7vw,29px);line-height:1.2;font-weight:650;letter-spacing:-.5px;overflow-wrap:anywhere}
+.v2p-month-paid{text-align:right}.v2p-month-paid b{display:block;font-size:17px;font-weight:600;overflow-wrap:anywhere;margin-top:3px}
+html.v2 body #v2-plan .v2p-prog{height:7px;margin:12px 0 0}
+.v2p-month-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-secondary)}
+.v2p-month-foot button{font-size:13px;min-height:36px;text-align:right}
+html.v2-hide .v2p-month-foot>span{visibility:hidden}
+html.v2 body #v2-plan .v2p-breakdown{margin-top:4px;border-top:1px solid var(--v2-line)}
+.v2p-breakdown>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}
+.v2p-breakdown>summary::-webkit-details-marker{display:none}
+.v2p-breakdown>summary>span+span{display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-weight:400;font-size:13px}
+.v2p-breakdown>summary i{font-style:normal;font-size:22px;line-height:1}
+.v2p-breakdown[open]>summary i{transform:rotate(90deg)}
+html.v2 body #v2-plan .v2p-chart{height:90px;margin-top:12px}
+html.v2 body #v2-plan .v2p-ends{display:flex;justify-content:space-between;font-size:12px}
+html.v2 body #v2-plan .v2p-ends .fin{position:static;transform:none}
+html.v2 body #v2-plan .v2p-key{font-size:12px;min-height:26px}
+html.v2 body #v2-plan .v2p-top .date{font-size:23px!important}
+html.v2 body #v2-plan .v2p-togo{font-size:12px;align-self:center;padding:0}
+html.v2 body #v2-plan .v2p-amt label{font-size:15px}
+html.v2 body #v2-plan .v2p-amt .in{font-size:21px}
+html.v2 body #v2-plan .v2p-gain{margin-top:9px}
+html.v2 body #v2-plan .v2p-gain b{font-size:16px}
+html.v2 body #v2-plan #v2p-steps .v2p-dategroup{display:flex;justify-content:space-between;min-height:32px;color:var(--text-secondary);font-size:12px;padding:8px 0 2px}
+html.v2 body #v2-plan #v2p-steps .v2p-dategroup small{font-size:12px;color:var(--text-secondary)}
+html.v2 body #v2-plan #v2p-steps .v2p-miles li+li::before{display:none}
+html.v2 body #v2-plan #v2p-steps .v2p-miles li:not(.v2p-dategroup){min-height:40px;border-top:1px solid var(--v2-line)}
+@media(min-width:900px){html.v2 body #v2-plan{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"month scenario" "steps scenario";align-items:start}html.v2 body #v2-plan .v2p-chart{height:135px}}
+@media(max-width:359px){.v2p-month-value strong{font-size:23px}.v2p-month-paid b{font-size:15px}.v2p-month-foot{font-size:11px}}
+
+
+/* Trends: grouped statement-style rows with the original interactive charts and disclosures. */
+html.v2 body [data-tab-panel=trends]>.nw-grid:not(.v2-own){display:grid;grid-template-columns:minmax(0,1fr);gap:12px!important;align-items:start}
+html.v2 body [data-tab-panel=trends] .trend-group{background:var(--surface);border:1px solid var(--v2-line);border-radius:var(--bank-radius);padding:10px 14px;min-width:0}
+html.v2 body [data-tab-panel=trends] .trend-group>.v2-group{font-size:16px!important;padding:5px 0 8px!important;margin:0;border:0!important;background:none!important}
+html.v2 body [data-tab-panel=trends] .trend-group>.nw-card{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 0!important;margin:0!important;width:100%;min-height:44px}
+html.v2 body [data-tab-panel=trends] .trend-group>.nw-card:not([hidden]){border-top:1px solid var(--v2-line)!important}
+html.v2 body [data-tab-panel=trends] .trend-group>.nw-card.v2-sum:not(.open) .nw-head h3{font-size:14px!important}
+html.v2 body [data-tab-panel=trends] .trend-group>.v2-sum:not(.open)::after{font-size:13px!important;right:19px}
+html.v2 body [data-tab-panel=trends] .trend-group>.v2-sum:not(.open)::before{right:0!important}
+html.v2 body [data-tab-panel=trends] .trend-group>.nw-recap-link .tx b{font-size:14px!important}
+html.v2 body [data-tab-panel=trends] .trend-group:has(>.g-month[style*="display: none"]){display:none}
+html.v2 body [data-tab-panel=trends] .trend-group:not(:has(>.nw-card:not([hidden]))){display:none}
+html.v2 body [data-tab-panel=trends].v2-own-order .trend-group{display:none!important}
+html.v2 body #v2-debt .chart-balance{font-size:25px!important}
+html.v2 body #v2-debt #v2-chart-note{margin:5px 0 8px!important;gap:8px}
+html.v2 body #v2-debt #v2-chart-note .say{font-size:13px}
+html.v2 body #v2-chart-keyrow{min-height:28px;margin:4px 0 0}
+html.v2 body #v2-chart-foot summary{line-height:36px;font-size:13px}
+@media(max-width:899px){html.v2 body #v2-debt .chart-box{height:168px!important}}
+@media(min-width:900px){html.v2 body [data-tab-panel=trends]:not(.v2-own-order,.desk-no-chart)>.nw-grid:not(.v2-own){grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+
+
+html.v2 body #finance-bank-health>summary{gap:10px}
+.finance-health-count{font-size:12px;color:var(--text-secondary);margin-left:auto;font-weight:500}
+.finance-health-row{border-top:1px solid var(--v2-line);padding:12px 0;min-width:0}
+.finance-health-row small{display:block;font-size:12px;color:var(--text-secondary);line-height:1.5}
+.finance-health-state{font-size:12px;text-align:right;max-width:45%;color:var(--text-secondary)}
+.finance-health-state.ok{color:var(--success)}.finance-health-state.warn{color:var(--warning)}
+#finance-bank-health [data-finance-check],#finance-bank-health [data-finance-settings]{min-height:44px;margin-right:12px}
+
 </style>
 </head>
 <body>
@@ -3212,7 +3287,7 @@ html.v2 body .finance-outlook-link{display:block;margin:8px 0 0;min-height:44px}
 
   <nav class="tab-bar" id="tab-bar" aria-label="Sections">
     <button class="tab-btn active" data-tab="overview"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span class="tab-lbl">Overview</span></button>
-    <button class="tab-btn" data-tab="planner"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="tab-lbl">Planner</span></button>
+    <button class="tab-btn" data-tab="planner"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4m6 16V4m6 16V4"/><path d="M3.5 9h5m1 6h5m1-8h5" stroke-width="2.6" stroke-linecap="round"/></svg><span class="tab-lbl">Planner</span></button>
     <button class="tab-btn" data-tab="rewards"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span class="tab-lbl">Rewards</span></button>
     <button class="tab-btn" data-tab="more"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg><span class="tab-lbl">More</span></button>
   </nav>
@@ -6666,7 +6741,7 @@ function renderNwSpend() {
   }).join('');
   const monthName = now.toLocaleDateString('en-US', { month: 'long' });
   const head = `
-    <div class="nw-head"><h3 id="nw-spend-title">Spending in ${monthName}</h3></div>
+    <div class="nw-head"><h3 id="nw-spend-title">${window.v2Live ? "Spending" : "Spending in " + monthName}</h3></div>
     <div class="nw-spend-top"><span class="nw-big">${fmt(spent)}</span></div>
     ${vs ? `<p class="nw-muted">${vs}</p>` : ''}
     ${bars ? `<div class="nw-cats${v2on && reach ? ' has-d' : ''}">${bars}</div>${v2on && reach ? '<p class="nw-foot">Arrows compare with the same days last month.</p>' : ''}` : '<p class="nw-muted">No purchases yet this month.</p>'}`;
@@ -10576,7 +10651,8 @@ function rememberBankSync(data) {
   const slim = {
     at: data.syncedAt || new Date().toISOString(),
     ok: (data.connectionDetails || []).map(d => ({ item_id: d.item_id || null, institution: d.institution, cards: d.creditAccountsFound || 0 })),
-    errors: (data.connectionErrors || []).map(e => ({ item_id: e.item_id || null, institution: e.institution, login: isLoginProblem(e), error: String(e.error || '').slice(0, 140) }))
+    errors: (data.connectionErrors || []).map(e => ({ item_id: e.item_id || null, institution: e.institution, login: isLoginProblem(e), error: String(e.error || '').slice(0, 140) })),
+    bankStatus: Object.fromEntries(Object.entries(data.bankStatus || {}).map(([item,st])=>[item,{transactions:st.transactions,checkedAt:st.checkedAt,bankAccounts:st.bankAccounts,error:!!st.error}]))
   };
   try { localStorage.setItem(BANK_RESULT_KEY, JSON.stringify(slim)); } catch (e) {}
 }
@@ -10614,9 +10690,11 @@ function setHtmlIfChanged(el, html) {
   if (el.innerHTML !== html) el.innerHTML = html;
   el.__src = html; el.__ser = el.innerHTML;
 }
+let financeConnections = null, financeConnectionsAt = 0, financeConnectionsError = false, financeConnectionLoading = false;
 async function loadBankList() {
   const box = document.getElementById('plaid-connections-list');
-  if (!box || (typeof DEMO_MODE !== 'undefined' && DEMO_MODE) || !getPlaidAppSecret()) return;
+  if (!box || (typeof DEMO_MODE !== 'undefined' && DEMO_MODE) || !getPlaidAppSecret() || financeConnectionLoading) return;
+  financeConnectionLoading=true;
   try {
     const res = await fetch(`${PLAID_BRIDGE_URL}/connections`, { headers: plaidFetchHeaders() });
     const data = await res.json().catch(() => ({}));
@@ -10625,11 +10703,13 @@ async function loadBankList() {
     if (/Checking your banks/.test(document.getElementById('plaid-status').textContent)) setPlaidStatus('');
     renderBankList(data.connections);
   } catch (err) {
+    financeConnectionsError=true;
     box.hidden = false;
     setHtmlIfChanged(box, '<p class="bank-empty">Couldn’t load your banks. Check your connection and try again.</p>');
-  }
+  } finally { financeConnectionLoading=false; if (typeof renderFinanceBankHealth==='function') renderFinanceBankHealth(); }
 }
 function renderBankList(connections) {
+  financeConnections=connections; financeConnectionsAt=Date.now(); financeConnectionsError=false;
   const box = document.getElementById('plaid-connections-list');
   box.hidden = false;
   if (!connections.length) { setHtmlIfChanged(box, '<p class="bank-empty">No banks connected.</p>'); return; }
@@ -10850,6 +10930,7 @@ function switchTab(tabName) {
     panel.classList.toggle('active', panel.getAttribute('data-tab-panel') === tabName);
   });
   if (changed && newLook) render({navigation:true}); // redraw from the current local balances, history and rewards
+  if(changed&&newLook&&tabName==='more'&&Date.now()-financeConnectionsAt>60000) loadBankList();
   // Charts created while their tab was hidden render at zero size — force a
   // resize now that the panel is actually visible so they draw correctly.
   [chart, barChart, statementCompareChart, plannerChart, reserveChart, rewardsCashbackChart, rewardsPointsChart].forEach(c => {
@@ -12600,27 +12681,26 @@ function v2SaveKeep() {
 // The payoff list shows each card's date, or what is left on it after the month you drag to.
 function v2PlanStep(fin, marks, m) {
   const st = m ? fin.steps[m - 1] : null;
+  let previous = null;
   return `<div class="nw-head"><h3>${st ? `After ${v2MonthLabel(m, true)}` : 'Payoff dates'}</h3>${st ? '<button type="button" class="nw-link" data-plan-now>Show dates</button>' : ''}</div>
     <ol class="v2p-miles">${marks.map(({ c, m: end }) => {
     const left = st ? Math.max(0, st.bal[c.id] || 0) : 0, done = st && left <= 0.01;
-    return `<li>${walletStamp(c)}<span class="n">${esc(c.name)}</span><span class="w${done ? ' tone-good' : ''}">${!st ? v2MonthLabel(end) : done ? 'Paid off' : fmt(left)}</span></li>`;
+    const group = !st && previous !== end ? `<li class="v2p-dategroup"><b>${v2MonthLabel(end)}</b><small>${marks.filter(r=>r.m===end).length} card${marks.filter(r=>r.m===end).length===1?'':'s'}</small></li>` : '';
+    previous = end;
+    return group+`<li>${walletStamp(c)}<span class="n">${esc(c.name)}</span>${st ? `<span class="w${done ? ' tone-good' : ''}">${done ? 'Paid off' : fmt(left)}</span>` : ''}</li>`;
   }).join('')}</ol>`;
 }
 // What the chart says about the month under your finger
 function v2PlanRead(fin, m) {
   const sum = o => Object.values(o).reduce((t, v) => t + Math.max(0, v), 0), st = m ? fin.steps[m - 1] : null;
-  return st ? `<b>${v2MonthLabel(m)}</b><span>${fmt(sum(st.bal))} left</span>` : '<span>Drag to see any month</span>';
+  return st ? `<b>${v2MonthLabel(m)}</b><span>${fmt(sum(st.bal))} left</span>` : '<span>Drag to explore</span>';
 }
 // Your plan as a solid line, only paying the minimums as a dashed one, and a small card where each one is paid off
 function v2PlanChart(fin, marks, least, at) {
   const n = fin.months, top = Math.max(1, ...fin.totals, ...least.totals.slice(0, n + 1));
-  const span = Math.max(n, Math.min(least.months, Math.max(n + 1, Math.ceil(n * 1.35))));
+  const span = Math.max(1,n);
   const x = m => m / span * 100, y = v => 6 + 88 * (1 - v / top), pts = t => t.slice(0, span + 1).map((v, m) => `${x(m).toFixed(2)},${y(Math.max(0, v)).toFixed(2)}`).join(' ');
-  const plan = pts(fin.totals), stack = {};
-  const pins = marks.map(({ c, m }) => {
-    const k = stack[m] = (stack[m] || 0) + 1;
-    return `<span class="pin" style="left:${x(m).toFixed(2)}%;top:${y(Math.max(0, fin.totals[m] || 0)).toFixed(2)}%;--k:${k}">${walletStamp(c)}</span>`;
-  }).join('');
+  const plan = pts(fin.totals);
   return `<div class="v2p-chart">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="planWash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>
@@ -12628,11 +12708,11 @@ function v2PlanChart(fin, marks, least, at) {
         ${least.months > n ? `<polyline class="least" points="${pts(least.totals)}" vector-effect="non-scaling-stroke"/>` : ''}
         <polygon points="0,94 ${plan} ${x(n).toFixed(2)},94" fill="url(#planWash)"/>
         <polyline class="mine" points="${plan}" vector-effect="non-scaling-stroke"/>
-      </svg>${pins}
+      </svg>
       <span class="cur" style="left:${x(at).toFixed(2)}%;--y:${y(fin.totals[at] || 0).toFixed(2)}%"${at ? '' : ' hidden'}></span>
       <input type="range" id="v2p-month" style="width:calc(${x(n).toFixed(2)}% + 24px)" min="0" max="${n}" step="1" value="${at}" aria-label="Month in the plan" aria-valuetext="${at ? v2MonthLabel(at, true) : 'Now'}">
     </div>
-    <div class="v2p-ends" aria-hidden="true"><span>Now</span><span class="fin" style="left:${Math.min(88, Math.max(20, x(n))).toFixed(2)}%">${fin.label}</span></div>
+    <div class="v2p-ends" aria-hidden="true"><span>Now</span><span class="fin">Plan finish</span></div>
     <div class="v2p-key"><span class="read" id="v2p-read" aria-live="polite">${v2PlanRead(fin, at)}</span>${least.months > n ? '<span class="lk">Minimums only</span>' : ''}</div>`;
 }
 function v2PlanAt(m) {
@@ -12665,7 +12745,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-plan-now]'
 
 // The monthly amount: type it or drag it. Built once, so redraws never take it from under a finger.
 function v2PlanPay(el, budget, floor, fin, least) {
-  if (!el.firstChild) el.innerHTML = `<div class="v2p-amt"><label for="v2p-amt">Every month</label><span class="in">$<input type="number" id="v2p-amt" inputmode="decimal" min="0" step="any"></span></div>
+  if (!el.firstChild) el.innerHTML = `<div class="v2p-amt"><label for="v2p-amt">Monthly payment</label><span class="in">$<input type="number" id="v2p-amt" inputmode="decimal" min="0" step="any"></span></div>
     <input type="range" id="v2p-slide" step="any" aria-label="Monthly payment"><div class="v2p-lim" aria-hidden="true"><span class="lo"></span><span class="hi"></span></div><div class="v2p-gain" aria-live="polite"></div>`;
   const amt = el.querySelector('#v2p-amt'), sl = el.querySelector('#v2p-slide');
   if (document.activeElement !== amt) amt.value = Number.isInteger(budget) ? budget : budget.toFixed(2);
@@ -12676,14 +12756,14 @@ function v2PlanPay(el, budget, floor, fin, least) {
   }
   sl.setAttribute('aria-valuetext', `${fmt(budget)} a month`);
   const whole = v => fmt(v).replace(/\.00$/, '');
-  setHtmlIfChanged(el.querySelector('.lo'), `Minimums ${whole(floor)}`); setHtmlIfChanged(el.querySelector('.hi'), whole(parseFloat(sl.max)));
+  setHtmlIfChanged(el.querySelector('.lo'), `Minimums ${whole(floor)}`); setHtmlIfChanged(el.querySelector('.hi'), budget === parseFloat(sl.max) ? 'Slider limit' : whole(parseFloat(sl.max)));
   const saves = fin ? least.totalInterest - fin.interest : 0, sooner = fin ? least.months - fin.months : 0;
   setHtmlIfChanged(el.querySelector('.v2p-gain'), !fin ? '' : `<span>Interest<b>${fmt(fin.interest)}</b></span>${saves > 1 ? `<span>You save<b class="tone-good">${fmt(saves)}</b></span>` : ''}${sooner >= 1 ? `<span>Sooner by<b class="tone-good">${least.capped ? '50+ years' : fmtDuration(sooner).replace(/ months?/, ' mo').replace(/ years?/, ' yr').replace(',', '')}</b></span>` : ''}${saves > 1 || sooner >= 1 ? '<p>Compared with paying only the minimums.</p>' : ''}`);
 }
 function renderV2Plan() {
   const box = document.getElementById('v2-plan');
   if (!box) return;
-  if (!box.querySelector('.v2p-body')) box.innerHTML = '<div class="v2p-a"><div class="v2p-top"></div><div class="v2p-pay"></div></div><div class="v2p-b"><div class="v2p-body"></div><div id="v2p-steps"></div></div>';
+  if (!box.querySelector('.v2p-body')) box.innerHTML = '<div class="v2p-body"></div><section class="v2p-scenario" aria-label="Payoff projection"><div class="v2p-top"></div><div class="v2p-pay"></div></section><div id="v2p-steps"></div>';
   const top = box.querySelector('.v2p-top'), body = box.querySelector('.v2p-body'), payBox = box.querySelector('.v2p-pay'), steps = document.getElementById('v2p-steps');
   const budget = v2PlanBudget();
   const strategy = v2Strategy();
@@ -12703,7 +12783,7 @@ function renderV2Plan() {
     const marks = active.map(c => ({ c, m: fin.payoff[c.id] || fin.months })).sort((x, y) => x.m - y.m);
     const at = Math.min(fin.months, parseInt(box.dataset.month, 10) || 0);
     box._plan = { fin, marks, least };
-    setHtmlIfChanged(top, `<div class="wt-hero-row"><div><p class="k">Debt-free by</p><p class="date">${fin.long}</p></div><span class="v2p-togo">${fmtDuration(fin.months)} to go</span></div>${v2PlanChart(fin, marks, least, at)}`);
+    setHtmlIfChanged(top, `<div class="wt-hero-row"><div><p class="k">Estimated debt-free</p><p class="date">${fin.long}</p></div><span class="v2p-togo">${fmtDuration(fin.months)} to go</span></div>${v2PlanChart(fin, marks, least, at)}`);
     box._plan.end = parseFloat(top.querySelector('#v2p-month').style.width.replace('calc(', ''));
     setHtmlIfChanged(steps, v2PlanStep(fin, marks, at));
   } else {
@@ -12746,11 +12826,18 @@ function renderV2Plan() {
     : `${from}: <b class="tone-bad">${fmt(total - have)}</b> short of this month.`}</p>` : '';
   const saLine = chk.length ? cashLine : sa > 0.005 ? `<p class="nw-muted v2-sa">${total > 0.005 && sa >= total - 0.005 ? `${fmt(sa)} set aside covers all of it.` : `${fmt(sa)} is set aside, so ${fmt(Math.max(0, total - sa))} more to find.`} <button type="button" class="nw-link" data-v2-open-fold="reserve">Set aside ›</button></p>` : '';
   const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
+  const payBreakdownOpen = body.querySelector('.v2p-breakdown')?.open || false;
+  const cashCheckOpen = body.querySelector('.wt-check')?.open || false;
+  const pct = paid + total > .005 ? Math.round(paid / (paid + total) * 100) : 100;
   setHtmlIfChanged(body, `
-    <div class="nw-head"><h3 id="v2-plan-title">${new Date().toLocaleDateString('en-US', { month: 'long' })} plan</h3><span class="nw-total">${total > 0.005 ? `${fmt(total)} left` : 'Done'}</span></div>
-    ${paid > 0.005 ? `<div class="v2p-prog" aria-hidden="true"><i style="width:${(paid / (paid + total) * 100).toFixed(1)}%"></i></div><p class="nw-muted">${fmt(paid)} paid so far</p>` : ''}
-    ${warn}${chk.length && cashLine && spare != null && spare >= 0 ? `<details class="wt-check"><summary>After bills and payments <strong>${fmt(spare)} left</strong></summary><p class="nw-muted">${from}. This leaves your ${fmt(hold.keep)} cushion untouched.</p></details>` : saLine}<div class="v2-plan-rows">${rows}</div>
+    <div class="v2p-month-head"><h3 id="v2-plan-title">${new Date().toLocaleDateString('en-US', { month: 'long' })} plan</h3><span class="v2p-month-state">${total > .005 ? 'In progress' : 'Complete'}</span></div>
+    <div class="v2p-month-value"><div><span>Remaining this month</span><strong>${fmt(total)}</strong></div><div class="v2p-month-paid"><span>Paid so far</span><b>${fmt(paid)}</b></div></div>
+    <div class="v2p-prog" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <div class="v2p-month-foot"><span>${pct}% of the plan covered</span><button type="button" class="nw-link" data-finance-outlook>Cash outlook ›</button></div>
+    ${warn}${chk.length && cashLine && spare != null && spare >= 0 ? `<details class="wt-check"${cashCheckOpen?' open':''}><summary>After bills and payments <strong>${fmt(spare)} left</strong></summary><p class="nw-muted">${from}. This leaves your ${fmt(hold.keep)} cushion untouched.</p></details>` : saLine}
+    ${rows ? `<details class="v2p-breakdown"${payBreakdownOpen?' open':''}><summary><span>Payment breakdown</span><span>${(alloc.plan || []).filter(p => p.amount > .005 || p.minAlreadyPaid).length} cards <i aria-hidden="true">›</i></span></summary><div class="v2-plan-rows">${rows}</div></details>` : ''}
     ${alloc.leftover > 0.005 ? `<p class="nw-muted">Left over: ${fmt(alloc.leftover)}</p>` : ''}`);
+
 
   // Payoff order: say what the choice is worth
   const cmp = document.getElementById('v2-strat-cmp');
@@ -13022,7 +13109,7 @@ function renderV2Sums() {
       if (id === 'nw-credit') { const b = el.querySelector('.nw-big'), r = el.querySelector('.nw-badge'); v = b ? `${b.textContent.trim()} used${r ? ' · ' + r.textContent.trim() : ''}` : ''; }
       if (id === 'nw-spend') { const b = el.querySelector('.nw-big'); v = b ? b.textContent.trim() : ''; }
       if (id === 'nw-subs') v = `${fmt(parseFloat(el.dataset.now || '0'))}/mo`;
-      if (id === 'nw-interest') v = `${fmt(parseFloat(el.dataset.now || '0'))} this month`;
+      if (id === 'nw-interest') v = fmt(parseFloat(el.dataset.now || '0'));
       if (id === 'nw-month') { const n = parseFloat(el.dataset.net || '0'); v = Math.abs(n) < 0.5 ? 'Even' : n > 0 ? `${fmt(n)} more paid off` : `${fmt(-n)} more used`; }
       if (id === 'nw-score') { const sc = liveScores()[0]; v = sc ? `${sc.score} · ${creditScoreRating(sc.score).name}` : 'Add yours'; if (sc && Date.now() - new Date(sc.date) > 32 * 864e5) v = `${sc.score} · update due`; }
     } catch (e) {}
@@ -13339,7 +13426,7 @@ function v2ApplyLayout() {
     }
     if (t==='trends') wrap.parentElement.classList.toggle('desk-no-chart',L.off.includes('debt'));
     // A group heading with nothing left under it goes too
-    if (t === 'trends') [['.g-month', ['flow', 'spend', 'interest', 'recap']], ['.g-credit', ['credit', 'score']]].forEach(([c, ids]) => { if (ids.every(x => L.off.includes(x))) css += `html.v2 body ${c}{display:none!important}`; });
+    if (t === 'trends') [['.g-month', ['flow', 'spend', 'subs', 'interest', 'recap']], ['.g-credit', ['credit', 'score']]].forEach(([c, ids]) => { if (ids.every(x => L.off.includes(x))) css += `html.v2 body .trend-group:has(>${c}){display:none!important}`; });
   });
   // Keep the ledger total when the balance chart is turned off.
   if (!v2TabLayout('trends').off.includes('debt')) css += 'html.v2 body #nw-month .nw-ledger .r.end{display:none}';
@@ -13496,31 +13583,34 @@ function financeBenefitLabels() {
   f.elements.used.disabled=fee;f.querySelector('[data-benefit-used-wrap]').hidden=fee;
   f.querySelector('[data-benefit-date-label]').textContent=fee?'Renewal date':'Expiry / deadline';
 }
-function financeRecentTransactions(days=30) {
-  const start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-days+1);
-  const end=new Date();end.setHours(23,59,59,999);
-  const seen=new Set();
-  return [...(bankData.transactions||[])].filter(t=>t&&typeof t.id==='string'&&t.id.length<=200&&t.id&&Number.isFinite(Number(t.amount))&&txnDay(t)>=start&&txnDay(t)<=end).sort((a,b)=>txnDay(b)-txnDay(a)).filter(t=>{if(seen.has(t.id))return false;seen.add(t.id);return true;});
+// Bank connection health: compare Worker-reported status to locally received transactions by Plaid item ID.
+function financeBankHealthRows(connections=financeConnections, result=lastBankSync(), data=bankData) {
+  const accts=(data.accounts||[]), txns=(data.transactions||[]), demo=typeof DEMO_MODE!=='undefined'&&DEMO_MODE;
+  const fallback=new Map();
+  const put=(id,name)=>{if(id&&!fallback.has(id))fallback.set(id,{item_id:id,institution_name:name||'Connected bank'});};
+  accts.forEach(a=>put(a.itemId,a.institution));
+  [...(result?.ok||[]),...(result?.errors||[])].forEach(r=>put(r.item_id,r.institution));
+  txns.forEach(t=>{const c=cards.find(x=>x.plaidAccountId===t.accountId);put(t.itemId,c?.plaidInstitution);});
+  const list=Array.isArray(connections)?connections:[...fallback.values()];
+  return list.map(c=>{
+    const st=bankRowState(c,list,result), stored=result?.bankStatus?.[c.item_id]||{}, local=accts.filter(a=>a.itemId===c.item_id);
+    const unique=new Map(txns.filter(t=>t.itemId===c.item_id&&t.id).map(t=>[t.id,t]));
+    const posted=[...unique.values()].filter(t=>!t.pending), pending=[...unique.values()].filter(t=>t.pending).length;
+    const latest=posted.map(t=>t.postedDate||t.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')).sort().pop();
+    const status=c.transactions||stored.transactions||(demo?'ok':null);
+    const stale=local.some(a=>a.staleSince)||(!data.at||Date.now()-Date.parse(data.at)>864e5);
+    const err=st.kind==='login'||st.kind==='error'||stored.error||status==='error';
+    const label=err?'Needs attention':status==='needs-consent'?'Sharing needed':status==='pending'?'Loading transactions':status==='ok'&&stale?'Data may be old':status==='ok'?'Transaction sync on':posted.length||pending?'Transactions received':'Not verified';
+    return {name:c.institution_name||'Connected bank',status,label,posted:posted.length,pending,latest,localCount:local.length,cardCount:st.kind==='ok'?st.cards:null,stale:!!stale,checkedAt:stored.checkedAt||null,warning:!!(err||stale||status==='needs-consent'||status==='pending'),verified:!!connections||demo};
+  });
 }
-function financeReviewRows() {
-  const box=document.getElementById('finance-review'); if(!box)return {all:[],visible:[]};
-  const status=box.querySelector('select').value, q=box.querySelector('input').value.trim().toLowerCase(), states=new Map((planPrefs.reviews||[]).map(r=>[r.id,r.reviewed]));
-  const all=financeRecentTransactions(), posted=all.filter(t=>!t.pending), needs=posted.filter(t=>!states.get(t.id)).length;
-  const match=all.filter(t=>(status==='all'||status==='pending'&&t.pending||status==='reviewed'&&!t.pending&&states.get(t.id)||status==='review'&&!t.pending&&!states.get(t.id))&&(!q||[t.name,bankAccountFor(t.accountId).name,txnCategoryName(catOf(t))].some(v=>String(v||'').toLowerCase().includes(q))));
-  const visible=match.slice(0,Number(box.dataset.limit)||15);
-  return {all,visible,match,needs,states};
-}
-function renderFinanceReview() {
-  const box=document.getElementById('finance-review');if(!box)return;
-  const {all,visible,match,needs,states}=financeReviewRows();
-  box.querySelector('.finance-review-count').textContent=needs?needs+' to review':all.length?'All caught up':'No transactions';
-  box.querySelector('[data-review-bulk]').disabled=!visible.some(t=>!t.pending&&!states.get(t.id));
-  box.querySelector('[data-review-more]').hidden=visible.length>=match.length;
-  const rows=visible.map(t=>{
-    const reviewed=states.get(t.id),a=bankAccountFor(t.accountId),out=t.amount>0,amount=financeMoney(Math.abs(t.amount));
-    return `<div class="finance-review-row"><div class="finance-record-top"><div><b>${esc(String(t.name||'Transaction'))}</b><small>${esc(txnDate(t.date))} · ${esc(a.name)} · ${esc(txnCategoryName(catOf(t)))}</small></div><strong>${v2Hidden()?'Hidden':(out?'−':'+')+amount}</strong></div><div class="finance-record-bottom"><small>${t.pending?'Pending · not ready to review':reviewed?'Reviewed':'Not reviewed'}</small>${t.pending?'':`<button class="nw-link" type="button" data-review-id="${esc(t.id)}" data-review-state="${reviewed?'0':'1'}" aria-label="${reviewed?'Undo review of':'Review'} ${esc(String(t.name||'transaction'))}">${reviewed?'Undo':'Mark reviewed'}</button>`}</div></div>`;
-  }).join('');
-  setHtmlIfChanged(box.querySelector('.finance-review-list'),rows||`<p class="nw-muted">${all.length?'No transactions match this filter.':'No recent bank transactions. Connect a bank and enable transaction sharing.'}</p>`);
+function renderFinanceBankHealth() {
+  const host=document.getElementById('finance-bank-health');if(!host)return;
+  const rows=financeBankHealthRows(), demo=typeof DEMO_MODE!=='undefined'&&DEMO_MODE;
+  const state=host.querySelector('.finance-health-count');state.textContent=rows.length?rows.length+' bank connection'+(rows.length===1?'':'s'):'Not connected';
+  const updated=financeConnectionsAt?timeAgo(new Date(financeConnectionsAt).toISOString()):'';
+  host.querySelector('.finance-health-source').textContent=demo?'Demo connection':financeConnectionsError?'Could not check Plaid connection list. Showing saved information.':updated?'Plaid connection list checked '+updated: 'Showing saved information until Plaid connection status is checked.';
+  setHtmlIfChanged(host.querySelector('.finance-health-list'),rows.map(r=>`<div class="finance-health-row"><div class="finance-record-top"><div><b>${esc(r.name)}</b><small>${r.localCount} checking/savings account${r.localCount===1?'':'s'} in app${r.cardCount!=null?' · '+r.cardCount+' credit card'+(r.cardCount===1?'':'s')+' reported':''}</small></div><span class="finance-health-state ${r.warning?'warn':r.status==='ok'?'ok':''}">${esc(r.label)}</span></div><small>${r.posted} posted · ${r.pending} pending in saved history${r.latest?' · Latest '+financeDate(r.latest):''}</small>${r.checkedAt?`<small>Last transaction sync check: ${esc(timeAgo(r.checkedAt))}</small>`:''}</div>`).join('')||'<p class="nw-muted">No bank connections found. Open Bank settings to connect or check your banks.</p>');
 }
 function financeCashForecast(now = new Date()) {
   const checking=checkingNow();if(!checking)return null;
@@ -13570,16 +13660,17 @@ function setupFinanceFeatures() {
     const id=form.elements.record.value||crypto.randomUUID(), name=form.elements.name.value.trim(), type=form.elements.type.value, target=Number(form.elements.target.value), used=Number(form.elements.used.value||0), date=form.elements.date.value;
     if(!name)return;financeRecordChange('benefits',[{id,cardId,name,type,target,used,date}]);form.reset();form.elements.record.value='';form.querySelector('button[type=submit]').textContent='Add benefit';form.querySelector('[data-benefit-cancel]').hidden=true;financeBenefitLabels();renderFinanceBenefits();});
   benefits.addEventListener('click',e=>{const edit=e.target.closest('[data-benefit-edit]'),del=e.target.closest('[data-benefit-delete]');if(edit&&!v2Hidden()){const r=(planPrefs.benefits||[]).find(x=>x.id===edit.dataset.benefitEdit&&!x.deleted);if(r)financeBenefitEditor(r);}else if(del&&!v2Hidden()){const r=(planPrefs.benefits||[]).find(x=>x.id===del.dataset.benefitDelete&&!x.deleted);if(r&&confirm('Remove this benefit?')){financeRecordChange('benefits',[{id:r.id,deleted:true}]);renderFinanceBenefits();}}else if(e.target.closest('[data-benefit-cancel]'))financeBenefitEditor(null);});
-  const activity=document.getElementById('activity-box'), inbox=document.createElement('details');inbox.id='finance-review';inbox.className='finance-panel';inbox.innerHTML=`<summary><b>Transaction review</b><span class="finance-review-count"></span></summary><p class="nw-muted">Review the last 30 days of bank transactions. This does not change balances.</p><div class="finance-review-controls"><input type="search" placeholder="Merchant, card or category" aria-label="Search bank transactions"><select aria-label="Transaction review status"><option value="review">Needs review</option><option value="pending">Pending</option><option value="reviewed">Reviewed</option><option value="all">All bank transactions</option></select></div><button class="nw-link" type="button" data-review-bulk>Mark shown as reviewed</button><div class="finance-review-list"></div><button class="nw-link" type="button" data-review-more hidden>Show more</button>`;
-  activity.querySelector('#history-list').before(inbox);
-  inbox.querySelector('input').addEventListener('input',()=>{inbox.dataset.limit='15';renderFinanceReview();});inbox.querySelector('select').addEventListener('change',()=>{inbox.dataset.limit='15';renderFinanceReview();});
-  inbox.addEventListener('click',e=>{const id=e.target.closest('[data-review-id]');if(id){financeRecordChange('reviews',[{id:id.dataset.reviewId,reviewed:id.dataset.reviewState==='1'}]);renderFinanceReview();}else if(e.target.closest('[data-review-bulk]')){const {visible,states}=financeReviewRows(),rows=visible.filter(t=>!t.pending&&!states.get(t.id)).map(t=>({id:t.id,reviewed:true}));if(rows.length){financeRecordChange('reviews',rows);renderFinanceReview();}}else if(e.target.closest('[data-review-more]')){inbox.dataset.limit=String((Number(inbox.dataset.limit)||15)+15);renderFinanceReview();}});
+  const activity=document.getElementById('activity-box'),health=document.createElement('details');health.id='finance-bank-health';health.className='finance-panel';health.innerHTML='<summary><b>Bank sync health</b><span class="finance-health-count"></span></summary><p class="nw-muted finance-health-source"></p><div class="finance-health-list"></div><button type="button" class="nw-link" data-finance-check>Check connections</button><button type="button" class="nw-link" data-finance-settings>Bank settings ›</button><p class="nw-foot">Counts are transactions received in saved history, not a guarantee that every bank transaction is present. Banks may take time to send new activity.</p>';
+  activity.querySelector('#history-list').before(health);
+  health.addEventListener('toggle',()=>{if(health.open&&Date.now()-financeConnectionsAt>60000)loadBankList();});
+  health.querySelector('[data-finance-check]').onclick=()=>loadBankList();
+  health.querySelector('[data-finance-settings]').onclick=()=>openV2('bank');
   const planner=document.querySelector('[data-tab-panel="planner"]'), forecast=document.createElement('section');forecast.id='finance-forecast';forecast.className='finance-panel v2-cash-page';forecast.innerHTML='<div class="finance-head"><h3>30-day cash outlook</h3><small>Estimate</small></div><div class="finance-forecast-body"></div>';
   planner.querySelector('#reserve-box').before(forecast);
   document.addEventListener('click',e=>{if(!e.target.closest('[data-finance-outlook]'))return;switchTab('planner');v2PlannerView('cash');window.scrollTo({top:0});});
   financeBenefitLabels();
 }
-function renderFinanceFeatures() { financeBankBadge();renderFinanceBenefits();renderFinanceReview();renderFinanceForecast(); }
+function renderFinanceFeatures() { financeBankBadge();renderFinanceBenefits();renderFinanceBankHealth();renderFinanceForecast(); }
 
 if (V2) {
   try {
@@ -13655,8 +13746,9 @@ if (V2) {
       const sbs = document.createElement('section'); sbs.className = 'nw-card'; sbs.id = 'nw-subs'; sbs.hidden = true; ov.appendChild(sbs);
       const tGrid = document.createElement('div'); tGrid.className = 'nw-grid'; tr2.appendChild(tGrid);
       [['This month', ['nw-month', 'nw-spend', 'nw-subs', 'nw-interest', 'nw-recap-link']], ['Your credit', ['nw-credit', 'nw-score']]].forEach(([t, ids]) => {
-        const h = document.createElement('h2'); h.className = 'v2-group ' + (ids[0] === 'nw-month' ? 'g-month' : 'g-credit'); h.textContent = t; tGrid.appendChild(h);
-        ids.forEach(id => { const el = document.getElementById(id); if (el) tGrid.appendChild(el); });
+        const group = document.createElement('section'); group.className = 'trend-group'; group.setAttribute('aria-label',t); tGrid.appendChild(group);
+        const h = document.createElement('h2'); h.className = 'v2-group ' + (ids[0] === 'nw-month' ? 'g-month' : 'g-credit'); h.textContent = t; group.appendChild(h);
+        ids.forEach(id => { const el = document.getElementById(id); if (el) group.appendChild(el); });
       });
       const om = document.getElementById('overview-more'); if (om) tr2.appendChild(om);
       // One line on Overview says how the month is going and opens Trends
@@ -13683,7 +13775,7 @@ if (V2) {
       }
       const pl = document.querySelector('[data-tab-panel="planner"]');
       const plan = document.createElement('section');
-      plan.className = 'nw-card'; plan.id = 'v2-plan'; plan.setAttribute('aria-labelledby', 'v2-plan-title');
+      plan.className = 'nw-card'; plan.id = 'v2-plan'; plan.setAttribute('aria-label', 'Your payment plan');
       pl.insertBefore(plan, pl.firstElementChild);
       // One fold to change the plan: the monthly amount, or a debt-free month to work back from.
       // "Split a set amount" is left out: This month already shows the split.
@@ -13716,7 +13808,7 @@ if (V2) {
       // Two pages: the payoff plan, and the cash set aside for it
       const seg = document.createElement('div');
       seg.className = 'v2-pseg'; seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Planner');
-      seg.innerHTML = '<button type="button" role="tab" data-v2-pview="plan" aria-selected="true">Plan</button><button type="button" role="tab" data-v2-pview="cash" aria-selected="false">Set aside</button>';
+      seg.innerHTML = '<button type="button" role="tab" data-v2-pview="plan" aria-selected="true">Plan</button><button type="button" role="tab" data-v2-pview="cash" aria-selected="false">Cash outlook</button>';
       pl.insertBefore(seg, pl.firstElementChild);
       const rb = document.getElementById('reserve-box');
       if (rb) { rb.classList.add('v2-cash-page'); pl.appendChild(rb); }
