@@ -223,10 +223,21 @@ for (const size of sizes) {
       if(under.minsLeft!==150||under.nextExtra!==0) out.push('Unpaid minimums not reserved');
       if(q('#paynow-amount')) {
         const prev=v2PlanBudget(), box=q('.paynow-card');
+        if(q('#paynow-slide')||q('.paynow-card input[type=range]'))out.push('One-time payment still has a slider');
+        for(const pct of [25,50,75]){
+          const preset=q('[data-paynow=pct'+pct+']');preset.click();
+          if(!near(box._scenario.pay,Math.min(box._scenario.max,Math.round(Math.max(0,checkingNow().checking)*pct)/100))||preset.getAttribute('aria-pressed')!=='true')out.push('Cash percent preset incorrect: '+pct);
+        }
         q('[data-paynow=all]').click(); if(!near(box._scenario.pay,box._scenario.max))out.push('Use all checking did not reach its cap');
+        const cap=box._scenario.max;q('[data-paynow="-50"]').click();if(!near(box._scenario.pay,Math.max(0,cap-50)))out.push('Payment minus step failed');
+        q('[data-paynow="50"]').click();if(!near(box._scenario.pay,cap))out.push('Payment plus step failed');
         q('[data-paynow=protected]').click(); if(!near(box._scenario.pay,box._scenario.protectedPay))out.push('Protected payment did not reserve cash');
         q('#paynow-amount').value='25.13';q('#paynow-amount').dispatchEvent(new Event('change',{bubbles:true}));
         if(!near(box._scenario.pay,Math.min(25.13,box._scenario.max))||v2PlanBudget()!==prev)out.push('One-time payment changed the recurring plan or lost cents');
+        q('#paynow-amount').value='$1,234.56';q('#paynow-amount').dispatchEvent(new Event('change',{bubbles:true}));
+        if(!near(box._scenario.pay,Math.min(1234.56,box._scenario.max))||q('#paynow-amount').value!==fmt(box._scenario.pay))out.push('Formatted payment entry did not round-trip');
+        const valid=box._scenario.pay;q('#paynow-amount').value='oops';q('#paynow-amount').dispatchEvent(new Event('change',{bubbles:true}));
+        if(!near(box._scenario.pay,valid))out.push('Invalid payment entry changed the amount');
         q('#paynow-additional').value='500.25';q('#paynow-additional').dispatchEvent(new Event('change',{bubbles:true}));
         q('[data-paynow=all]').click();
         if(!near(box._scenario.pay,Math.min(totalOwed(),Math.max(0,checkingNow().checking+500.25))))out.push('Additional saved cash not used correctly');
@@ -250,16 +261,18 @@ for (const size of sizes) {
       if (!near(left, Object.values(steps[0].bal).reduce((t, v) => t + Math.max(0, v), 0))) out.push('Payoff month shows the wrong balances');
       if (!q('#v2p-read').textContent.includes(fmt(Object.values(steps[0].bal).reduce((t, v) => t + Math.max(0, v), 0)))) out.push('Plan chart reads the wrong total');
       drag('v2p-month', 0);
-      // The monthly amount: dragging and typing both move the date, and paying more never costs more
-      const priorBudget=v2PlanBudget(), beforeScale=Number(q('#v2p-slide').max);
+      // The monthly amount: steps, shortcuts and direct entry update payoff math.
+      const priorBudget=v2PlanBudget();
+      if(q('#v2p-slide')||q('.v2p-pay input[type=range]'))out.push('Recurring payment still has a slider');
       q('[data-plan-adjust="50"]').click(); if(v2PlanBudget()!==priorBudget+50) out.push('Monthly payment plus button failed');
-      if(beforeScale>=priorBudget+50&&Number(q('#v2p-slide').max)!==beforeScale) out.push('Slider range jumped during step adjustment');
       q('[data-plan-adjust="-50"]').click(); if(v2PlanBudget()!==priorBudget) out.push('Monthly payment minus button failed');
-      const was = v2PlanBudget(), cost = () => num([...document.querySelectorAll('.v2p-gain span')][0].textContent), c0 = cost(), sl = q('#v2p-slide');
-      drag('v2p-slide', sl.max); if (!(v2PlanBudget() > was) || cost() > c0 + 0.01) out.push('Dragging the monthly amount up did not help the plan');
-      if (q('#v2p-slide') !== sl) out.push('The slider was rebuilt while dragging');
-      const typed = q('#v2p-amt'); typed.value = was; typed.dispatchEvent(new Event('change', { bubbles: true }));
-      if (!near(v2PlanBudget(), was) || !near(cost(), c0)) out.push('Typing the monthly amount did not set it');
+      const was=v2PlanBudget(),cost=()=>num([...document.querySelectorAll('.v2p-gain span')][0].textContent),c0=cost(),typed=q('#v2p-amt');
+      q('[data-plan-adjust="250"]').click();if(v2PlanBudget()!==was+250||cost()>c0+.01)out.push('Monthly shortcut did not improve the plan');
+      if(q('#v2p-amt')!==typed)out.push('Amount control was rebuilt');
+      typed.value=fmt(was);typed.dispatchEvent(new Event('change',{bubbles:true}));
+      if(!near(v2PlanBudget(),was)||!near(cost(),c0))out.push('Typing the monthly amount did not set it');
+      q('[data-plan-adjust="min"]').click();if(v2PlanBudget()!==Math.max(1,Math.ceil(usualMonthlyMinimums())))out.push('Minimums shortcut failed');
+      typed.value=String(was);typed.dispatchEvent(new Event('change',{bubbles:true}));
       const lo = simulateMinimumOnly(); if (!near(lo.totals[0], totalOwed()) || lo.totals.length !== lo.months + 1) out.push('Minimums-only line does not start at what is owed');
       const pick = q('#strategy-pick .active .st-r'); if (!pick || !near(num(pick.textContent.replace(/^.*?20\d\d/, '')), c0)) out.push('Payoff order shows a different cost than the plan');
       switchTab('trends');

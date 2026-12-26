@@ -2721,8 +2721,6 @@ html.v2 body .v2p-ends { position:relative; display:block; height:18px; margin:2
 html.v2 body #v2-plan #v2p-amt { width:4.4em; min-height:44px; padding:0 !important; margin:0; border:0; background:none; box-shadow:none; text-align:right; font:inherit !important; color:inherit; font-variant-numeric:tabular-nums; appearance:textfield; -moz-appearance:textfield; field-sizing:content; min-width:1.6em; max-width:6em }
 @supports (field-sizing:content) { html.v2 body #v2-plan #v2p-amt { width:auto } }
 #v2p-amt::-webkit-inner-spin-button { appearance:none; margin:0 }
-html.v2 body #v2p-slide { width:100%; height:44px; margin:0; touch-action:pan-y }
-html.v2 body #v2p-slide::-webkit-slider-thumb { width:24px; height:24px; margin-top:-9px; border:0 }
 .v2p-lim { display:flex; justify-content:space-between; margin-top:-6px; font-size:13px; color:var(--text-muted); font-variant-numeric:tabular-nums }
 .v2p-gain { display:flex; flex-wrap:wrap; margin-top:12px; font-size:13px; color:var(--text-secondary) }
 .v2p-gain span { flex:1 1 0; min-width:max-content; padding-right:8px } .v2p-gain span + span { border-left:.5px solid var(--v2-line); padding-left:12px }
@@ -2752,7 +2750,6 @@ html.v2 body #strategy-pick .st-r { grid-column:3; grid-row:1/3; text-align:righ
 html.v2 body #strategy-pick .st-r u { display:block; text-decoration:none; font-size:16px; font-weight:500; color:var(--text-primary) }
 html.v2 body #strategy-note { display:none !important }
 html.v2-hide .v2p-chart svg, html.v2-hide .v2p-chart .pin, html.v2-hide .v2p-prog, html.v2-hide .v2p-amt .in, html.v2-hide .v2p-lim { visibility:hidden }
-html.v2-hide #v2p-slide { pointer-events:none; opacity:.4 }
 @media (min-width:900px) {
   html.v2 body #v2-plan .v2p-body { margin-top:0 }
   .v2p-chart { height:200px }
@@ -3250,8 +3247,8 @@ html.v2 body #v2-plan #v2p-month{position:static;inset:auto;width:100%;max-width
 .money-adjust{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;margin:5px 0}
 html.v2 body .money-adjust button{display:flex;align-items:center;justify-content:center;padding:0 3px;min-height:44px;min-width:44px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--v2-line);border-radius:10px}
 html.v2 body .money-adjust button:active{background:var(--v2-line)}
-html.v2 body .money-adjust :is(#v2p-slide,#v2s-slide){width:100%;min-width:0;height:48px;touch-action:pan-y;margin:0}
-html.v2 body .money-adjust :is(#v2p-slide,#v2s-slide)::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
+html.v2 body .money-adjust #v2s-slide{width:100%;min-width:0;height:48px;touch-action:pan-y;margin:0}
+html.v2 body .money-adjust #v2s-slide::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
 .money-shortcuts{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--text-secondary);font-size:12px}
 html.v2 body .money-shortcuts button{min-height:44px;font-size:12px;text-align:right}
 html.v2-hide :is(.money-adjust,.money-shortcuts){visibility:hidden}
@@ -3264,8 +3261,6 @@ html.v2 body #v2-plan{grid-template-areas:"paynow" "month" "scenario" "steps"}
 .paynow-entry{margin-top:6px;font-weight:600}.paynow-input{display:flex;align-items:center;font-size:24px;font-weight:650}
 html.v2 body #paynow-amount{width:6.5em;max-width:100%;min-height:44px;margin:0;padding:2px 0!important;border:0;border-bottom:1px dotted var(--text-muted);background:none;box-shadow:none;color:var(--text-primary);font:inherit;text-align:right}
 #paynow-amount::-webkit-inner-spin-button{appearance:none}
-html.v2 body .paynow-adjust #paynow-slide{height:48px;min-width:0;width:100%;margin:0;touch-action:pan-y}
-html.v2 body .paynow-adjust #paynow-slide::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
 .paynow-presets{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 html.v2 body .paynow-presets button{min-height:44px;padding:6px;border:1px solid var(--v2-line);border-radius:9px;background:var(--surface-2);color:var(--text-primary);font-size:12px;font-weight:600}
 html.v2 body .paynow-presets button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
@@ -3330,6 +3325,21 @@ html.v2 body #achievements-box .ach-summary{gap:10px;flex-wrap:wrap}
 @media(min-width:900px){html.v2 body [data-tab-panel=more].active{row-gap:12px;grid-template-rows:auto auto}}
 @media(max-width:359px){.money-adjust{grid-template-columns:50px minmax(0,1fr) 50px;gap:6px}.v2p-inspector label{max-width:120px}}
 
+/* Slider-free payment controls: compact, touch-friendly, equally usable in both themes. */
+html.v2 body .payment-controls{margin:10px 0 4px;min-width:0}
+html.v2 body .payment-label{display:block;font-size:15px;font-weight:600;color:var(--text-primary);margin:0 0 6px}
+html.v2 body .payment-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+html.v2 body .payment-stepper button,html.v2 body .payment-presets button{min-width:0;min-height:44px;padding:4px 6px!important;margin:0;border:1px solid var(--v2-line);border-radius:10px;background:var(--surface-2);color:var(--text-primary);font-weight:600;transition:background-color .22s,border-color .22s,color .22s}
+html.v2 body .payment-stepper button{font-size:24px;line-height:1}
+html.v2 body #v2-plan .payment-stepper :is(#paynow-amount,#v2p-amt){box-sizing:border-box;display:block;width:100%;max-width:none;min-width:0;min-height:48px;padding:6px 5px!important;margin:0;border:1px solid var(--v2-line);border-radius:10px;background:var(--surface);box-shadow:none;color:var(--text-primary);font:650 clamp(20px,6.1vw,27px)/1.25 var(--t-figure)!important;text-align:center;font-variant-numeric:tabular-nums}
+html.v2 body #v2-plan .payment-stepper :is(#paynow-amount,#v2p-amt):focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+html.v2 body .payment-hint{font-size:11px;line-height:1.4;color:var(--text-secondary);text-align:center;margin:5px 0 8px}
+html.v2 body .payment-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 7px}
+html.v2 body .payment-presets button{font-size:12px;white-space:nowrap}
+html.v2 body .payment-presets button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+html.v2 body .payment-stepper button:disabled{opacity:.42}
+html.v2-hide .v2p-pay :is(.payment-stepper,.payment-presets,.payment-hint){visibility:hidden}
+@media(prefers-reduced-motion:reduce){html.v2 body .payment-stepper button,html.v2 body .payment-presets button{transition:none}}
 </style>
 </head>
 <body>
@@ -12796,6 +12806,30 @@ function payNowScenario(cash, owed, minimums, bills, keep, payday, amount, bills
   const nextExtra=cents(Math.max(0,Math.min(debtLeft-minsLeft,nextCash-keep)));
   return {max,protectedPay,pay,debtLeft,checkingLeft,minsLeft,afterBills,beforePayday,nextCash,nextExtra};
 }
+function paymentAmountValue(raw) {
+  const clean=String(raw).trim().replace(/^\$\s*/, '').replace(/,/g,'');
+  return /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(clean) && Number.isFinite(Number(clean)) ? Number(clean) : NaN;
+}
+function paymentAmountText(input,amount,whole=false) {
+  input.value=whole?fmt(amount).replace(/\.00$/,''):fmt(amount);
+}
+function paymentControl(id,attribute,label,hint,decimal=true) {
+  return `<div class="payment-controls"><label class="payment-label" for="${id}">${label}</label>
+  <div class="payment-stepper"><button type="button" ${attribute}="-50" aria-label="Decrease ${label.toLowerCase()} by 50 dollars">−</button><input type="text" id="${id}" inputmode="${decimal?'decimal':'numeric'}" enterkeyhint="done" autocomplete="off" spellcheck="false" aria-describedby="${id}-hint"><button type="button" ${attribute}="50" aria-label="Increase ${label.toLowerCase()} by 50 dollars">+</button></div><p class="payment-hint" id="${id}-hint">${hint}</p></div>`;
+}
+function paymentPulse(root) {
+  if(!root||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  root.getAnimations?.().forEach(a=>a.cancel());
+  root.animate?.([{opacity:.72},{opacity:1}],{duration:260,easing:'ease-out'});
+}
+document.addEventListener('focusin',e=>{
+  const i=e.target;if(!['paynow-amount','v2p-amt'].includes(i.id))return;
+  i.value=i.value.replace(/[$,]/g,'');i.select();
+});
+document.addEventListener('focusout',e=>{
+  const i=e.target;if(i.id==='paynow-amount'){const box=i.closest('.paynow-card');if(box?._scenario)paymentAmountText(i,box._scenario.pay);}
+  if(i.id==='v2p-amt')paymentAmountText(i,v2PlanBudget(),true);
+});
 function renderPayNow(box,updateOnly=false) {
   if(!box)return;
   const cash=checkingNow(),seen=checkingSeenAt(),stale=!seen||Date.now()-Date.parse(seen)>SAFE_STALE_DAYS*864e5;
@@ -12807,26 +12841,26 @@ function renderPayNow(box,updateOnly=false) {
   }
   const bills=usualBillsSoon(30),sum=bills.reduce((a,b)=>a+b.amount,0), payday=nextPayday();
   const before=payday?bills.filter(b=>b.when<=payday.when).reduce((a,b)=>a+b.amount,0):sum;
-  const entered=box.dataset.mode==='all'?Infinity:box.dataset.mode==='custom'?Number(box.dataset.amount):NaN;
   const funds=cash.checking+additional;
+  const mode=box.dataset.mode;
+  const entered=mode==='all'?Infinity:mode==='custom'?Number(box.dataset.amount):/^pct(25|50|75)$/.test(mode||'')?Math.round(Math.max(0,funds)*Number(mode.slice(3)))/100:NaN;
   const x=payNowScenario(funds,owed,min,sum,keep,payday?.amount||0,entered===Infinity?Math.max(funds,0):entered,before);
   box._scenario=x;
   if(!box.querySelector('#paynow-amount')) box.innerHTML=`
     <div class="nw-head"><h3 id="paynow-title">Next payment</h3><span class="nw-muted">Preview only</span></div>
     <div class="paynow-cash"><span>Available checking</span><b id="paynow-cash"></b></div>
     <details class="paynow-extra"><summary>Other saved cash <span id="paynow-extra-total"></span></summary><div class="paynow-line"><label for="paynow-additional">Not already in checking</label><input type="number" id="paynow-additional" min="0" max="1000000" step=".01" inputmode="decimal" enterkeyhint="done"></div><p class="nw-foot">Only include money you can actually use to pay cards. Avoid counting connected cash twice.</p></details>
-    <div class="paynow-entry"><label for="paynow-amount">Pay now</label><span class="paynow-input">$<input type="number" id="paynow-amount" min="0" step=".01" inputmode="decimal" enterkeyhint="done"></span></div>
-    <div class="money-adjust paynow-adjust"><button type="button" data-paynow="-50" aria-label="Decrease preview by 50 dollars">− $50</button><input type="range" id="paynow-slide" aria-label="One-time payment preview" min="0" step=".01"><button type="button" data-paynow="50" aria-label="Increase preview by 50 dollars">+ $50</button></div>
+    ${paymentControl('paynow-amount','data-paynow','Pay now','Tap amount to edit · Adjust by $50')}
+    <div class="payment-presets" role="group" aria-label="Percentage of available cash"><button type="button" data-paynow="pct25">25%</button><button type="button" data-paynow="pct50">50%</button><button type="button" data-paynow="pct75">75%</button></div>
     <div class="paynow-presets"><button type="button" data-paynow="protected">Keep a cushion</button><button type="button" data-paynow="all">Use all cash</button></div>
     <div id="paynow-results" aria-live="polite"></div><section class="paynow-impact-card" aria-label="Effect on payoff plan"><h4>Payoff impact</h4><div id="paynow-impact"></div></section><details class="paynow-split"><summary>Which cards to pay <span id="paynow-card-count"></span></summary><div id="paynow-split"></div></details>
     <p class="nw-foot">Preview only. Savings are excluded unless you add spendable cash. Estimates assume no new spending or charges; check your bank before paying.</p>`;
-  const input=box.querySelector('#paynow-amount'),slide=box.querySelector('#paynow-slide');
+  const input=box.querySelector('#paynow-amount');
   box.querySelector('#paynow-cash').textContent=fmt(cash.checking);
   box.querySelector('#paynow-extra-total').textContent=additional>0?'+ '+fmt(additional):'Add';
   const other=box.querySelector('#paynow-additional');if(document.activeElement!==other||updateOnly)other.value=additional.toFixed(2);
-  input.max=x.max; if(document.activeElement!==input||updateOnly)input.value=x.pay.toFixed(2);
-  slide.max=x.max;slide.value=x.pay;slide.setAttribute('aria-valuetext',fmt(x.pay));
-  box.querySelectorAll('[data-paynow]').forEach(b=>{const v=b.dataset.paynow;b.disabled=(v==='50'&&x.pay>=x.max)||(v==='-50'&&x.pay<=0);if(v==='all'||v==='protected')b.setAttribute('aria-pressed',String((v==='all'&&box.dataset.mode==='all')||(v==='protected'&&(!box.dataset.mode||box.dataset.mode==='protected'))));});
+  if(document.activeElement!==input||updateOnly)paymentAmountText(input,x.pay);
+  box.querySelectorAll('[data-paynow]').forEach(b=>{const v=b.dataset.paynow;b.disabled=(v==='50'&&x.pay>=x.max)||(v==='-50'&&x.pay<=0);if(v==='all'||v==='protected'||v.startsWith('pct'))b.setAttribute('aria-pressed',String(v===(box.dataset.mode||'protected')));});
   const day=payday?.when.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const nextText=payday?`After estimated paycheck · ${day}`:'After bills · no income assumed';
   const warn=x.minsLeft>.005?`<p class="nw-foot tone-warn">Still reserve ${fmt(x.minsLeft)} for unpaid card minimums.</p>`:'';
@@ -12858,19 +12892,16 @@ function setPayNow(box,mode,amount) {
   if(!box||v2Hidden())return;
   box.dataset.mode=mode;
   if(mode==='custom')box.dataset.amount=String(amount);
-  renderPayNow(box,true);
+  renderPayNow(box,true);paymentPulse(box.querySelector('.paynow-pair'));
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-paynow]');if(!b)return;
   const box=b.closest('.paynow-card'),kind=b.dataset.paynow;
-  setPayNow(box,['all','protected'].includes(kind)?kind:'custom',(box._scenario?.pay||0)+Number(kind));
-});
-document.addEventListener('input',e=>{
-  if(e.target.id==='paynow-slide')setPayNow(e.target.closest('.paynow-card'),'custom',Number(e.target.value));
+  setPayNow(box,['all','protected','pct25','pct50','pct75'].includes(kind)?kind:'custom',(box._scenario?.pay||0)+Number(kind));
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='paynow-additional'){const box=e.target.closest('.paynow-card');box.dataset.additional=String(Math.max(0,Math.min(1000000,Number(e.target.value)||0)));renderPayNow(box,true);}
-  if(e.target.id==='paynow-amount')setPayNow(e.target.closest('.paynow-card'),'custom',Math.max(0,Number(e.target.value)||0));
+  if(e.target.id==='paynow-amount'){const box=e.target.closest('.paynow-card'),v=paymentAmountValue(e.target.value);if(Number.isFinite(v))setPayNow(box,'custom',v);else if(box?._scenario)paymentAmountText(e.target,box._scenario.pay);}
 });
 document.addEventListener('keydown',e=>{if(['paynow-amount','paynow-additional'].includes(e.target.id)&&e.key==='Enter')e.target.blur();});
 
@@ -12908,48 +12939,35 @@ function v2PlanAt(m) {
   document.getElementById('v2p-read').innerHTML=m?v2PlanRead(fin,m):'';
   setHtmlIfChanged(document.getElementById('v2p-inspected'),v2PlanStep(fin,marks,m));
 }
-document.addEventListener('pointerdown',e=>{if(e.target.id==='v2p-slide')e.target._held=true;});
-for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{const i=document.getElementById('v2p-slide');if(i?._held){i._held=false;renderV2Plan();}});
 document.addEventListener('input', e => {
   if (e.target.id === 'v2p-month') v2PlanAt(parseInt(e.target.value, 10) || 0);
-  if (e.target.id === 'v2p-slide') {
-    const i = e.target, v = parseFloat(i.value), lo = parseFloat(i.min), hi = parseFloat(i.max);
-    setPlanPrefs({ budget: v <= lo + 0.5 ? lo : v >= hi ? hi : Math.max(lo, Math.round(v / 10) * 10) }, true);
-    renderV2Plan(); renderV2Hero();
-  }
 });
 document.addEventListener('change', e => {
   if(e.target.id==='v2p-month') v2PlanAt(parseInt(e.target.value,10)||0);
-  if (e.target.id === 'v2p-slide') { v2SetBudget(v2PlanBudget()); saveData(); }
   if (e.target.id === 'v2p-amt') {
-    const v = parseFloat(e.target.value);
-    if (!Number.isFinite(v) || !(v > 0)) { e.target.value = v2PlanBudget(); return; }
-    v2SetBudget(v); saveData(); e.target.value = v2PlanBudget();
+    const v=paymentAmountValue(e.target.value);
+    if(!v2Hidden()&&Number.isFinite(v)&&v>0){v2SetBudget(v);saveData();paymentPulse(document.querySelector('.v2p-gain'));}
+    paymentAmountText(e.target,v2PlanBudget(),true);
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'v2p-amt') e.target.blur(); });
 document.addEventListener('click', e => {
   if(e.target.closest('[data-plan-now]')){v2PlanAt(0);document.getElementById('v2p-month')?.focus({preventScroll:true});}
   const b=e.target.closest('[data-plan-adjust]');if(!b||v2Hidden())return;
-  const floor=Math.max(1,Math.ceil(usualMonthlyMinimums()));
-  v2SetBudget(b.dataset.planAdjust==='min'?floor:Math.max(floor,v2PlanBudget()+Number(b.dataset.planAdjust)));
+  const floor=Math.max(1,Math.ceil(usualMonthlyMinimums())),kind=b.dataset.planAdjust;
+  v2SetBudget(kind==='min'?floor:Math.max(floor,v2PlanBudget()+Number(kind)));
+  paymentPulse(document.querySelector('.v2p-gain'));
 });
 
-// The monthly amount: type it or drag it. Built once, so redraws never take it from under a finger.
-function v2PlanPay(el, budget, floor, fin, least) {
-  if (!el.firstChild) el.innerHTML = `<div class="v2p-amt"><label for="v2p-amt">Recurring monthly budget</label><span class="in">$<input type="number" id="v2p-amt" inputmode="numeric" min="1" step="1" aria-describedby="v2p-entry-hint"></span></div>
-    <div class="money-adjust" aria-label="Adjust monthly payment"><button type="button" data-plan-adjust="-50" aria-label="Decrease monthly payment by 50 dollars">− $50</button><input type="range" id="v2p-slide" step="any" aria-label="Monthly payment"><button type="button" data-plan-adjust="50" aria-label="Increase monthly payment by 50 dollars">+ $50</button></div><div class="money-shortcuts"><span id="v2p-entry-hint">Tap amount to edit</span><button type="button" data-plan-adjust="min" class="nw-link"><span class="lo"></span></button><span class="hi" hidden></span></div><div class="v2p-gain" aria-live="polite"></div>`;
-  const amt = el.querySelector('#v2p-amt'), sl = el.querySelector('#v2p-slide');
-  amt.min=Math.max(1,floor);
-  if (document.activeElement !== amt) amt.value = Number.isInteger(budget) ? budget : budget.toFixed(2);
-  if (!sl._held && !sl.matches(':active')) {
-    const all = Math.ceil(totalOwed() * 1.05 / 50) * 50;
-    sl.min = floor; sl.max = Math.max(floor + 50, budget, all);
-    sl.value = budget;
-  }
-  sl.setAttribute('aria-valuetext', `${fmt(budget)} a month`);
-  const whole = v => fmt(v).replace(/\.00$/, '');
-  setHtmlIfChanged(el.querySelector('.lo'), `Minimums ${whole(floor)}`); setHtmlIfChanged(el.querySelector('.hi'), budget === parseFloat(sl.max) ? 'Slider limit' : whole(parseFloat(sl.max)));
+// Recurring monthly amount uses the same slider-free control, with monthly-specific shortcuts.
+function v2PlanPay(el,budget,floor,fin,least) {
+  if(!el.firstChild)el.innerHTML=`${paymentControl('v2p-amt','data-plan-adjust','Recurring monthly budget','Tap amount to edit · Adjust by $50',false)}
+    <div class="payment-presets" role="group" aria-label="Monthly budget shortcuts"><button type="button" data-plan-adjust="min">Minimums</button><button type="button" data-plan-adjust="100">+$100</button><button type="button" data-plan-adjust="250">+$250</button></div><div class="v2p-gain" aria-live="polite"></div>`;
+  const amt=el.querySelector('#v2p-amt');
+  if(document.activeElement!==amt)paymentAmountText(amt,budget,true);
+  const min=Math.max(1,floor),minButton=el.querySelector('[data-plan-adjust="min"]');
+  minButton.setAttribute('aria-label','Set monthly budget to minimums '+fmt(min));
+  el.querySelector('[data-plan-adjust="-50"]').disabled=budget<=min;
   const saves = fin ? least.totalInterest - fin.interest : 0, sooner = fin ? least.months - fin.months : 0;
   setHtmlIfChanged(el.querySelector('.v2p-gain'), !fin ? '' : `<span>Interest<b>${fmt(fin.interest)}</b></span>${saves > 1 ? `<span>You save<b class="tone-good">${fmt(saves)}</b></span>` : ''}${sooner >= 1 ? `<span>Sooner by<b class="tone-good">${least.capped ? '50+ years' : fmtDuration(sooner).replace(/ months?/, ' mo').replace(/ years?/, ' yr').replace(',', '')}</b></span>` : ''}${saves > 1 || sooner >= 1 ? '<p>Compared with paying only the minimums.</p>' : ''}`);
 }
@@ -13484,7 +13502,7 @@ function v2SetHidden(on) {
   const root = document.documentElement, can = !!(window.CSS && CSS.highlights && window.Highlight);
   root.classList.toggle('v2-hide', on); root.classList.toggle('v2-hide-blur', on && !can);
   if (v2HideObs) { v2HideObs.disconnect(); v2HideObs = null; }
-  if (on && document.activeElement?.id === 'pay-exact') document.activeElement.blur();
+  if (on && ['pay-exact','v2p-amt','paynow-amount','paynow-additional'].includes(document.activeElement?.id)) document.activeElement.blur();
   if (on) { v2PaintHidden(); v2HideObs = new MutationObserver(v2PaintHidden); v2HideObs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   else if (can) CSS.highlights.delete('v2-money');
   const cardScrub=document.getElementById('cp-scrub'); if(cardScrub){cardScrub.disabled=on;if(on)cardScrub.setAttribute('aria-valuetext','Hidden');else if(!document.getElementById('v2-card').hidden)cardPageDay(Number(cardScrub.value));}
