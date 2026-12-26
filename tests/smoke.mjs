@@ -196,6 +196,8 @@ for (const size of sizes) {
       if (!near(said, parts) || said >= x.amount) out.push(`Safe to pay slider: ${said} splits into ${parts}`);
       render(); if (!near(num(q('#v2s-pay').textContent), said)) out.push('Safe to pay slider jumped back after a redraw');
       drag('v2s-slide', x.amount); if (!near(num(q('#v2s-pay').textContent), x.amount)) out.push('Slider cannot reach the full safe amount');
+      q('[data-safe-adjust="-25"]').click(); if (!near(num(q('#v2s-pay').textContent),Math.max(1,x.amount-25))) out.push('Safe preview minus button failed');
+      q('[data-safe-adjust="max"]').click(); if (!near(num(q('#v2s-pay').textContent),x.amount)) out.push('Safe preview max button failed');
       if (q('.u-cal')) out.push('Due calendar should start closed');
       q('[data-toggle-dates]').click(); if (!q('.u-cal.month')) out.push('Calendar button did not open the month');
       const day = q('.u-cal .on'); day.click();
@@ -213,7 +215,7 @@ for (const size of sizes) {
       cards.splice(0, cards.length, ...real); render();
       switchTab('planner');
       if (q('#v2-plan').firstElementChild !== q('.v2p-body')) out.push('Monthly plan must appear first');
-      if (q('.v2p-chart .pin')) out.push('Payoff chart should not stack card thumbnails');
+      if (q('.v2p-chart') || !q('.v2p-compare strong') || !q('#v2p-month')?.matches('select')) out.push('Payoff comparison or month selector missing');
       const breakdown = q('.v2p-breakdown');
       if (!breakdown || breakdown.open) out.push('Payment breakdown should start compact');
       if (breakdown) { breakdown.querySelector('summary').click(); render(); if (!q('.v2p-breakdown').open) out.push('Payment breakdown lost its open state'); q('.v2p-breakdown summary').click(); }
@@ -224,6 +226,10 @@ for (const size of sizes) {
       if (!q('#v2p-read').textContent.includes(fmt(Object.values(steps[0].bal).reduce((t, v) => t + Math.max(0, v), 0)))) out.push('Plan chart reads the wrong total');
       drag('v2p-month', 0);
       // The monthly amount: dragging and typing both move the date, and paying more never costs more
+      const priorBudget=v2PlanBudget(), beforeScale=Number(q('#v2p-slide').max);
+      q('[data-plan-adjust="50"]').click(); if(v2PlanBudget()!==priorBudget+50) out.push('Monthly payment plus button failed');
+      if(beforeScale>=priorBudget+50&&Number(q('#v2p-slide').max)!==beforeScale) out.push('Slider range jumped during step adjustment');
+      q('[data-plan-adjust="-50"]').click(); if(v2PlanBudget()!==priorBudget) out.push('Monthly payment minus button failed');
       const was = v2PlanBudget(), cost = () => num([...document.querySelectorAll('.v2p-gain span')][0].textContent), c0 = cost(), sl = q('#v2p-slide');
       drag('v2p-slide', sl.max); if (!(v2PlanBudget() > was) || cost() > c0 + 0.01) out.push('Dragging the monthly amount up did not help the plan');
       if (q('#v2p-slide') !== sl) out.push('The slider was rebuilt while dragging');
