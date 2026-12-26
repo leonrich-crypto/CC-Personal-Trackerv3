@@ -3027,6 +3027,16 @@ html.v2 body #v2-rw .wt-reward .wt-name{white-space:normal;overflow-wrap:anywher
 @media(min-width:1100px) and (max-width:1250px){html.v2 body #v2-rw .v2rw-rail{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:899px){html.v2 body #v2-plan .v2p-body{grid-row:1}html.v2 body #v2-plan .v2p-top{grid-row:2}html.v2 body #v2-rw .wt-reward{aspect-ratio:1.55;min-height:110px}}
 @media(max-width:360px){html.v2 body #v2-plan .v2p-row .wt-stamp{display:none}html.v2 body #v2-rw .wt-reward{padding:8px}}
+
+/* Compact welcome header and local clock, with no added dashboard panels. */
+html.v2 body .header-row #app-sub { display:block !important; margin:3px 0 0 !important; line-height:1.4; font-size:12px; font-weight:500; color:var(--text-muted); }
+html.v2 body .header-row #app-sub .v2-when { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:5px; row-gap:0; font-variant-numeric:tabular-nums; }
+html.v2 body .header-row #app-sub .v2-when span { white-space:nowrap; }
+html.v2 body .header-row #app-sub .v2-clock-dot { opacity:.75; }
+html.v2 body .header-row > div:first-child { min-width:0; }
+html.v2 body .sapphire-brand { font-size:18px; gap:8px; }
+html.v2 body .sapphire-brand > span { flex:none; }
+@media(max-width:359px) { html.v2 body .header-row h1 .v2-hi { font-size:21px; } html.v2 body .header-row #app-sub { font-size:11px; } }
 </style>
 </head>
 <body>
@@ -6615,17 +6625,17 @@ function renderNwGreeting() {
   sub.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-// New look header: screen name and short date
-function v2Greeting() {
+// New look header: welcome on Home, section names elsewhere, and the device's local date/time.
+function v2Greeting(now = new Date()) {
   const h1 = document.getElementById('app-title');
   const sub = document.getElementById('app-sub');
   if (!h1 || !sub) return;
-  const now = new Date();
-
-  // Keep the active screen name visible.
-  const hi = { planner: 'Planner', trends: 'Trends', rewards: 'Rewards', more: 'Activity' }[document.body.dataset.tab] || 'My wallet';
-  setHtmlIfChanged(h1, `<span class="v2-hi">${hi}</span><span class="v2-when">${now.toLocaleDateString("en-US", {weekday:"short",month:"short",day:"numeric"})}</span>`);
-  sub.textContent = '';
+  const hi = { planner: 'Planner', trends: 'Trends', rewards: 'Rewards', more: 'Activity' }[document.body.dataset.tab] || 'Welcome back';
+  setHtmlIfChanged(h1, `<span class="v2-hi">${hi}</span>`);
+  const day = now.toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric'});
+  const clock = now.toLocaleTimeString('en-US', {hour:'numeric',minute:'2-digit'});
+  const minute = new Date(Math.floor(now.getTime() / 60000) * 60000);
+  setHtmlIfChanged(sub, `<time class="v2-when" datetime="${minute.toISOString()}"><span>${day}</span><span class="v2-clock-dot" aria-hidden="true">·</span><span>${clock}</span></time>`);
 }
 
 function renderNw() {
@@ -6672,7 +6682,7 @@ function openCardPage(id, from) {
     el.innerHTML = '<div class="cp-top"><button type="button" data-cp="close">‹ Back</button></div><div class="cp-body"></div>';
     document.body.appendChild(el);
     const side=document.createElement('nav'); side.className='cp-sidebar'; side.setAttribute('aria-label','Sections');
-    side.innerHTML='<div class="sapphire-brand"><span aria-hidden="true"></span>My Wallet</div>'+[...document.querySelectorAll('#tab-bar .tab-btn,#tab-bar .sapphire-nav-action')].map(b=>b.dataset.tab?`<button type="button" data-cp="section" data-section="${b.dataset.tab}">${b.innerHTML}</button>`:`<button type="button" data-cp="${b.dataset.navAction}" ${b.dataset.navAction==='cards'?'aria-current="page"':''}>${b.innerHTML}</button>`).join('')+'<button type="button" data-cp="settings">'+document.getElementById('v2-gear').innerHTML+'<span>Settings</span></button>';
+    side.innerHTML='<div class="sapphire-brand"><span aria-hidden="true"></span>My Finances</div>'+[...document.querySelectorAll('#tab-bar .tab-btn,#tab-bar .sapphire-nav-action')].map(b=>b.dataset.tab?`<button type="button" data-cp="section" data-section="${b.dataset.tab}">${b.innerHTML}</button>`:`<button type="button" data-cp="${b.dataset.navAction}" ${b.dataset.navAction==='cards'?'aria-current="page"':''}>${b.innerHTML}</button>`).join('')+'<button type="button" data-cp="settings">'+document.getElementById('v2-gear').innerHTML+'<span>Settings</span></button>';
     el.prepend(side);
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-cp]'); if (!b) return;
@@ -9682,7 +9692,7 @@ function setSyncConfig(cfg) {
 
 // What each tab can show, hide and reorder (new look). [id, name, CSS selector, always on]
 const V2_LAYOUT = {
-  overview: { name: 'Wallet', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['all', 'Card details', '#nw-allcards']] },
+  overview: { name: 'Home', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['all', 'Card details', '#nw-allcards']] },
   trends: { name: 'Trends', move: true, items: [['debt', 'Balance history', '#v2-debt'], ['flow', 'Balance changes', '#nw-month'], ['spend', 'Spending', '#nw-spend'], ['subs', 'Regular charges', '#nw-subs'], ['interest', 'Interest charged', '#nw-interest'], ['recap', 'Monthly recap', '#nw-recap-link'], ['credit', 'Credit used', '#nw-credit'], ['score', 'Credit score', '#nw-score'], ['more', 'More detail', '#overview-more']] },
   rewards: { name: 'Rewards', move: false, items: [['months', 'Earned each month', '#v2-rw > #rw-months'], ['check', 'Card check', '#v2-rw > .v2rw-check'], ['best', 'Which card to use', '#v2-rw > .v2rw-best'], ['bycard', 'By card', '#v2-rw > .v2rw-cards'], ['miles', 'Miles and points', '#loyalty-box'], ['recent', 'Recent activity', '#rw-activity']] }
 };
@@ -11827,12 +11837,12 @@ function setupWalletTabs() {
   defs.style.position='absolute';
   defs.innerHTML = Array.from({length: WALLET_LOOKS}, (_, i) =>`<symbol id="wt-art-${i}" viewBox="0 0 320 186">${walletArt(i,'thumbShared'+i)}</symbol>`).join('');
   document.body.prepend(defs);
-  document.querySelector('.tab-btn[data-tab="overview"] .tab-lbl').textContent='Wallet';
+  document.querySelector('.tab-btn[data-tab="overview"] .tab-lbl').textContent='Home';
   const nav=document.getElementById('tab-bar');
   const settings=document.createElement('button'); settings.type='button'; settings.className='sapphire-settings'; settings.innerHTML=document.getElementById('v2-gear').innerHTML+'<span>Settings</span>'; settings.addEventListener('click',()=>openV2()); nav.append(settings);
   const shortcut=(label,action,path)=>{const b=document.createElement('button');b.type='button';b.className='sapphire-nav-action';b.dataset.navAction=action;b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${label}</span>`;return b;};
   const cardNav=shortcut('Cards','cards','M3 6h18v12H3zM3 10h18');cardNav.onclick=()=>{const c=cardPageList()[0];if(c){openCardPage(c.id,cardNav)}else{showCardDetails(null)}};nav.querySelector('[data-tab=overview]').after(cardNav);
-  const brand=document.createElement('div'); brand.className='sapphire-brand'; brand.innerHTML='<span aria-hidden="true"></span>My Wallet'; nav.prepend(brand);
+  const brand=document.createElement('div'); brand.className='sapphire-brand'; brand.innerHTML='<span aria-hidden="true"></span>My Finances'; nav.prepend(brand);
 
   const host = document.getElementById('activity-box');
   host.querySelector('p').outerHTML = `<div class="wt-search">
@@ -13472,7 +13482,10 @@ if (V2) {
     v2SetHidden(v2Hidden());
     v2RestoreFolds();
     try { if (localStorage.getItem('cc-tracker-tab') === 'trends') switchTab('trends'); } catch (e) {}
-    setInterval(() => { try { v2Greeting(); } catch (e) {} }, 30000);
+    const refreshHeaderClock = () => { try { v2Greeting(); } catch (e) {} };
+    setInterval(refreshHeaderClock, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHeaderClock(); });
+    window.addEventListener('pageshow', refreshHeaderClock);
   } catch (e) { console.warn('New look failed', e); }
   document.documentElement.classList.add('v2-ready');
 } else {

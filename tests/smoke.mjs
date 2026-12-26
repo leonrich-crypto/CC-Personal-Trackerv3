@@ -49,6 +49,30 @@ for (const size of sizes) {
   await page.goto(url + (size.query || ''));
   await page.waitForTimeout(1500);
 
+  if (await page.isVisible('.tab-btn[data-tab="trends"]')) {
+    const headerChecks = await page.evaluate(() => {
+      switchTab('overview');
+      const fixed = new Date(2026, 11, 25, 9, 7);
+      v2Greeting(fixed);
+      const check = document.querySelector('#app-sub time');
+      const expected = fixed.toLocaleTimeString('en-US', {hour:'numeric',minute:'2-digit'});
+      const result = {
+        welcome: document.querySelector('#app-title').textContent === 'Welcome back',
+        home: document.querySelector('.tab-btn[data-tab="overview"] .tab-lbl').textContent === 'Home',
+        date: check.textContent.includes(fixed.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})),
+        time: check.textContent.includes(expected),
+        brand: document.querySelector('.sapphire-brand').textContent === 'My Finances'
+      };
+      v2Greeting(new Date(2026, 11, 25, 9, 8));
+      result.updates = document.querySelector('#app-sub time').textContent.includes(new Date(2026, 11, 25, 9, 8).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));
+      switchTab('planner');
+      result.section = document.querySelector('#app-title').textContent === 'Planner' && !!document.querySelector('#app-sub time');
+      switchTab('overview'); v2Greeting();
+      return result;
+    });
+    for (const [key, ok] of Object.entries(headerChecks)) if (!ok) errors.push('Header: ' + key);
+  }
+
   const tabs = await page.$$eval('.tab-btn[data-tab]', els => [...new Set(els.map(e => e.dataset.tab))]);
   for (const tab of tabs) {
     await page.click(`.tab-btn[data-tab="${tab}"]:visible`);
