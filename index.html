@@ -2777,6 +2777,70 @@ html.v2-hide body :is(.rw-prog .v, .wt-check .nw-muted, .wt-flow, .rw-bars .col)
 }
 
 </style>
+<style>
+
+/* Phase 3: secondary screens, shared wallet visual language. */
+html.v2 body #v2-card .cp-body {display:grid;gap:12px;max-width:640px}
+html.v2 body #v2-card .cp-head {gap:8px}
+html.v2 body #v2-card .cp-head .wt-stamp {display:none}
+html.v2 body .p3-card-art {width:min(100%,320px);aspect-ratio:320/186;position:relative;overflow:hidden;border-radius:16px;justify-self:center;background:#183149;box-shadow:0 8px 22px #0002}
+html.v2 body .p3-card-art .wt-stamp {width:100%;height:100%;border-radius:inherit}
+html.v2 body #v2-card .cp-sub {margin:0}
+html.v2 body #v2-card .cp-now {margin:0}
+html.v2 body #v2-card .cp-list {margin:0;min-width:0}
+html.v2 body #v2-card .cp-body h3 {margin:8px 0 0}
+html.v2 body .p3-util {height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden}
+html.v2 body .p3-util i {display:block;height:100%;background:var(--accent);border-radius:6px}
+html.v2-hide .p3-util {filter:blur(7px)}
+html.v2 body #recap .recap-hero {text-align:left;background:var(--surface);border:1px solid var(--v2-line);border-radius:16px;padding:16px;margin-bottom:12px}
+html.v2 body #recap .recap-hero .v {font-size:32px;font-weight:650;letter-spacing:-.7px}
+html.v2 body #recap .recap-top h2 {min-width:0;flex:1;font-size:16px}
+html.v2 body #recap .recap-btn {width:44px;height:44px;flex:none}
+html.v2 body #recap .recap-row .n b {white-space:normal;overflow-wrap:anywhere}
+html.v2 body #recap .recap-row .amt {white-space:normal;overflow-wrap:anywhere;max-width:42%}
+html.v2 body #recap .recap-row .wt-stamp {width:42px;height:26px}
+html.v2 body #v2-settings .v2-group {border:1px solid var(--v2-line)}
+html.v2 body #v2-settings .v2-row .val {white-space:normal;text-align:right;overflow-wrap:anywhere}
+html.v2 body #v2-settings #plaid-last-sync:not(:empty),html.v2 body #v2-settings #sync-status-text {font-size:13px;color:var(--text-secondary);line-height:1.5}
+html.v2 body #v2-settings #sync-error {padding:12px;border:1px solid var(--danger);border-radius:10px;overflow-wrap:anywhere}
+html.v2 body .u-cal.month {gap:3px;overflow:visible}
+html.v2 body .u-cal.month button {border-radius:10px;background:var(--surface-2)}
+html.v2 body .u-cal.month button[aria-pressed="true"] {outline:1px solid var(--accent)}
+html.v2 body .u-cal.month button b {width:28px;height:28px}
+html.v2 body #upcoming-banner :is(.mark-paid-btn,.dismiss-btn) {min-height:44px}
+html.v2 body #toast.show {border:1px solid var(--v2-line);border-radius:14px}
+html.v2 body .cel-card {background:var(--surface);border:1px solid var(--v2-line);border-radius:20px;padding:24px;animation:fade-in .2s ease-out}
+html.v2 body .cel-ring {width:64px;height:64px;box-shadow:none}
+html.v2 body .cel-ring svg {width:34px;height:34px;stroke:var(--text-primary)}
+html.v2 body .cel-card h2 {font-size:26px;letter-spacing:-.4px}
+html.v2 body .cel-sub {font-size:15px}
+html.v2 body.log-sheet-open #manual-log-box {display:block!important;max-height:calc(100dvh - 24px);overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box}
+html.v2 body.log-sheet-open #manual-log-box .row {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:10px 0}
+html.v2 body.log-sheet-open #manual-log-box :is(input,select,button) {width:100%;min-width:0;min-height:44px}
+html.v2 body.log-sheet-open #manual-log-box #amount-input {font-size:26px;font-variant-numeric:tabular-nums}
+html.v2 body.log-sheet-open #manual-log-box #add-btn {min-height:48px}
+@media(min-width:900px){
+ html.v2 body #v2-card :is(.cp-top,.cp-body) {max-width:960px}
+ html.v2 body #v2-card .cp-body {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:14px 24px}
+ html.v2 body #v2-card .cp-body > * {grid-column:1/-1}
+ html.v2 body #v2-card .cp-body > .p3-card-art {grid-column:1;grid-row:3/7;align-self:center}
+ html.v2 body #v2-card .cp-body > :is(.cp-now,.cp-chart,.cp-x,.p3-util) {grid-column:2}
+ html.v2 body #recap .recap-panel {width:min(860px,92vw)}
+ html.v2 body #recap .recap-body {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+ html.v2 body #recap .recap-body > :is(.recap-hero,.recap-note) {grid-column:1/-1}
+ html.v2 body #recap .recap-body > .nw-card {margin:0;min-width:0}
+ html.v2 body #v2-settings :is(.v2-top,.v2-body) {max-width:800px}
+ html.v2 body.log-sheet-open #manual-log-box {position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(480px,90vw);border-radius:18px;z-index:90;margin:0}
+ html.v2 body.log-sheet-open .sheet-backdrop {display:block;position:fixed;inset:0;background:#0008;z-index:85}
+ html.v2 body.log-sheet-open {overflow:hidden}
+ html.v2 body #toast.show {bottom:24px}
+}
+@media(prefers-reduced-motion:reduce){
+ html.v2 body :is(.cel-card,.cel-ring svg,.recap-panel,#toast,#v2-card,#v2-settings,#manual-log-box) {animation:none!important;transition:none!important}
+ html.v2 body .cel-ring svg {stroke-dashoffset:0}
+}
+
+</style>
 </head>
 <body>
 <div class="lock-screen" id="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
@@ -5376,7 +5440,7 @@ function showPayoffCelebration(card) {
   el.querySelector('#cel-close').addEventListener('click', close);
   setTimeout(() => el.querySelector('#cel-close').focus(), 50);
   if (navigator.vibrate) { try { navigator.vibrate([30, 60, 30]); } catch (e) {} }
-  launchConfetti();
+  if (!window.v2Live) launchConfetti();
 }
 
 function renderMonthlyCosts() {
@@ -6489,11 +6553,13 @@ function renderCardPage() {
   setHtmlIfChanged(el.querySelector('.cp-body'), `
     <div class="cp-head" style="--c:${esc(c.color || '#4FA3FF')}">${window.v2Live ? walletStamp(c) : ""}<h2 id="cp-name">${esc(c.name)}</h2>${arrow('prev', 'M15 5l-7 7 7 7')}${arrow('next', 'M9 5l7 7-7 7')}</div>
     <p class="cp-sub">${[apr != null && !c.aprNeedsReview ? `${Number(apr)}% APR` : 'No APR set', c.plaidMask || c.mask ? `ends in ${esc(String(c.plaidMask || c.mask))}` : ''].filter(Boolean).join(', ')}</p>
+    ${window.v2Live ? `<div class="p3-card-art" aria-hidden="true">${walletStamp(c)}</div>` : ""}
     <p class="cp-now"><b class="cp-bal"></b><span class="cp-day"></span></p>
     <div class="cp-chart"><div class="cp-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 0H100M0 50H100M0 100H100"/><path class="a" d="${path}L100 100L0 100Z"/><path class="l" d="${path}"/></svg><i class="cp-mark" aria-hidden="true"></i>
       <input type="range" id="cp-scrub" min="0" max="${s.length - 1}" step="1" value="${s.length - 1}" aria-label="Balance by day"></div>
       <div class="cp-y" aria-hidden="true"><span>$${top.toLocaleString('en-US')}</span><span>$${(top / 2).toLocaleString('en-US')}</span><span>$0</span></div></div>
     <p class="cp-x" aria-hidden="true"><span>${day(since)}</span><span>Today</span></p>
+    ${window.v2Live && c.limit > 0 ? `<div class="p3-util" role="presentation"><i style="width:${Math.max(0,Math.min(100,c.balance/c.limit*100))}%"></i></div>` : ""}
     <ul class="cp-list">${facts}</ul>
     <h3>Recent activity</h3>
     ${acts.length ? `<ul class="cp-list">${acts.map(a => row(esc(a.name || 'Card purchase'), `${a.out < 0 ? '−' : ''}${fmt(Math.abs(a.out))}`, day(a.d) + (a.pending ? ', pending' : ''), a.out < 0 ? 'good' : '')).join('')}</ul><button type="button" class="nw-link" data-cp="activity">All activity ›</button>` : '<p class="nw-muted">Nothing yet.</p>'}`);
@@ -6620,7 +6686,7 @@ function renderRecap() {
     const d = x.end - x.start;
     const amt = Math.abs(d) < 0.005 ? '<span class="amt">No change</span>' : `<span class="amt ${d < 0 ? 'good' : 'bad'}">${d < 0 ? '−' : '+'}${fmt(Math.abs(d))}</span>`;
     const parts = [x.paid ? `paid ${fmt(x.paid)}` : '', x.charged ? `charged ${fmt(x.charged)}` : ''].filter(Boolean).join(', ');
-    return `<div class="recap-row"><span class="dot" style="background:${esc(x.c.color || 'var(--accent)')}"></span>
+    return `<div class="recap-row">${window.v2Live ? walletStamp(x.c) : `<span class="dot" style="background:${esc(x.c.color || 'var(--accent)')}"></span>`}
       <span class="n"><b>${esc(x.c.name)}</b><span>${fmt(x.start)} → ${fmt(x.end)}</span>${parts ? `<span>${parts.charAt(0).toUpperCase() + parts.slice(1)}</span>` : ''}</span>${amt}</div>`;
   }).join('');
   const highlights = [];
