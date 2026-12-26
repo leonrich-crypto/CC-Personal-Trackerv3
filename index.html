@@ -2608,6 +2608,92 @@ html.v2-hide .w-plot,html.v2-hide .w-mask{visibility:hidden}
 @media(min-width:800px){html.v2 body #nw-cards .w-card{flex-basis:100%}.w-rail,.w-actions{max-width:440px;margin-inline:auto}}
 @media(prefers-reduced-motion:no-preference){.w-thumbs button .w-mini,.w-range button{transition:background-color 160ms ease-out,outline-color 160ms ease-out}}
 
+/* Shared wallet identity across the four supporting tabs and card details. */
+html.v2 body .wt-stamp { display:inline-flex; width:44px; height:27px; flex:none; border-radius:5px; overflow:hidden; background:#183149; }
+.wt-stamp svg { display:block; width:100%; height:100%; }
+html.v2 body .cp-head .wt-stamp { width:56px; height:34px; margin-right:6px; }
+html.v2 body .cp-head h2::after { display:none; }
+.wt-hero-row,.wt-check summary,.wt-earned { display:flex; align-items:center; justify-content:space-between; gap:8px }
+html.v2 body .wt-change { font:600 14px var(--body,system-ui); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); border:0; border-radius:22px; padding:0 16px; min-height:44px; flex:none; cursor:pointer }
+.wt-stats { display:grid; grid-template-columns:1fr 1fr; padding:12px 0 6px; color:var(--text-secondary); font-size:14px }
+.wt-stats span+span { border-left:1px solid var(--v2-line); padding-left:16px }
+.wt-stats b { display:block; color:var(--text-primary); font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; margin-top:3px; overflow-wrap:anywhere }
+.wt-check summary { cursor:pointer; list-style:none; color:var(--text-secondary); min-height:44px; font-size:14px; line-height:1.35 }
+.wt-check summary::-webkit-details-marker { display:none }
+.wt-check strong { color:var(--text-primary); font-weight:600; margin-left:auto; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; text-align:right }
+#v2-plan .wt-check strong { color:var(--success) }
+.wt-check summary::after { content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:-3px 3px 0 1px; flex:none }
+.wt-check[open] summary::after { transform:rotate(225deg); margin-top:3px }
+html.v2 body .v2p-miles li { min-height:49px }
+html.v2 body #v2-debt .chart-block { padding-top:6px }
+html.v2 body #v2-debt #trend-title { font-size:17px !important; font-weight:600 }
+html.v2 body #v2-debt .chart-balance { font-size:clamp(24px,7vw,29px); letter-spacing:-.6px }
+html.v2 body #v2-chart-keyrow { gap:4px; min-height:40px; margin:4px 0 0 }
+html.v2 body #v2-bycard { color:var(--accent); min-height:44px; margin-right:0 }
+html.v2 body #v2-chart-foot { margin:0 }
+.wt-key { display:flex; gap:18px; justify-content:center; margin-top:18px; color:var(--text-secondary); font-size:13px }
+.wt-key span::before { display:inline-block; content:""; border-radius:2px; width:9px; height:9px; background:var(--warning); margin-right:5px }
+.wt-key span+span::before { background:var(--success) }
+html.v2 body #v2-rw .v2rw-top { padding-bottom:0; border:0 }
+html.v2 body #rw-months { padding:4px 0 12px; margin:0; border-top:none }
+html.v2 body #rw-months .m { border:0; padding:0; background:none; cursor:pointer; color:inherit; font:inherit; border-radius:6px }
+html.v2 body #rw-months .lbl { color:var(--text-secondary); font-size:13px }
+html.v2 body #rw-months .now .lbl { color:var(--accent); font-weight:650 }
+html.v2 body #rw-months .col { max-width:32px }
+html.v2 body #v2-rw .wt-reward { position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; flex:0 0 min(64%,260px); min-height:122px; padding:14px; color:white; font:inherit; text-align:left; background:#152841; border:0; border-radius:16px; scroll-snap-align:start; cursor:pointer; text-shadow:0 1px 4px #00132fab }
+.wt-reward .art,.wt-reward::before { position:absolute; inset:0; width:100%; height:100%; z-index:-2 }
+.wt-reward::before { content:""; background:linear-gradient(130deg,#04122e75,transparent 65%),linear-gradient(0deg,#04122e80,transparent 60%); z-index:-1 }
+.wt-name { font-size:16px; font-weight:600; overflow-wrap:anywhere }
+.wt-earned { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; width:100% }
+.wt-earned span { display:grid; place-items:center; flex:none; width:28px; height:28px; border-radius:50%; background:#ffffff30; font:400 21px/1 system-ui }
+html.v2 body #v2-rw .v2rw-tiles { display:block }
+html.v2 body #v2-rw .v2rw-tile { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 10px; background:none; padding:11px 0 11px 56px; min-height:58px; border-radius:0; border:0; border-bottom:1px solid var(--v2-line) }
+html.v2 body #v2-rw .v2rw-tile::before { display:none }
+.v2rw-tile .card { grid-column:1; overflow-wrap:anywhere }
+.v2rw-tile .wt-stamp { position:absolute; left:0; top:calc(50% - 13px) }
+html.v2 body #v2-rw .v2rw-tile .more { grid-area:1/2/3; align-self:center; color:var(--accent); font-weight:600; max-width:108px; text-align:right }
+.wt-search { display:flex; align-items:center; gap:10px; background:var(--surface-2); padding:0 13px; border-radius:13px; margin:0 0 12px }
+.wt-search:focus-within { outline:2px solid var(--accent) }
+.wt-search svg { width:19px; height:19px; stroke:var(--text-secondary); stroke-linecap:round; stroke-width:2; fill:none; flex:none }
+html.v2 body #activity-box #wt-query { padding:0; font-size:16px; color:var(--text-primary); border:none; background:transparent; min-width:0; width:100%; min-height:44px; outline:none; box-shadow:none }
+#wt-query::placeholder { color:var(--text-secondary) }
+html.v2 body #wt-filter { margin:0 0 8px }
+html.v2 body #wt-filter button[aria-pressed=true] { background:var(--thumb); color:var(--text-primary); font-weight:600 }
+html.v2 body #history-list .txn-row { grid-template-columns:auto minmax(0,1fr) auto; gap:10px; min-height:62px; padding:8px 0 }
+html.v2 body #history-list .txn-meta { color:var(--text-secondary) }
+html.v2-hide body :is(.wt-earned,.wt-stats b,.wt-check strong,#rw-months .col,.nw-vsm .pair) { visibility:hidden }
+@media(max-width:359px){
+  html.v2 body .wt-stamp { width:36px; height:22px }
+  html.v2 body .wt-hero-row .date { font-size:24px }
+  html.v2 body .wt-change { padding:0 12px }
+  html.v2 body #wt-filter button { padding:0 4px; font-size:13px }
+}
+
+html.v2 body #nw-month .nw-vsm .m { background:none; padding:0; border:0; cursor:pointer; border-radius:7px }
+html.v2 body #nw-month .nw-vsm .m[aria-pressed=false] .pair { opacity:.55 }
+html.v2 body #nw-month .nw-vsm .m[aria-pressed=true] span:last-child { color:var(--accent); font-weight:650 }
+html.v2 body #nw-month .wt-flow { text-align:center; color:var(--text-secondary); font-variant-numeric:tabular-nums }
+html.v2 body #v2-debt .block-head { gap:4px }
+html.v2 body #v2-debt #trend-range button { min-width:44px; padding:0 6px !important }
+html.v2 body #v2-settings #v2-root .v2-title { font-size:25px; line-height:1.2; margin-bottom:16px }
+html.v2 body #v2-settings #v2-root .v2-gl { color:var(--text-secondary); margin:0 0 6px 3px; font-size:14px; font-weight:500 }
+html.v2 body #v2-settings #v2-root .v2-group { margin-bottom:16px; border-radius:14px }
+html.v2 body #v2-settings #v2-root .v2-row { font-size:16px; gap:8px; padding-inline:14px }
+html.v2 body #v2-settings #v2-root .v2-row .val { font-size:14px; color:var(--text-secondary) }
+html.v2 body #v2-settings #v2-root [data-v2-old] { color:var(--text-secondary); font-size:14px }
+html.v2-hide body :is(.rw-prog .v, .wt-check .nw-muted, .wt-flow, .rw-bars .col) { visibility:hidden }
+@media(max-width:359px) {
+  html.v2 body #v2-debt #trend-title { font-size:15px !important }
+  html.v2 body #v2-settings #v2-root .v2-row { padding-inline:10px; gap:5px; font-size:15px }
+  html.v2 body #v2-settings #v2-root .v2-row .val { font-size:13px }
+  html.v2 body #v2-settings #v2-root .v2-row .lbl { white-space:normal }
+}
+@media(prefers-reduced-motion:no-preference) {
+ .wt-reward,.wt-change { transition:transform 140ms ease-out }
+ .wt-reward:active,.wt-change:active { transform:scale(.985) }
+ .nw-vsm .pair { transition:opacity 150ms ease-out }
+}
+
 </style>
 </head>
 <body>
@@ -4229,9 +4315,11 @@ const txnDate = d => new Date(d).toLocaleDateString('en-US', { month: 'short', d
 function renderHistory() {
   const list = document.getElementById('history-list');
   list.innerHTML = '';
-  const sorted = history.filter(h => !h.deleted).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 25);
+  const entries = history.filter(h => !h.deleted);
+  const sorted = (window.v2Live ? walletActivity(entries) : entries)
+    .sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,25);
   if (sorted.length === 0) {
-    list.innerHTML = '<p class="sa-empty">No payments or charges logged yet.</p>';
+    list.innerHTML = entries.length ? '<p class="sa-empty">No matching transactions.</p>' : '<p class="sa-empty">No payments or charges logged yet.</p>';
     return;
   }
   sorted.forEach(h => {
@@ -4246,6 +4334,11 @@ function renderHistory() {
       amountClass: isPay ? 'good' : '',
       cardId: h.cardId
     });
+    const card = window.v2Live && cards.find(c => c.id === h.cardId);
+    if (card) {
+      row.querySelector('.txn-icon').outerHTML = walletStamp(card);
+      row.querySelector('.sa-tag i')?.remove();
+    }
     list.appendChild(row);
   });
 }
@@ -5713,9 +5806,12 @@ function renderNwMonth() {
   const top = Math.max(1, ...months.map(x => Math.max(x.paid, x.charged)));
   const ht = v => v > 0.005 ? Math.max(3, v / top * 100).toFixed(1) + '%' : '0';
   const past = months.length > 1 ? `
-    <div class="nw-bars nw-vsm" role="img" aria-label="${months.map(x => `${x.label}: used ${fmt(x.charged)}, paid off ${fmt(x.paid)}`).join('. ')}">${months.map(x => `
-      <div class="m"><div class="pair"><i class="u" style="height:${ht(x.charged)}"></i><i class="p" style="height:${ht(x.paid)}"></i></div><span>${x.label}</span></div>`).join('')}</div>
-    <p class="nw-foot">${last.label}: ${fmt(last.charged)} used, ${fmt(last.paid)} paid off.</p>` : '';
+    <div class="wt-key"><span>Charges &amp; interest</span><span>Payments</span></div>
+    <div class="nw-bars nw-vsm" role="group" aria-label="Compare months">${months.map(x => `
+      <button type="button" class="m" data-flow-month="${x.label}" data-charged="${x.charged}" data-paid="${x.paid}" aria-pressed="${x===last}">
+        <span class="pair"><i class="u" style="height:${ht(x.charged)}"></i><i class="p" style="height:${ht(x.paid)}"></i></span><span>${x.label}</span>
+      </button>`).join('')}</div>
+    <p class="nw-foot wt-flow" aria-live="polite">${last.label} · ${fmt(last.charged)} charged · ${fmt(last.paid)} paid</p>` : '';
   // Usage against the combined credit limit: this month's use, and what is owed now
   const u = nwUtil();
   let limitHtml = '';
@@ -5731,11 +5827,11 @@ function renderNwMonth() {
   }
   box.dataset.net = String(Math.round(net * 100) / 100);
   setHtmlIfChanged(box, `
-    <div class="nw-head"><h3 id="nw-month-title">Used vs paid off</h3></div>
+    <div class="nw-head"><h3 id="nw-month-title">${window.v2Live ? "Balance changes" : "Used vs paid off"}</h3></div>
     <p class="nw-muted">${verdict}</p>
     <div class="nw-ledger">
       <div class="r"><span class="k">Owed on ${now.toLocaleDateString('en-US', { month: 'short' })} 1</span><span class="v">${fmt(start)}</span></div>
-      ${line('used', 'Used', used, '+')}${line('interest', 'Interest', interest, '+')}${line('paid', 'Paid off', paidOff, '−')}
+      ${line('used', 'Charges', used, '+')}${line('interest', 'Interest', interest, '+')}${line('paid', 'Payments', paidOff, '−')}
       ${Math.abs(other) >= 0.5 ? `<div class="r"><span class="k">Other changes<small>${OTHER_CHANGES.charAt(0).toUpperCase() + OTHER_CHANGES.slice(1)}</small></span><span class="v">${other < 0 ? '−' : '+'}${fmt(Math.abs(other))}</span></div>` : ''}
       <div class="r end"><span class="k">Owed now</span><span class="v">${fmt(end)}</span></div>
     </div>
@@ -6309,7 +6405,7 @@ function renderCardPage() {
   const many = cardPageList().length > 1, focus = document.activeElement && document.activeElement.id === 'cp-scrub';
   const arrow = (k, d) => many ? `<button type="button" class="cp-nav" data-cp="${k}" aria-label="${k === 'next' ? 'Next' : 'Previous'} card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>` : '';
   setHtmlIfChanged(el.querySelector('.cp-body'), `
-    <div class="cp-head" style="--c:${esc(c.color || '#4FA3FF')}"><h2 id="cp-name">${esc(c.name)}</h2>${arrow('prev', 'M15 5l-7 7 7 7')}${arrow('next', 'M9 5l7 7-7 7')}</div>
+    <div class="cp-head" style="--c:${esc(c.color || '#4FA3FF')}">${window.v2Live ? walletStamp(c) : ""}<h2 id="cp-name">${esc(c.name)}</h2>${arrow('prev', 'M15 5l-7 7 7 7')}${arrow('next', 'M9 5l7 7-7 7')}</div>
     <p class="cp-sub">${[apr != null && !c.aprNeedsReview ? `${Number(apr)}% APR` : 'No APR set', c.plaidMask || c.mask ? `ends in ${esc(String(c.plaidMask || c.mask))}` : ''].filter(Boolean).join(', ')}</p>
     <p class="cp-now"><b class="cp-bal"></b><span class="cp-day"></span></p>
     <div class="cp-chart"><div class="cp-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M0 0H100M0 50H100M0 100H100"/><path class="a" d="${path}L100 100L0 100Z"/><path class="l" d="${path}"/></svg><i class="cp-mark" aria-hidden="true"></i>
@@ -7996,7 +8092,7 @@ function renderRewards() {
       const dm = new Date(now.getFullYear(), now.getMonth() - i, 1);
       months.push({ y: dm.getFullYear(), m: dm.getMonth(), label: dm.toLocaleDateString('en-US', { month: 'short' }), v: 0 });
     }
-    nonDeleted.filter(r => r.amount > 0).forEach(r => {
+    nonDeleted.filter(r => r.amount > 0 && (!window.v2Live || !r.archived)).forEach(r => {
       const dt = new Date(r.date);
       const b = months.find(x => x.y === dt.getFullYear() && x.m === dt.getMonth());
       if (b) b.v += rewardValue(r);
@@ -8005,7 +8101,15 @@ function renderRewards() {
     if (max <= 0.005) { setHtmlIfChanged(monthsBox, ''); monthsBox.hidden = true; }
     else {
       monthsBox.hidden = false;
-      setHtmlIfChanged(monthsBox, `<p class="rw-months-title">Earned each month</p><div class="rw-bars">${months.map((x, i) => `
+      if (window.v2Live) {
+        const monthsHtml = months.map((x,i)=>{
+          const period = new Date(x.y,x.m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+          return `<button class="m${i===months.length-1?' now':''}" type="button" data-period="${period}" data-earn="${x.v}" aria-label="${period}" aria-pressed="${i===months.length-1}">
+            <span class="col"><i style="height:${x.v>0.005 ? Math.max(5,x.v/max*100).toFixed(1) : '0'}%"></i></span>
+            <span class="lbl">${x.label}</span></button>`;
+        }).join('');
+        setHtmlIfChanged(monthsBox, `<div class="rw-bars">${monthsHtml}</div>`);
+      } else setHtmlIfChanged(monthsBox, `<p class="rw-months-title">Earned each month</p><div class="rw-bars">${months.map((x, i) => `
         <div class="m${i === months.length - 1 ? ' now' : ''}" title="${x.label}: ${fmt(x.v)}">
           <span class="amt">${x.v > 0.005 ? '$' + Math.round(x.v).toLocaleString('en-US') : ''}</span>
           <div class="col"><i style="height:${x.v > 0.005 ? Math.max(6, x.v / max * 100).toFixed(1) : 0}%"></i></div>
@@ -9226,8 +9330,8 @@ function setSyncConfig(cfg) {
 
 // What each tab can show, hide and reorder (new look). [id, name, CSS selector, always on]
 const V2_LAYOUT = {
-  overview: { name: 'Overview', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['all', 'Card details', '#nw-allcards']] },
-  trends: { name: 'Trends', move: true, items: [['debt', 'Debt over time', '#v2-debt'], ['flow', 'Used vs paid off', '#nw-month'], ['spend', 'Spending', '#nw-spend'], ['subs', 'Regular charges', '#nw-subs'], ['interest', 'Interest charged', '#nw-interest'], ['recap', 'Monthly recap', '#nw-recap-link'], ['credit', 'Credit used', '#nw-credit'], ['score', 'Credit score', '#nw-score'], ['more', 'More detail', '#overview-more']] },
+  overview: { name: 'Wallet', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['all', 'Card details', '#nw-allcards']] },
+  trends: { name: 'Trends', move: true, items: [['debt', 'Balance history', '#v2-debt'], ['flow', 'Balance changes', '#nw-month'], ['spend', 'Spending', '#nw-spend'], ['subs', 'Regular charges', '#nw-subs'], ['interest', 'Interest charged', '#nw-interest'], ['recap', 'Monthly recap', '#nw-recap-link'], ['credit', 'Credit used', '#nw-credit'], ['score', 'Credit score', '#nw-score'], ['more', 'More detail', '#overview-more']] },
   rewards: { name: 'Rewards', move: false, items: [['months', 'Earned each month', '#v2-rw > #rw-months'], ['check', 'Card check', '#v2-rw > .v2rw-check'], ['best', 'Which card to use', '#v2-rw > .v2rw-best'], ['bycard', 'By card', '#v2-rw > .v2rw-cards'], ['miles', 'Miles and points', '#loyalty-box'], ['recent', 'Recent activity', '#rw-activity']] }
 };
 // The monthly plan amount and what to keep in checking. One small object, newest change wins,
@@ -11133,13 +11237,13 @@ function setLook(on) {
   location.replace(u.toString());
 }
 const V2_PAGES = {
-  layout: { title: 'What you see', box: 'v2-layout', foot: 'Hide what you don’t use, and move what matters to the top. The same on every synced device. Hidden sections keep their data.' },
+  layout: { title: 'Customize tabs', box: 'v2-layout', foot: 'Hide what you don’t use, and move what matters to the top. The same on every synced device. Hidden sections keep their data.' },
   bank: { title: 'Bank connection', box: 'plaid-box', foot: 'Balances, due dates and statements come from your banks. Checked once a day, or tap Sync now.' },
   sync: { title: 'Sync', box: 'sync-box', foot: 'Keeps your phone and computer the same. Use the same sync code on each device.' },
   lock: { title: 'App lock', box: 'lock-box', foot: 'Asks for Face ID when the app opens. It hides the screen; it doesn’t encrypt your data.' },
   reminders: { title: 'Reminders', box: 'reminders-box', foot: 'A notification before each card is due, even when the app is closed. Works from the Home Screen app.' },
   deleted: { title: 'Deleted cards', box: 'deleted-cards-box', foot: 'Deleted cards never come back from the bank. Restore one if you deleted it by mistake. Remove takes it off this list.' },
-  data: { title: 'Backup and reset', box: 'data-box', foot: 'Your data already syncs. A backup file is an extra copy you keep yourself.' },
+  data: { title: 'Backup and reset', box: 'data-box', foot: 'Save a copy on this device before resetting your data.' },
   rwtools: { title: 'Miles and points tools', box: 'v2-rw-tools', foot: 'Bring in several program balances at once, or update them from your bank’s site on a computer.' },
 };
 function v2Status(key) {
@@ -11181,7 +11285,7 @@ function renderV2Settings() {
     <h1 class="v2-title">Settings</h1>
     <p class="v2-gl">Connections</p>
     <div class="v2-group">${row('bank')}${row('sync')}</div>
-    <p class="v2-gl">Look</p>
+    <p class="v2-gl">Display</p>
     <div class="v2-group">${row('layout')}
       <div class="v2-row" style="cursor:default"><span class="lbl">Hide amounts</span><button type="button" class="sw" role="switch" aria-checked="${v2Hidden()}" data-v2-hide aria-label="Hide amounts"><i></i></button></div>
       <div class="v2-row" style="cursor:default"><span class="lbl">Theme</span><span class="v2-seg" role="group" aria-label="Theme"><button type="button" data-v2-theme="auto" class="${theme === 'auto' ? 'on' : ''}">Auto</button><button type="button" data-v2-theme="dark" class="${theme === 'dark' ? 'on' : ''}">Dark</button><button type="button" data-v2-theme="light" class="${theme === 'light' ? 'on' : ''}">Light</button></span></div>
@@ -11324,6 +11428,84 @@ ${i===0?`<circle cx="236" cy="69" r="27" fill="#effcff" opacity=".82"/><path fil
 <path fill="${e}" d="M0 95L32 83 57 86 90 63 119 83 132 82 164 97 201 85 251 100 301 79 320 78V186H0Z"/>
 <path fill="url(#base${id})" d="M0 81L57 100 98 94 150 111 210 118 260 104 320 80V186H0Z"/>
 <path fill="${f}" opacity=".53" d="M0 101L65 116 88 115 187 139 230 133 320 104V186H0Z"/>`:`<circle cx="244" cy="80" r="41" fill="${c}" opacity=".7"/><path fill="${d}" d="M0 94Q90 55 170 92T320 61V186H0Z"/><path fill="url(#base${id})" d="M0 100Q80 76 150 113T320 88V186H0Z"/><g stroke="white" stroke-width=".55" fill="none" opacity=".29">${thin}</g>`}</svg>`}
+// Small card faces use the same artwork and color assignment as My Wallet.
+function walletStamp(card) {
+  return `<span class="wt-stamp" aria-hidden="true"><svg viewBox="0 0 320 186" preserveAspectRatio="none"><use href="#wt-art-${walletPalette(card)}"/></svg></span>`;
+}
+function setupWalletTabs() {
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  defs.setAttribute('aria-hidden','true');
+  defs.setAttribute('width',0);
+  defs.setAttribute('height',0);
+  defs.style.position='absolute';
+  defs.innerHTML = [0,1,2,3].map(i=>`<symbol id="wt-art-${i}" viewBox="0 0 320 186">${walletArt(i,'thumbShared'+i)}</symbol>`).join('');
+  document.body.prepend(defs);
+  document.querySelector('.tab-btn[data-tab="overview"] .tab-lbl').textContent='Wallet';
+
+  const host = document.getElementById('activity-box');
+  host.querySelector('p').outerHTML = `<div class="wt-search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="wt-query" autocomplete="off" spellcheck="false" aria-label="Find a transaction or card" placeholder="Find a transaction or card">
+  </div>
+  <div id="wt-filter" class="v2-pseg" role="group" aria-label="Activity type">
+    <button type="button" data-kind="all" aria-pressed="true">All</button>
+    <button type="button" data-kind="payment" aria-pressed="false">Payments</button>
+    <button type="button" data-kind="charge" aria-pressed="false">Charges</button>
+  </div>`;
+  const query = document.getElementById('wt-query');
+  const filters = document.getElementById('wt-filter');
+  const refresh = () => {
+    listPageState['history-list'] = 0;
+    renderHistory();
+  };
+  filters.addEventListener('click', e=>{
+    const choice = e.target.closest('button[data-kind]');
+    if (!choice) return;
+    for (const b of filters.children) b.setAttribute('aria-pressed',String(b===choice));
+    refresh();
+  });
+  query.addEventListener('input',refresh);
+  query.addEventListener('keydown', e=>{ if(e.key==='Enter'){e.preventDefault();query.blur();} });
+
+  const months=document.getElementById('rw-months');
+  months.setAttribute('role','group');
+  months.addEventListener('click',e=>{
+    const selected=e.target.closest('button[data-earn]');
+    if (!selected) return;
+    const heading=document.querySelector('.v2rw-top .k');
+    const value=document.querySelector('.v2rw-top .date');
+    for (const b of months.querySelectorAll('[data-earn]')) {
+      b.setAttribute('aria-pressed', String(b===selected));
+      b.classList.toggle('now',b===selected);
+    }
+    heading.textContent='Earned in '+selected.dataset.period;
+    value.textContent=fmt(Number(selected.dataset.earn));
+  });
+}
+
+// Filter before taking the latest 25 matches, including matches further back in the log.
+function walletActivity(entries) {
+  const kind = document.querySelector('#wt-filter [aria-pressed="true"]')?.dataset.kind || 'all';
+  const query = document.getElementById('wt-query')?.value.trim().toLowerCase() || '';
+  if (!query && kind==='all') return entries;
+  const names = new Map(cards.map(c=>[String(c.id),c.name]));
+  return entries.filter(h=>{
+    const payment = h.type === 'payment';
+    if (kind !== 'all' && (kind === 'payment') !== payment) return false;
+    return !query || [h.note,names.get(String(h.cardId)),txnDate(h.date),payment?'payment':'charge']
+      .some(field=>String(field||'').toLowerCase().includes(query));
+  });
+}
+
+document.addEventListener('click',e=>{
+  const choice=e.target.closest('[data-flow-month]');
+  if (!choice) return;
+  const bars=choice.parentElement;
+  for (const b of bars.children) b.setAttribute('aria-pressed',String(b===choice));
+  const {flowMonth,charged,paid}=choice.dataset;
+  bars.nextElementSibling.textContent=`${flowMonth} · ${fmt(Number(charged))} charged · ${fmt(Number(paid))} paid`;
+});
+
 function walletRail(box) {
   const rail = box.querySelector('.w-rail');
   if (!rail || rail.dataset.bound) return;
@@ -11882,10 +12064,10 @@ function v2SaveKeep() {
 // Under the line: when each card is paid off, or what is left on each after the month you drag to
 function v2PlanStep(fin, marks, m) {
   const st = m ? fin.steps[m - 1] : null, sum = o => Object.values(o).reduce((t, v) => t + Math.max(0, v), 0);
-  const head = st ? `<p class="v2p-mh now"><b>${v2MonthLabel(m, true)}</b><span>Pay ${fmt(sum(st.paid))}, ${fmt(sum(st.bal))} left</span></p>` : '<p class="v2p-mh"><b>Paid off</b><span>Drag the line to see a month</span></p>';
+  const head = st ? `<p class="v2p-mh now"><b>${v2MonthLabel(m, true)}</b><span>Pay ${fmt(sum(st.paid))}, ${fmt(sum(st.bal))} left</span></p>` : '<p class="v2p-mh"><b>Payoff dates</b><span>Slide to preview</span></p>';
   return `${head}<ol class="v2p-miles">${marks.map(({ c, m: end }) => {
     const left = st ? Math.max(0, st.bal[c.id] || 0) : 0;
-    return `<li><span class="nw-chip" style="--c:${esc(c.color || '#4FA3FF')}"></span><span class="n">${esc(c.name)}</span><span class="w${st && left <= 0.01 ? ' tone-good' : ''}">${!st ? v2MonthLabel(end) : left <= 0.01 ? 'Paid off' : fmt(left)}</span></li>`;
+    return `<li>${walletStamp(c)}<span class="n">${esc(c.name)}</span><span class="w${st && left <= 0.01 ? ' tone-good' : ''}">${!st ? v2MonthLabel(end) : left <= 0.01 ? 'Paid off' : fmt(left)}</span></li>`;
   }).join('')}</ol>`;
 }
 document.addEventListener('input', e => {
@@ -11919,10 +12101,15 @@ function renderV2Plan() {
     const dots = marks.map(({ c, m }) => `<i class="dot" style="left:${(m / fin.months * 100).toFixed(2)}%;--c:${esc(c.color || '#4FA3FF')}" title="${esc(c.name)}: ${v2MonthLabel(m)}"></i>`).join('');
     const at = Math.min(fin.months, parseInt(box.dataset.month, 10) || 0);
     box._plan = { fin, marks };
-    topHtml = `<p class="k">Debt-free by</p><p class="date">${fin.long}</p>
-      <p class="v2p-sub">Paying ${fmt(budget)} a month · about ${fmt(fin.interest)} in interest on the way <button type="button" class="nw-link" data-v2-open-fold="whatif">Change ›</button></p>
+    topHtml = `<div class="wt-hero-row">
+        <div><p class="k">Debt-free by</p><p class="date">${fin.long}</p></div>
+        <button type="button" class="wt-change" data-v2-open-fold="whatif">Edit plan</button></div>
+      <div class="wt-stats">
+        <span>Monthly payment<b>${fmt(budget)}</b></span>
+        <span>Est. interest<b>${fmt(fin.interest)}</b></span>
+      </div>
       <div class="v2p-line"><span class="track"><b style="width:100%"></b></span>${dots}<i class="end"></i><input type="range" id="v2p-month" min="0" max="${fin.months}" step="1" value="${at}" aria-label="Month in the plan" aria-valuetext="${at ? v2MonthLabel(at, true) : 'Now'}"></div>
-      <div class="v2p-ends" aria-hidden="true"><span>Now</span><span>${fin.label}</span></div>
+      <div class="v2p-ends" aria-hidden="true"><span>Now</span><span>${fin.months} ${fin.months===1 ? "month":"months"}</span></div>
       <div id="v2p-steps">${v2PlanStep(fin, marks, at)}</div>`;
   } else {
     topHtml = `<p class="k">Debt-free by</p><p class="date">Not with this amount</p>
@@ -11967,8 +12154,8 @@ function renderV2Plan() {
   const warn = budget < minsNow - 0.005 ? `<p class="nw-muted tone-bad">This month’s minimums (${fmt(minsNow)}) are more than ${fmt(budget)}, so the plan pays the minimums.</p>` : '';
   setHtmlIfChanged(body, `
     <div class="nw-head"><h3 id="v2-plan-title">${paid > 0.005 ? 'Left this month' : 'This month'}</h3><span class="nw-total">${fmt(total)}</span></div>
-    ${paid > 0.005 ? `<p class="nw-muted">${total > 0.005 ? `You’ve paid ${fmt(paid)} of ${fmt(budget)} so far.` : `Done for the month: you’ve paid ${fmt(paid)}.`}</p>` : ''}
-    ${warn}${saLine}<div class="v2-plan-rows">${rows}</div>
+    ${paid > 0.005 ? `<p class="nw-muted">${total > 0.005 ? `${fmt(paid)} paid so far.` : `Done for the month: you’ve paid ${fmt(paid)}.`}</p>` : ''}
+    ${warn}${chk.length && cashLine && spare != null && spare >= 0 ? `<details class="wt-check"><summary>After bills and payments <strong>${fmt(spare)} left</strong></summary><p class="nw-muted">${from}. This leaves your ${fmt(hold.keep)} cushion untouched.</p></details>` : saLine}<div class="v2-plan-rows">${rows}</div>
     ${alloc.leftover > 0.005 ? `<p class="nw-muted">Left over: ${fmt(alloc.leftover)}</p>` : ''}`);
 
   // Payoff order: say what the choice is worth
@@ -12098,11 +12285,13 @@ function renderV2Rewards() {
   if (Math.abs(cash) > 0.005) bits.push(`${fmt(cash)} cash back`);
   if (Math.abs(pts) >= 1) bits.push(`${fmtPts(pts)} points`);
   if (programs.length) bits.push(`${programs.length} miles ${programs.length === 1 ? 'program' : 'programs'}`);
+  const chosen = host.querySelector('#rw-months button.now:not(:last-child)');
   const top = host.querySelector('.v2rw-top');
   setHtmlIfChanged(top, `
-    <div class="v2rw-hd"><div><p class="k">Earned in ${month}</p><p class="date">${fmt(thisMonth)}</p></div>
+    <div class="v2rw-hd"><div><p class="k">Earned in ${chosen ? chosen.dataset.period : month}</p><p class="date" aria-live="polite">${fmt(chosen ? Number(chosen.dataset.earn) : thisMonth)}</p></div>
       <button type="button" class="v2rw-add" data-v2-rw-log aria-label="Log cash back or points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
-    <p class="v2rw-sub">${live.length || programs.length ? `${fmt(totalValue)} in all${bits.length ? ' · ' + bits.join(' · ') : ''}` : 'Log your first cash back or points with +.'}</p>`);
+    ${live.length || programs.length ? `<details class="wt-check"><summary>Estimated total <strong>${fmt(totalValue)}</strong></summary>
+      <p class="nw-muted">${bits.join(' · ') || 'No outstanding rewards'}</p></details>` : '<p class="v2rw-sub">Tap + to log cash back or points.</p>'}`);
 
   // Which card to use: from the cards' public reward rates when we know them, else from the categories set on each card
   const grid = host.querySelector('.v2rw-best');
@@ -12116,7 +12305,7 @@ function renderV2Rewards() {
     const tiles = order.map(b => ({ b, best: bestCardFor(b, today, knownCards) })).filter(x => x.best);
     setHtmlIfChanged(grid, `<div class="nw-head"><h3>Which card to use</h3></div>
       <div class="v2rw-tiles">${tiles.map(({ b, best }) => `
-        <div class="v2rw-tile" style="--c:${esc(best.card.color || '#4FA3FF')}"><span class="cat">${SPEND_BUCKETS[b]}</span><span class="card"><i></i><span>${esc(best.card.name)}</span></span><span class="more">${best.pct}% back${best.rotating ? ` until ${qEnd} · activate it` : ''}</span></div>`).join('')}</div>
+        <div class="v2rw-tile" style="--c:${esc(best.card.color || '#4FA3FF')}"><span class="cat">${SPEND_BUCKETS[b]}</span><span class="card">${walletStamp(best.card)}<span>${esc(best.card.name)}</span></span><span class="more">${best.pct}% back${best.rotating ? ` until ${qEnd} · activate it` : ''}</span></div>`).join('')}</div>
       <p class="nw-foot">From each card’s published rewards, checked December 2026. 5% categories change every 3 months and stop at $1,500. Points counted at 1¢.</p>`);
   }
   const map = {};
@@ -12124,9 +12313,9 @@ function renderV2Rewards() {
   const cats = Object.keys(map).sort((x, y) => (v2RwRank(x) - v2RwRank(y)) || x.localeCompare(y));
   if (!knownCards.length) setHtmlIfChanged(grid, `<div class="nw-head"><h3>Which card to use</h3></div>
     ${cats.length ? `<div class="v2rw-tiles">${cats.map(cat => { const c = map[cat][0], more = map[cat].length - 1; return `
-      <div class="v2rw-tile" style="--c:${esc(c.color || '#4FA3FF')}"><span class="cat">${esc(cat)}</span><span class="card"><i></i><span>${esc(c.name)}</span></span>${more > 0 ? `<span class="more">or ${esc(map[cat].slice(1).map(x => x.name).join(', '))}</span>` : ''}</div>`; }).join('')}</div>
-      <p class="nw-foot">From the categories on each card. Change them in Card details on Overview.</p>`
-    : `<p class="nw-muted">Add spending categories to your cards (Card details on Overview) and this shows which card to use for groceries, dining, gas and more.</p>`}`);
+      <div class="v2rw-tile" style="--c:${esc(c.color || '#4FA3FF')}"><span class="cat">${esc(cat)}</span><span class="card">${walletStamp(c)}<span>${esc(c.name)}</span></span>${more > 0 ? `<span class="more">or ${esc(map[cat].slice(1).map(x => x.name).join(', '))}</span>` : ''}</div>`; }).join('')}</div>
+      <p class="nw-foot">Edit a card in Wallet to change its categories.</p>`
+    : `<p class="nw-muted">Add categories to your cards in Wallet to see which one to use.</p>`}`);
 
   // Your last 90 days: what each kind of purchase went on, and where a different card pays more
   const chkBox = host.querySelector('.v2rw-check');
@@ -12160,10 +12349,11 @@ function renderV2Rewards() {
   live.forEach(r => { byCard[r.cardId] = (byCard[r.cardId] || 0) + rewardValue(r); });
   const list = cards.filter(c => !c.deleted && !c.archived).sort((a, b) => (byCard[b.id] || 0) - (byCard[a.id] || 0));
   const faces = host.querySelector('.v2rw-cards');
-  setHtmlIfChanged(faces, list.length ? `<div class="nw-head"><h3>By card</h3></div><div class="cf-rail v2rw-rail">${list.map(c => `
-    <button type="button" class="cf v2rw-cf" data-v2-rw-log="${esc(String(c.id))}" style="--c:${esc(c.color || '#4FA3FF')}" aria-label="${esc(c.name)}, ${fmt(byCard[c.id] || 0)} earned. Log rewards for this card">
-      <span class="cf-top"><span class="cf-name">${esc(c.name)}</span><span class="cf-chip" aria-hidden="true"></span></span>
-      <span><span class="cf-lbl">Earned</span><span class="cf-bal"><span class="cf-amt">${fmt(byCard[c.id] || 0)}</span></span></span>
+  setHtmlIfChanged(faces, list.length ? `<div class="nw-head"><h3>Total by card</h3></div><div class="cf-rail v2rw-rail">${list.map((c,i) => `
+    <button type="button" class="wt-reward" data-v2-rw-log="${esc(String(c.id))}" aria-label="Log rewards for ${esc(c.name)}">
+      ${walletArt(walletPalette(c),'rewardFace'+i)}
+      <span class="wt-name">${esc(c.name)}</span>
+      <span class="wt-earned">${fmt(byCard[c.id] || 0)}<span aria-hidden="true">+</span></span>
     </button>`).join('')}</div>` : '');
 
   // Activity and the monthly chart only once there is something to show
@@ -12473,7 +12663,7 @@ function v2StyleChart() {
   chart.stop();   // the first drawing may still be moving towards its old size
   chart.canvas.setAttribute('aria-label', byCard ? 'Debt by card over time' : 'Total balance over time' + (plan ? ' compared with the payoff plan' : ''));
   chart.update('none');
-  document.querySelectorAll('#trend-range button').forEach(b => b.classList.toggle('active', b.dataset.range === (month ? 'm' : String(getTrendRange()))));
+  document.querySelectorAll('#trend-range button').forEach(b => { const active = b.dataset.range === (month ? 'm' : String(getTrendRange())); b.classList.toggle('active',active); b.setAttribute('aria-pressed', String(active)); });
   const legend = document.getElementById('trend-legend');
   if (legend) legend.hidden = !byCard;
   const tog = document.getElementById('v2-bycard');
@@ -12710,9 +12900,11 @@ if (V2) {
         keyRow.innerHTML = '<p id="v2-chart-key"></p>'; keyRow.appendChild(b);
         const foot = document.createElement('details'); foot.id = 'v2-chart-foot'; foot.className = 'nw-foot';
         document.querySelector('.chart-block .chart-box').after(foot);
-        const m1 = tb.querySelector('[data-range="30"]'); m1.dataset.range = 'm'; m1.textContent = 'Month';
+        const m1 = tb.querySelector('[data-range="30"]'); m1.dataset.range = 'm'; m1.textContent = new Date().toLocaleDateString('en-US',{month:'short'}); m1.setAttribute('aria-label','This month');
         const n = document.createElement('div'); n.id = 'v2-chart-note';
-        document.getElementById('trend-legend').before(n, keyRow);
+        document.getElementById('trend-title').textContent = 'Balance history';
+        document.getElementById('trend-legend').before(n);
+        document.querySelector('.chart-block .chart-box').after(keyRow);
         const base = renderChart;
         renderChart = function () { base.apply(this, arguments); try { v2StyleChart(); } catch (e) { console.warn('v2 chart', e); } };
       }
@@ -12775,7 +12967,7 @@ if (V2) {
         if (o.dataset.v2OpenFold === 'reserve') { v2PlannerView('cash'); window.scrollTo({ top: 0 }); return; }
         v2PlannerView('plan');
         const f = document.querySelector(`.v2-fold[data-fold="${o.dataset.v2OpenFold}"]`);
-        if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        if (f) { f.open = true; f.scrollIntoView({ behavior: reduceMotion() ? 'instant' : 'smooth', block: 'start' }); }
       });
       applyPlanStrategy();
       document.getElementById('strategy-select').addEventListener('change', () => {
@@ -12817,7 +13009,7 @@ if (V2) {
           if (window.v2RewardsView) v2RewardsView('earned');
           const sel = document.getElementById('rewards-card-select');
           if (sel && b.dataset.v2RwLog) sel.value = b.dataset.v2RwLog;
-          f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          f.open = true; f.scrollIntoView({ behavior: reduceMotion() ? 'instant' : 'smooth', block: 'start' });
           setTimeout(() => { const a = document.getElementById('rewards-amount'); if (a) a.focus({ preventScroll: true }); }, 350);
         });
       }
@@ -12863,6 +13055,7 @@ if (V2) {
       try { if (!document.getElementById('v2-settings').hidden) renderV2Settings(); } catch (e) { console.warn('v2 settings', e); }
       return r;
     };
+    setupWalletTabs();
     window.v2Live = true;   // everything is loaded: the first draw ran before the bill finder was
     render();
     v2SetHidden(v2Hidden());
