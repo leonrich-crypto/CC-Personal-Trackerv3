@@ -1242,7 +1242,7 @@
 
   /* Entrance: blocks rise in one by one; numbers fade from faint to solid */
   .anim-block { animation: block-in 0.3s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); }
-  .anim-num { animation: num-in 0.35s ease-out both; animation-delay: var(--nd, 70ms); }
+  .anim-num { animation: num-in 0.55s ease-out both; animation-delay: var(--nd, 70ms); }
   @keyframes block-in { from { opacity: 0; transform: translateY(10px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
   @keyframes num-in { from { opacity: 0.1; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .anim-block, .anim-num { animation: none !important; } }
@@ -2226,7 +2226,7 @@
   html.v2 {
     --t-hero: 34px; --t-title: 28px; --t-section: 20px; --t-body: 17px; --t-sub: 15px; --t-foot: 13px; --t-cap: 12px;
     --t-font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
-    --display: var(--t-font); --t-figure: var(--t-font); --t-tight: -0.02em;
+    --display: var(--t-font); --t-figure: var(--t-font); --t-tight: -0.01em;
     --fill: color-mix(in srgb, var(--text-primary) 9%, transparent);
     --thumb: color-mix(in srgb, var(--text-primary) 22%, var(--bg));
     --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l6 6-6 6'/%3E%3C/svg%3E");
@@ -2557,7 +2557,7 @@ html.v2 body #v2-hero {cursor:default; padding:6px 2px 10px}
 .w-balance,.w-range,.w-axis,.w-assume,.w-bar,.w-thumbs,.w-thumbs-inner {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .w-heading,.w-note,.w-axis,.w-assume {font-size:13px;color:var(--text-secondary);line-height:1.35}
 .w-heading{font-size:14px}
-.w-value{font-size:clamp(26px,8vw,32px);font-weight:600;line-height:1.22;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.w-value{font-size:clamp(26px,8vw,32px);font-weight:600;line-height:1.22;letter-spacing:-.015em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .w-balance{flex-wrap:wrap}
 .w-range{gap:0;background:var(--surface-2);border-radius:11px;padding:3px}
 html.v2 body .w-range button{position:relative;min-height:32px;width:44px;border:0;border-radius:8px;background:none;color:var(--text-secondary);font-size:13px;padding:0;text-align:center}
@@ -2587,7 +2587,7 @@ html.v2 body #nw-cards .w-card{position:relative;isolation:isolate;min-width:0;f
 .w-card:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
 .w-card .w-name{font-weight:600;font-size:18px;line-height:1.15;letter-spacing:-.35px;overflow-wrap:anywhere;text-shadow:0 1px 5px #0004}
 .w-chip{width:34px;display:block}
-.w-card .w-amount{font-size:clamp(21px,6.55vw,27px);font-weight:600;letter-spacing:-.03em;line-height:1.18;overflow-wrap:anywhere}
+.w-card .w-amount{font-size:clamp(21px,6.55vw,27px);font-weight:600;letter-spacing:-.015em;line-height:1.18;overflow-wrap:anywhere}
 .w-card .w-rate,.w-card .w-state,.w-card .w-mask{font-size:13px;color:#eff7ff;font-weight:500}
 .w-card .w-state{margin-top:4px;display:flex;align-items:center;gap:6px}
 .w-card .w-state svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
@@ -3255,6 +3255,35 @@ html.v2 body .money-adjust :is(#v2p-slide,#v2s-slide)::-webkit-slider-thumb{widt
 .money-shortcuts{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--text-secondary);font-size:12px}
 html.v2 body .money-shortcuts button{min-height:44px;font-size:12px;text-align:right}
 html.v2-hide :is(.money-adjust,.money-shortcuts){visibility:hidden}
+
+html.v2 body #v2-plan{grid-template-areas:"paynow" "month" "scenario" "steps"}
+.paynow-card{grid-area:paynow;min-width:0;background:var(--surface);border:1px solid var(--v2-line);border-radius:var(--bank-radius);padding:var(--bank-pad)}
+.paynow-cash,.paynow-line,.paynow-entry,.paynow-next{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.paynow-cash,.paynow-line{font-size:13px;color:var(--text-secondary);padding:7px 0}
+.paynow-cash b,.paynow-line b{color:var(--text-primary);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.paynow-entry{margin-top:6px;font-weight:600}.paynow-input{display:flex;align-items:center;font-size:24px;font-weight:650}
+html.v2 body #paynow-amount{width:6.5em;max-width:100%;min-height:44px;margin:0;padding:2px 0!important;border:0;border-bottom:1px dotted var(--text-muted);background:none;box-shadow:none;color:var(--text-primary);font:inherit;text-align:right}
+#paynow-amount::-webkit-inner-spin-button{appearance:none}
+html.v2 body .paynow-adjust #paynow-slide{height:48px;min-width:0;width:100%;margin:0;touch-action:pan-y}
+html.v2 body .paynow-adjust #paynow-slide::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
+.paynow-presets{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+html.v2 body .paynow-presets button{min-height:44px;padding:6px;border:1px solid var(--v2-line);border-radius:9px;background:var(--surface-2);color:var(--text-primary);font-size:12px;font-weight:600}
+html.v2 body .paynow-presets button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.paynow-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 5px;padding:10px;background:var(--surface-2);border-radius:10px}
+.paynow-pair span,.paynow-next span{display:block;font-size:12px;color:var(--text-secondary)}
+.paynow-pair strong,.paynow-next strong{display:block;font-size:20px;font-weight:650;color:var(--text-primary);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.paynow-next{border-top:1px solid var(--v2-line);padding-top:10px;margin-top:7px}
+.paynow-next small{display:block;font-size:11px;margin-top:3px}
+.paynow-next strong{color:var(--accent);white-space:nowrap}
+.paynow-split{border-top:1px solid var(--v2-line);margin-top:10px}.paynow-split summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.paynow-card .nw-foot{margin:7px 0;font-size:12px}
+.paynow-extra{margin:0 0 5px}.paynow-extra summary{min-height:36px;display:flex;align-items:center;font-size:12px;color:var(--accent);cursor:pointer}
+html.v2 body #paynow-additional{width:110px;min-height:44px;margin:0;padding:6px;text-align:right}
+.paynow-card :is(.nw-head,.paynow-entry,.paynow-line,.paynow-pair,.paynow-next){letter-spacing:0;line-height:1.35}
+.paynow-pair strong,.paynow-next strong{line-height:1.25}
+html.v2 body .nw-card+.nw-card{scroll-margin-top:12px}
+@media(min-width:900px){html.v2 body #v2-plan{grid-template-areas:"paynow scenario" "month steps"}}
+@media(max-width:359px){.paynow-pair strong,.paynow-next strong{font-size:17px}html.v2 body #paynow-amount{width:5.4em}}
 html.v2 body #activity-box #history-list .txn-row{min-height:58px;gap:8px;padding:9px 2px!important}
 html.v2 body #activity-box .txn-title{font-size:14px!important;white-space:normal;overflow-wrap:anywhere}
 html.v2 body #activity-box .txn-meta{font-size:12px!important;gap:2px 5px}
@@ -10956,7 +10985,7 @@ function tabEntrance() {
   if (!document.documentElement.classList.contains('v2')) { animateIn(); return; }
   if (reduceMotion()) return;
   const panel = document.querySelector('.tab-panel.active');
-  if (panel && panel.animate) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if (panel && panel.animate) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 function switchTab(tabName) {
@@ -11667,7 +11696,7 @@ document.getElementById('lock-code-input').addEventListener('input', (e) => { if
 
 // ================= Entrance: blocks rise in one after another, numbers fade and count up =================
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function countUp(el, ms = 450) {
+function countUp(el, ms = 850) {
   // If a count is already running, keep its real final value instead of the half-counted text.
   if (el._counting && el.textContent !== el._countLast) el._counting = false;   // re-rendered since: use the new text
   const text = el._counting ? el._countFinal : el.textContent.trim();
@@ -11687,7 +11716,7 @@ function countUp(el, ms = 450) {
     if (el._countRun !== run) return;                // a newer count took over
     if (el.textContent !== last) { el._counting = false; return; }   // re-rendered with a real value: keep it
     const t = Math.min(1, (now - start) / ms);
-    const eased = 1 - Math.pow(1 - t, 3);
+    const eased = t * t * (3 - 2 * t);
     last = t < 1 ? fmtN(target * eased) : text;
     el.textContent = last; el._countLast = last;
     if (t < 1) requestAnimationFrame(step); else el._counting = false;
@@ -12307,7 +12336,7 @@ function v2Sim(budget, strategy, from) {
     let left = budget;
     const active = cards.filter(c => balances[c.id] > 0.005);
     const paid = {}; active.forEach(c => { paid[c.id] = 0; });
-    active.forEach(c => { const pay = Math.min(planMinimum(c, from ? months + 1 : months, start[c.id], interestOf[c.id]), balances[c.id], left); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; });
+    active.forEach(c => { const pay = Math.min(planMinimum(c, from && !from.present ? months + 1 : months, start[c.id], interestOf[c.id]), balances[c.id], left); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; });
     const ic = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months - ago) > 0.005);
     for (const c of getStrategyOrder(ic, strategy, months, balances)) { if (left <= 0.005) break; const pay = Math.min(left, balances[c.id]); balances[c.id] -= pay; paid[c.id] += pay; left -= pay; }
     const zc = active.filter(c => balances[c.id] > 0.005 && getEffectiveApr(c, months - ago) <= 0.005);
@@ -12720,6 +12749,96 @@ function v2SaveKeep() {
   renderV2Safe();
 }
 
+// One-time cash scenario. Never writes to planPrefs, payment history, or a bank.
+function payNowScenario(cash, owed, minimums, bills, keep, payday, amount, billsBeforePayday) {
+  const cents=n=>Math.round(n*100)/100;
+  const max=cents(Math.max(0,Math.min(cash,owed)));
+  const protectedPay=cents(Math.max(0,Math.min(max,cash-bills-keep)));
+  const pay=cents(Math.max(0,Math.min(max,Number.isFinite(amount)?amount:protectedPay)));
+  const debtLeft=cents(Math.max(0,owed-pay)), checkingLeft=cents(cash-pay);
+  const minsLeft=cents(Math.max(0,minimums-pay));
+  const afterBills=cents(checkingLeft-bills-minsLeft);
+  const beforePayday=cents(checkingLeft-billsBeforePayday-minsLeft);
+  const nextCash=cents(afterBills+(payday||0));
+  // This is additional room after reserving unpaid minimums, never a promised payment.
+  const nextExtra=cents(Math.max(0,Math.min(debtLeft-minsLeft,nextCash-keep)));
+  return {max,protectedPay,pay,debtLeft,checkingLeft,minsLeft,afterBills,beforePayday,nextCash,nextExtra};
+}
+function renderPayNow(box,updateOnly=false) {
+  if(!box)return;
+  const cash=checkingNow(),seen=checkingSeenAt(),stale=!seen||Date.now()-Date.parse(seen)>SAFE_STALE_DAYS*864e5;
+  const owed=totalOwed(),min=cards.reduce((a,c)=>a+minDueNow(c),0), keep=planPrefs.keep??SAFE_KEEP;
+  const additional=Math.max(0,Math.min(1000000,Number(box.dataset.additional)||0));
+  if(v2Hidden()||!cash||stale||owed<=.005) {
+    box.innerHTML='<div class="nw-head"><h3 id="paynow-title">Plan a payment</h3></div><p class="nw-muted">'+(v2Hidden()?'Show amounts to explore a payment.':owed<=.005?'No outstanding card balances.':!cash?'Connect a checking account to preview what a payment would leave.':'Checking data is out of date. Sync before exploring a payment.')+'</p>';
+    return;
+  }
+  const bills=usualBillsSoon(30),sum=bills.reduce((a,b)=>a+b.amount,0), payday=nextPayday();
+  const before=payday?bills.filter(b=>b.when<=payday.when).reduce((a,b)=>a+b.amount,0):sum;
+  const entered=box.dataset.mode==='all'?Infinity:box.dataset.mode==='custom'?Number(box.dataset.amount):NaN;
+  const funds=cash.checking+additional;
+  const x=payNowScenario(funds,owed,min,sum,keep,payday?.amount||0,entered===Infinity?Math.max(funds,0):entered,before);
+  box._scenario=x;
+  if(!box.querySelector('#paynow-amount')) box.innerHTML=`
+    <div class="nw-head"><h3 id="paynow-title">Plan a payment</h3><span class="nw-muted">One time</span></div>
+    <div class="paynow-cash"><span>Available checking</span><b id="paynow-cash"></b></div>
+    <details class="paynow-extra"><summary>Include other saved cash</summary><div class="paynow-line"><label for="paynow-additional">Not already in checking</label><input type="number" id="paynow-additional" min="0" max="1000000" step=".01" inputmode="decimal" enterkeyhint="done"></div><p class="nw-foot">Only include money you can actually use to pay cards. Avoid counting connected cash twice.</p></details>
+    <div class="paynow-entry"><label for="paynow-amount">Pay now</label><span class="paynow-input">$<input type="number" id="paynow-amount" min="0" step=".01" inputmode="decimal" enterkeyhint="done"></span></div>
+    <div class="money-adjust paynow-adjust"><button type="button" data-paynow="-50" aria-label="Decrease preview by 50 dollars">− $50</button><input type="range" id="paynow-slide" aria-label="One-time payment preview" min="0" step=".01"><button type="button" data-paynow="50" aria-label="Increase preview by 50 dollars">+ $50</button></div>
+    <div class="paynow-presets"><button type="button" data-paynow="protected">Keep bills + cushion</button><button type="button" data-paynow="all">Use all cash</button></div>
+    <div id="paynow-results" aria-live="polite"></div><details class="paynow-split"><summary>Effect on payoff plan</summary><div id="paynow-impact"></div></details><details class="paynow-split"><summary>Payment breakdown</summary><div id="paynow-split"></div></details>
+    <p class="nw-foot">Preview only. Savings are excluded unless you add spendable cash. Estimates assume no new spending or charges; check your bank before paying.</p>`;
+  const input=box.querySelector('#paynow-amount'),slide=box.querySelector('#paynow-slide');
+  box.querySelector('#paynow-cash').textContent=fmt(cash.checking);
+  const other=box.querySelector('#paynow-additional');if(document.activeElement!==other||updateOnly)other.value=additional.toFixed(2);
+  input.max=x.max; if(document.activeElement!==input||updateOnly)input.value=x.pay.toFixed(2);
+  slide.max=x.max;slide.value=x.pay;slide.setAttribute('aria-valuetext',fmt(x.pay));
+  box.querySelectorAll('[data-paynow]').forEach(b=>{const v=b.dataset.paynow;b.disabled=(v==='50'&&x.pay>=x.max)||(v==='-50'&&x.pay<=0);if(v==='all'||v==='protected')b.setAttribute('aria-pressed',String((v==='all'&&box.dataset.mode==='all')||(v==='protected'&&(!box.dataset.mode||box.dataset.mode==='protected'))));});
+  const day=payday?.when.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const nextText=payday?`After estimated paycheck · ${day}`:'No recurring paycheck detected';
+  const warn=x.minsLeft>.005?`<p class="nw-foot tone-warn">Still reserve ${fmt(x.minsLeft)} for unpaid card minimums.</p>`:'';
+  const cashWarn=x.beforePayday<-.005?`<p class="nw-foot tone-bad">Potential cash shortfall before ${payday?'payday':'the next 30 days end'}: ${fmt(-x.beforePayday)}. Cover bills before paying extra.</p>`:x.afterBills<keep-.005?`<p class="nw-foot tone-warn">This leaves less than your ${fmt(keep)} cushion after estimated bills and unpaid minimums.</p>`:'';
+  setHtmlIfChanged(box.querySelector('#paynow-results'),`
+    <div class="paynow-pair"><div><span>${additional?'Cash left':'Checking left'}</span><strong>${fmt(x.checkingLeft)}</strong></div><div><span>Card debt left</span><strong>${fmt(x.debtLeft)}</strong></div></div>
+    <div class="paynow-line"><span>Est. bills · next 30 days</span><b>−${fmt(sum)}</b></div>
+    <div class="paynow-line"><span>After bills & unpaid minimums</span><b class="${x.afterBills<0?'tone-bad':''}">${fmt(x.afterBills)}</b></div>
+    ${warn}${cashWarn}
+    <div class="paynow-next"><span>Estimated next extra payment<small>${nextText}</small></span><strong>${fmt(x.nextExtra)}</strong></div>
+    <p class="nw-foot">${payday?'Includes one estimated paycheck of '+fmt(payday.amount)+'. ':'No future income assumed. '}Keeps your ${fmt(keep)} cushion and reserves known minimums. Recheck after income arrives.</p>`);
+  const alloc=x.pay>=min-.005?calculateAllocation(x.pay,v2Strategy()):null;
+  const rows=alloc?.plan?.filter(p=>p.amount>.005)||[];
+  const budget=v2PlanBudget(),paid=cardFlowMonths(1)[0].paid;
+  const remaining=Math.min(x.debtLeft,Math.max(0,budget-paid-x.pay,x.minsLeft));
+  let impact='<p class="nw-muted">Cover the known minimums to estimate the revised payoff date.</p>';
+  if(x.pay<.005||alloc&&!alloc.error) {
+    const bal=Object.fromEntries(cards.map(c=>[c.id,Math.max(0,c.balance-(rows.find(p=>p.id===c.id)?.amount||0))]));
+    const original=v2Sim(budget,v2Strategy()),after=v2Sim(budget,v2Strategy(),{bal,ago:0,present:true});
+    const date=sim=>sim.months>=600?'Not within 50 years':sim.months===0?'Paid off now':v2MonthLabel(sim.months,true);
+    impact=`<div class="paynow-line"><span>Original payoff date</span><b>${date(original)}</b></div><div class="paynow-line"><span>With this payment</span><b>${date(after)}</b></div>${original.months<600&&after.months<600?`<div class="paynow-line"><span>Estimated interest saved</span><b class="tone-good">${fmt(Math.max(0,original.totalInterest-after.totalInterest))}</b></div>`:''}<p class="nw-foot">Assumes the existing ${fmt(budget)} monthly budget continues next month. Does not change that budget.</p>`;
+  }
+  setHtmlIfChanged(box.querySelector('#paynow-impact'),`<div class="paynow-line"><span>Left in this month's plan</span><b>${fmt(remaining)}</b></div>${impact}`);
+  setHtmlIfChanged(box.querySelector('#paynow-split'),x.pay<.005?'<p class="nw-muted">No payment selected.</p>':x.pay<min-.005?'<p class="nw-muted">This amount does not cover all known minimums. Check due dates before splitting it.</p>':rows.map(p=>`<div class="paynow-line"><span>${esc(p.name)}</span><b>${fmt(p.amount)}</b></div>`).join(''));
+}
+function setPayNow(box,mode,amount) {
+  if(!box||v2Hidden())return;
+  box.dataset.mode=mode;
+  if(mode==='custom')box.dataset.amount=String(amount);
+  renderPayNow(box,true);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-paynow]');if(!b)return;
+  const box=b.closest('.paynow-card'),kind=b.dataset.paynow;
+  setPayNow(box,['all','protected'].includes(kind)?kind:'custom',(box._scenario?.pay||0)+Number(kind));
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='paynow-slide')setPayNow(e.target.closest('.paynow-card'),'custom',Number(e.target.value));
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='paynow-additional'){const box=e.target.closest('.paynow-card');box.dataset.additional=String(Math.max(0,Math.min(1000000,Number(e.target.value)||0)));renderPayNow(box,true);}
+  if(e.target.id==='paynow-amount')setPayNow(e.target.closest('.paynow-card'),'custom',Math.max(0,Number(e.target.value)||0));
+});
+document.addEventListener('keydown',e=>{if(['paynow-amount','paynow-additional'].includes(e.target.id)&&e.key==='Enter')e.target.blur();});
+
 // Planner: the balance falling to zero, the monthly amount that drives it, this month's
 // payments as a list, and when each card is done.
 // The payoff list shows each card's date, or what is left on it after the month you drag to.
@@ -12783,7 +12902,7 @@ document.addEventListener('click', e => {
 
 // The monthly amount: type it or drag it. Built once, so redraws never take it from under a finger.
 function v2PlanPay(el, budget, floor, fin, least) {
-  if (!el.firstChild) el.innerHTML = `<div class="v2p-amt"><label for="v2p-amt">Monthly payment</label><span class="in">$<input type="number" id="v2p-amt" inputmode="numeric" min="1" step="1" aria-describedby="v2p-entry-hint"></span></div>
+  if (!el.firstChild) el.innerHTML = `<div class="v2p-amt"><label for="v2p-amt">Recurring monthly budget</label><span class="in">$<input type="number" id="v2p-amt" inputmode="numeric" min="1" step="1" aria-describedby="v2p-entry-hint"></span></div>
     <div class="money-adjust" aria-label="Adjust monthly payment"><button type="button" data-plan-adjust="-50" aria-label="Decrease monthly payment by 50 dollars">− $50</button><input type="range" id="v2p-slide" step="any" aria-label="Monthly payment"><button type="button" data-plan-adjust="50" aria-label="Increase monthly payment by 50 dollars">+ $50</button></div><div class="money-shortcuts"><span id="v2p-entry-hint">Tap amount to edit</span><button type="button" data-plan-adjust="min" class="nw-link"><span class="lo"></span></button><span class="hi" hidden></span></div><div class="v2p-gain" aria-live="polite"></div>`;
   const amt = el.querySelector('#v2p-amt'), sl = el.querySelector('#v2p-slide');
   amt.min=Math.max(1,floor);
@@ -12802,7 +12921,8 @@ function v2PlanPay(el, budget, floor, fin, least) {
 function renderV2Plan() {
   const box = document.getElementById('v2-plan');
   if (!box) return;
-  if (!box.querySelector('.v2p-body')) box.innerHTML = '<div class="v2p-body"></div><section class="v2p-scenario" aria-label="Payoff projection"><div class="v2p-top"></div><div class="v2p-pay"></div></section><div id="v2p-steps"></div>';
+  if (!box.querySelector('.v2p-body')) box.innerHTML = '<section class="paynow-card" aria-labelledby="paynow-title"></section><div class="v2p-body"></div><section class="v2p-scenario" aria-label="Payoff projection"><div class="v2p-top"></div><div class="v2p-pay"></div></section><div id="v2p-steps"></div>';
+  renderPayNow(box.querySelector('.paynow-card'));
   const top = box.querySelector('.v2p-top'), body = box.querySelector('.v2p-body'), payBox = box.querySelector('.v2p-pay'), steps = document.getElementById('v2p-steps');
   const budget = v2PlanBudget();
   const strategy = v2Strategy();
@@ -12823,7 +12943,7 @@ function renderV2Plan() {
     const at = Math.min(fin.months, parseInt(box.dataset.month, 10) || 0);
     box.dataset.month=String(at);
     box._plan = { fin, marks, least };
-    setHtmlIfChanged(top, `<div class="wt-hero-row"><div><p class="k">Estimated debt-free</p><p class="date">${fin.long}</p></div><span class="v2p-togo">${fmtDuration(fin.months)} to go</span></div>${v2PlanComparison(fin,least)}`);
+    setHtmlIfChanged(top, `<div class="wt-hero-row"><div><p class="k">Recurring plan · estimated debt-free</p><p class="date">${fin.long}</p></div><span class="v2p-togo">${fmtDuration(fin.months)} to go</span></div>${v2PlanComparison(fin,least)}`);
     setHtmlIfChanged(steps, v2PlanInspector(fin,marks,at));
   } else {
     setHtmlIfChanged(top, `<p class="k">Debt-free by</p><p class="date">Not with this amount</p>
@@ -12869,7 +12989,7 @@ function renderV2Plan() {
   const cashCheckOpen = body.querySelector('.wt-check')?.open || false;
   const pct = paid + total > .005 ? Math.round(paid / (paid + total) * 100) : 100;
   setHtmlIfChanged(body, `
-    <div class="v2p-month-head"><h3 id="v2-plan-title">${new Date().toLocaleDateString('en-US', { month: 'long' })} plan</h3><span class="v2p-month-state">${total > .005 ? 'In progress' : 'Complete'}</span></div>
+    <div class="v2p-month-head"><h3 id="v2-plan-title">${new Date().toLocaleDateString('en-US', { month: 'long' })} recurring plan</h3><span class="v2p-month-state">${total > .005 ? 'In progress' : 'Complete'}</span></div>
     <div class="v2p-month-value"><div><span>Remaining this month</span><strong>${fmt(total)}</strong></div><div class="v2p-month-paid"><span>Paid so far</span><b>${fmt(paid)}</b></div></div>
     <div class="v2p-prog" aria-hidden="true"><i style="width:${pct}%"></i></div>
     <div class="v2p-month-foot"><span>${pct}% of the plan covered</span><button type="button" class="nw-link" data-finance-outlook>Cash outlook ›</button></div>
@@ -13274,7 +13394,7 @@ function renderV2Once() {
   if (!out) return;
   const owed = totalOwed(), amount = Math.min(parseFloat(inp.value) || 0, owed), budget = v2PlanBudget();
   const sp = safeToPay();   // Safe to pay on Overview has its own slider
-  document.getElementById('v2-once').hidden = !(owed > 0.01) || !!(sp && !sp.stale && sp.amount >= 1);
+  document.getElementById('v2-once').hidden = !(owed > 0.01) || !!(sp && !sp.stale);
   if (!(amount >= 1)) { setHtmlIfChanged(out, '<p class="nw-muted">Type an amount to see what it changes.</p>'); return; }
   const to = v2SplitExtra(amount), bal = {}, after = {};
   cards.forEach(c => { bal[c.id] = Math.max(0, c.balance); const x = to.find(y => y.c.id === c.id); after[c.id] = Math.max(0, bal[c.id] - (x ? x.pay : 0)); });

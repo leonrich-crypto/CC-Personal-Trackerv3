@@ -214,7 +214,27 @@ for (const size of sizes) {
       cards.reverse().forEach(x => { x.balance = 50 - x.balance; }); if (looks() !== first) out.push('Sorting cards changed their pictures');
       cards.splice(0, cards.length, ...real); render();
       switchTab('planner');
-      if (q('#v2-plan').firstElementChild !== q('.v2p-body')) out.push('Monthly plan must appear first');
+      if (q('#v2-plan').firstElementChild !== q('.paynow-card')) out.push('One-time payment must appear first');
+      const cashCase=payNowScenario(2000,3000,200,700,300,1500,1000,400);
+      if(cashCase.pay!==1000||cashCase.checkingLeft!==1000||cashCase.debtLeft!==2000||cashCase.afterBills!==300||cashCase.nextExtra!==1500) out.push('One-time cash scenario math incorrect');
+      const allCase=payNowScenario(2000,3000,200,700,300,1500,9999,400);
+      if(allCase.pay!==2000||allCase.checkingLeft!==0||allCase.afterBills!==-700||allCase.nextExtra!==500||allCase.beforePayday>=0) out.push('All-checking scenario must show shortfall');
+      const under=payNowScenario(100,3000,200,700,300,0,50,700);
+      if(under.minsLeft!==150||under.nextExtra!==0) out.push('Unpaid minimums not reserved');
+      if(q('#paynow-amount')) {
+        const prev=v2PlanBudget(), box=q('.paynow-card');
+        q('[data-paynow=all]').click(); if(!near(box._scenario.pay,box._scenario.max))out.push('Use all checking did not reach its cap');
+        q('[data-paynow=protected]').click(); if(!near(box._scenario.pay,box._scenario.protectedPay))out.push('Protected payment did not reserve cash');
+        q('#paynow-amount').value='25.13';q('#paynow-amount').dispatchEvent(new Event('change',{bubbles:true}));
+        if(!near(box._scenario.pay,Math.min(25.13,box._scenario.max))||v2PlanBudget()!==prev)out.push('One-time payment changed the recurring plan or lost cents');
+        q('#paynow-additional').value='500.25';q('#paynow-additional').dispatchEvent(new Event('change',{bubbles:true}));
+        q('[data-paynow=all]').click();
+        if(!near(box._scenario.pay,Math.min(totalOwed(),Math.max(0,checkingNow().checking+500.25))))out.push('Additional saved cash not used correctly');
+        if(!q('#paynow-impact').textContent.includes('With this payment'))out.push('One-time payoff impact missing');
+        if(v2PlanBudget()!==prev)out.push('What-if changed recurring budget');
+        q('#paynow-additional').value='0';q('#paynow-additional').dispatchEvent(new Event('change',{bubbles:true}));
+        q('[data-paynow=protected]').click();
+      }
       if (q('.v2p-chart') || !q('.v2p-compare strong') || !q('#v2p-month')?.matches('select')) out.push('Payoff comparison or month selector missing');
       const breakdown = q('.v2p-breakdown');
       if (!breakdown || breakdown.open) out.push('Payment breakdown should start compact');

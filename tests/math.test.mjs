@@ -27,6 +27,9 @@ await page.evaluate(() => {
         if (!near(paid + end, owed + sim.totalInterest, 0.05 + owed * 1e-6)) return `${s}: paid ${paid} + left ${end} is not owed ${owed} + interest ${sim.totalInterest}`;
         if (sim.months < 600 && end > 0.05 * cards.length) return `${s}: finished with ${end} left`;
       }
+      const cash=Math.round(owed*x.share*100)/100, bill=125.37, keep=200, paycheck=900.42;
+      const scenario=payNowScenario(cash,owed,cards.reduce((a,c)=>a+minDueNow(c),0),bill,keep,paycheck,cash*x.share,50);
+      if(!near(scenario.checkingLeft+scenario.pay,cash)||!near(scenario.debtLeft+scenario.pay,owed)||scenario.pay<0||scenario.pay>Math.min(cash,owed)+.01||scenario.nextExtra>scenario.debtLeft+.01||scenario.nextExtra<0)return 'one-time scenario violates cash or debt conservation';
       const amount = Math.round(owed * x.share) / 100, open = Object.fromEntries(cards.map(c => [c.id, c.balance]));
       if (amount >= 1) for (const to of [v2SplitExtra(amount), safeSplit(amount, open)]) {
         const total = to.reduce((t, y) => t + y.pay, 0);
