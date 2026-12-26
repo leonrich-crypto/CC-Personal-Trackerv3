@@ -234,7 +234,12 @@ for (const size of sizes) {
         if(v2PlanBudget()!==prev)out.push('What-if changed recurring budget');
         q('#paynow-additional').value='0';q('#paynow-additional').dispatchEvent(new Event('change',{bubbles:true}));
         q('[data-paynow=protected]').click();
+        v2SetHidden(true);if(q('#paynow-amount')||q('#paynow-additional'))out.push('Payment inputs visible in privacy mode');
+        v2SetHidden(false);if(!q('#paynow-amount'))out.push('Payment preview did not return after privacy mode');
       }
+      if(!q('.v2p-recurring'))out.push('Recurring plan disclosure missing');
+      if(q('#paynow-impact')&&!q('#paynow-impact').closest('section'))out.push('Payment impact must be visible');
+      q('.v2p-recurring').open=true;
       if (q('.v2p-chart') || !q('.v2p-compare strong') || !q('#v2p-month')?.matches('select')) out.push('Payoff comparison or month selector missing');
       const breakdown = q('.v2p-breakdown');
       if (!breakdown || breakdown.open) out.push('Payment breakdown should start compact');
@@ -319,6 +324,11 @@ for (const size of sizes) {
     const bad = await page.evaluate(async () => {
       const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
       switchTab('trends');
+      if(!document.querySelector('#v2-chart-compare'))out.push('Comparison control missing');
+      if(v2ChartCompare)document.querySelector('#v2-chart-compare').click();
+      if(chart.data.datasets.filter(d=>['Plan','Last month'].includes(d.label)).some(d=>!d.hidden))out.push('Comparison lines visible by default');
+      document.querySelector('#v2-chart-compare').click();
+      if(!v2ChartCompare||chart.data.datasets.filter(d=>['Plan','Last month'].includes(d.label)).some(d=>d.hidden))out.push('Could not show comparison lines');
       for (const r of ['m', '90', '0']) {
         document.querySelector(`#trend-range [data-range="${r === '90' ? '90' : r}"]`).click();
         await wait(500);
@@ -330,6 +340,10 @@ for (const size of sizes) {
         if (r === '0' && plan.data[plan.data.length - 1] > 1) out.push('Plan line does not reach zero');
         if (r === 'm' && !chart.data.datasets.some(d => d.label === 'Last month')) out.push('No last month line');
       }
+      const monthStart=owedAt(new Date(new Date().getFullYear(),new Date().getMonth(),1));
+      if(Math.abs(Number(document.getElementById('nw-month').dataset.net)-(monthStart-totalOwed()))>.02)out.push('Monthly summary must use actual balance change');
+      document.querySelector('#v2-chart-compare').click();
+      if(v2ChartCompare||chart.data.datasets.filter(d=>['Plan','Last month'].includes(d.label)).some(d=>!d.hidden))out.push('Comparison did not hide');
       if (document.getElementById('nw-interest').hidden) out.push('Interest missing');
       if (!document.querySelector('#nw-spend .nw-cat .d')) out.push('No change per category');
       switchTab('overview'); openV2('layout');
@@ -499,14 +513,14 @@ for (const size of sizes) {
       if (!(q.days < p.days && q.interest < p.interest)) out.push('Paying extra should finish sooner and cost less');
       const legacyText = () => {
         const copy = document.body.cloneNode(true);
-        copy.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast').forEach(el => el.remove());
+        copy.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast, .paynow-card').forEach(el => el.remove());
         return copy.textContent;
       };
       const before = legacyText();
       v2SetHidden(true);
       if (!CSS.highlights.get('v2-money') || CSS.highlights.get('v2-money').size < 10) out.push('Amounts are not hidden');
       if (legacyText() !== before) out.push('Hiding amounts changed legacy page text');
-      for (const panel of document.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast')) {
+      for (const panel of document.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast, .paynow-card')) {
         if (/\$[\d,.]+/.test(panel.textContent)) out.push('New finance panel leaks amounts in privacy mode: ' + panel.id);
       }
       v2SetHidden(false);
