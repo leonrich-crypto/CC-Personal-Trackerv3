@@ -58,7 +58,7 @@ for (const size of sizes) {
   }
 
   // Sub-pages and Settings, then no broken values anywhere on screen.
-  for (const [tab, sel] of [['planner', '[data-v2-pview="cash"]'], ['rewards', '[data-v2-rwview], [data-v2-rview="cards"]'], ['overview', '#v2-gear']]) {
+  for (const [tab, sel] of [['planner', '[data-v2-pview="cash"]'], ['rewards', '[data-v2-rwview], [data-v2-rview="cards"]'], ['overview', '.sapphire-settings:visible, #v2-gear:visible']]) {
     await page.click(`.tab-btn[data-tab="${tab}"]:visible`);
     const el = page.locator(sel).last();
     if (await el.count() && await el.isVisible()) { await el.click(); await page.waitForTimeout(250); }
@@ -104,10 +104,33 @@ for (const size of sizes) {
       switchTab('overview'); render();
       const c = cards.find(x => x.balance > 0), face = q(`#nw-cards [data-nw-card="${c.id}"]`);
       face.click();
-      if (q('#v2-card').hidden || !near(num(q('.cp-bal').textContent), c.balance)) out.push('Card page is missing or shows the wrong balance');
+      if (q('#v2-card').hidden || !near(num(q('.cp-current').textContent), c.balance)) out.push('Card page is missing or shows the wrong balance');
       drag('cp-scrub', 5); if (q('.cp-day').textContent === 'Today') out.push('Dragging the card chart did nothing');
+      // Sapphire's current balance stays fixed while the chart scrubs; full activity stays on this card.
+      if (!near(num(q('.cp-current').textContent), c.balance) || !q('.cp-bal').textContent) out.push('Scrubbing replaced the current balance or lost the historical value');
+      const tx = bankData.transactions, acct = c.plaidAccountId;
+      try {
+        c.plaidAccountId = 'sapphire-test-account';
+        bankData.transactions = Array.from({length: 9}, (_, i) => ({accountId:c.plaidAccountId, date:localISO(new Date(Date.now()-i*864e5)),name:'Fixture purchase '+i,amount: i+1})).concat({accountId:'unrelated-test-account',date:localISO(new Date()),name:'Other card fixture',amount:1});
+        renderCardPage();
+        if(q('.cp-activity').querySelectorAll('li').length!==6 || !q('[data-cp=activity]')) out.push('Recent bank activity did not start compact');
+        else {q('[data-cp=activity]').click(); if(q('.cp-activity').querySelectorAll('li').length!==9 || q('.cp-activity').textContent.includes('Other card fixture') || q('#v2-card').hidden) out.push('Full bank activity lost card filtering');}
+      } finally { c.plaidAccountId=acct; bankData.transactions=tx; renderCardPage(); }
+      try {v2SetHidden(true); if(!q('#cp-scrub').disabled || getComputedStyle(q('.cp-plot')).visibility!=='hidden' || !document.documentElement.classList.contains('v2-hide')) out.push('Card page privacy mode exposes plot or slider');}
+      finally {v2SetHidden(false);}
+      if(q('#cp-scrub').disabled) out.push('Disabling privacy did not restore chart control');
+
       q('[data-cp="next"]').click(); if (q('#cp-name').textContent === c.name) out.push('Next card did nothing');
       q('[data-cp="close"]').click(); if (!q('#v2-card').hidden || document.body.classList.contains('v2-sheet-open')) out.push('Card page did not close');
+      // Payment logging uses the existing form, with the chosen card preselected.
+      openCardPage(c.id,face); q('[data-cp=payment]').click();
+      if(!document.body.classList.contains('log-sheet-open') || q('#card-select').value!==String(c.id) || q('#type-select').value!=='payment') out.push('Card log action lost the selected card or payment type');
+      q('.sapphire-log-close').click(); if(document.body.classList.contains('log-sheet-open') || !q('.wrap').contains(q('#manual-log-box'))) out.push('Log dialog did not restore the original form');
+      if(matchMedia('(min-width:1100px)').matches){
+        if(getComputedStyle(q('#tab-bar')).position!=='fixed' || !q('.sapphire-settings').getClientRects().length)out.push('Laptop sidebar is not visible');
+        q('[data-nav-action=calendar]').click(); if(!q('.u-cal.month'))out.push('Laptop calendar shortcut failed'); q('[data-toggle-dates]').click();
+      }
+
       const x = safeToPay();
       drag('v2s-slide', Math.round(x.amount / 20) * 10);
       const said = num(q('#v2s-pay').textContent), parts = [...document.querySelectorAll('#v2s-out .v2s-row .v')].reduce((t, e) => t + num(e.textContent), 0);
