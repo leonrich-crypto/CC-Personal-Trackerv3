@@ -88,6 +88,7 @@ Search by these names; line numbers drift.
 - `/disconnect` holds the sync lock, deletes that bank's balances and transactions (KV and synced data), and keeps the token if Plaid doesn't confirm. A bank a sync can't read keeps its last accounts with `staleSince`; use `checkingSeenAt()` for the age of the checking balance.
 - Reminders: autopay cards get one heads-up 3 days before (push and email), and an email 4 days after if the bank still shows it unpaid. "I paid" quiets both for 5 days except on the due day.
 - Add money (Cash on Overview, `cashAddForm()`/`saveCashAdd()`) writes to `reserves`, the same list as Planner's Set aside. `arriving: true` means the bank hasn't shown it yet: `arrivingCash()` counts it in Cash until a matching deposit appears, 7 days at most, and never in Safe to pay.
+- Copy for widget (Home, `#nw-widget`, `widgetData()`/`renderNwWidget()`): copies card balances (short names without digits, no $, under 100 characters) and total set-aside cash as plain text. Only the clipboard; no network. Its lines have no $, so hide-amounts covers them with a CSS rule.
 - Regular charges (`regularCharges()`, `#nw-subs` on Trends) is only a list; `usualBillsSoon()` is what Safe to pay holds back. Bills added by hand are `planPrefs.bills` (`{n, a, d}`), skipped when the bank already shows the same one.
 - `statementNudge()` (Credit used) and the Low rate ending box (60 days ahead) use the same dates as the push reminders.
 - Sections left open are remembered per device (`V2_FOLDS`, `cc-tracker-folds`).

@@ -654,6 +654,42 @@ for (const size of sizes) {
   }).catch(e => [`Money check could not run: ${e.message}`]);
   errors.push(...checks);
 
+  // Copy for widget: what lands on the clipboard, and which cards are in it
+  await page.evaluate(() => { v2SetHidden(false); switchTab('overview'); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } }); renderNwWidget(); });
+  const copied = {};
+  for (const k of ['balances', 'reserved']) {
+    await page.evaluate(() => { window.__copied = null; });
+    await page.locator(`[data-widget-copy="${k}"]`).click();
+    await page.waitForFunction(() => window.__copied !== null, null, { timeout: 3000 }).catch(() => {});
+    copied[k] = await page.evaluate(() => window.__copied);
+  }
+  errors.push(...await page.evaluate(copied => {
+    const out = [], keep = cards.slice(), keepR = reserves.slice(), wasDeleted = cardDeletions.slice();
+    const text = id => document.getElementById(id).textContent;
+    if (copied.balances !== text('wg-balances') || !copied.balances) out.push(`Copy balances copied "${copied.balances}"`);
+    if (copied.reserved !== text('wg-reserved') || !/^\d+\.\d\d$/.test(copied.reserved)) out.push(`Copy reserved copied "${copied.reserved}"`);
+    const set = (list, r) => { cards.splice(0, cards.length, ...list.map(([name, balance, more], i) => ({ ...keep[0], id: 'w' + i, name, balance, ...more }))); reserves.splice(0, reserves.length, ...r); return widgetData(); };
+    try {
+      let d = set([['Chase Sapphire 1234', 513.78], ['American Express Blue Cash ••1001', 240], ['Discover it', 90], ['Citi', 0], ['Apple Card', -5], ['Old Card', 50, { archived: true }], ['Gone Card', 60, { deleted: true }]], [{ amount: 700 }, { amount: -50 }, { amount: 99, deleted: true }]);
+      if (d.line !== 'Chase 513.78, Amex 240, Discover 90') out.push(`Widget line is "${d.line}"`);
+      if (d.reservedText !== '650.00' || d.owed !== 843.78 || d.left !== 193.78) out.push(`Widget totals are ${JSON.stringify(d)}`);
+      cardDeletions.push({ id: 'w0', deleted: true }); if (/Chase/.test(widgetData().line)) out.push('Widget line shows a deleted card'); cardDeletions.pop();
+      d = set([['Chase Freedom 5555', 20], ['Chase Sapphire 1234', 10], ['Chase', 5]], [{ amount: 100 }]);
+      if (d.line !== 'Chase Freedom 20, Chase Sapphire 10, Chase 5' || d.left !== 0) out.push(`Two Chase cards read "${d.line}"`);
+      for (const n of [6, 8, 10, 12]) {
+        d = set(Array.from({ length: n }, (_, i) => [`Capital One Venture ${i}234`, 1234.56 + i]), []);
+        const names = d.line.split(', ').map(x => x.replace(/ [\d.]+$/, ''));
+        if (d.line.length >= 100 && !d.tooLong) out.push(`${n} cards make ${d.line.length} characters`);
+        if (n < 11 && d.tooLong) out.push(`${n} cards don't fit`);
+        if (names.length !== n || new Set(names).size !== n || names.some(x => /\d/.test(x)) || d.line.includes('$')) out.push(`${n} cards read "${d.line}"`);
+      }
+    } finally { cards.splice(0, cards.length, ...keep); reserves.splice(0, reserves.length, ...keepR); cardDeletions.splice(0, cardDeletions.length, ...wasDeleted); renderNwWidget(); }
+    if (document.documentElement.classList.contains('v2')) {
+      v2SetHidden(true); if (getComputedStyle(document.getElementById('wg-balances')).visibility !== 'hidden') out.push('Widget amounts show while amounts are hidden'); v2SetHidden(false);
+    }
+    return out;
+  }, copied));
+
   const hostList = [...new Set(network)];
   console.log(`${size.name}: tabs ${tabs.join(', ')}${hostList.length ? ` | unreachable: ${hostList.join(', ')}` : ''}`);
   if (errors.length) {

@@ -2919,6 +2919,21 @@ html.v2 body #strategy-box {margin:12px 0!important}
 html.v2 body [data-tab-panel=planner] > .v2-pseg {margin-bottom:12px}
 @media(min-width:900px){html.v2 body #v2-plan .v2p-b {margin-top:0}}
 @media(max-width:359px){html.v2 body #v2-plan .v2p-key{font-size:12px;gap:6px}html.v2 body #v2-plan .v2p-gain span+span{padding-left:8px}html.v2 body #v2-plan .v2p-gain b{font-size:15px}html.v2 body #v2-plan .v2p-row{gap:8px}html.v2 body #v2-plan .v2p-row .n{white-space:normal}}
+/* Copy for widget */
+body #nw-widget .wg-row {display:grid;grid-template-columns:minmax(0,1fr) 136px;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--v2-line,var(--border))}
+body #nw-widget .wg-k {grid-column:1;font-size:13px;color:var(--text-secondary)}
+body #nw-widget .wg-v {grid-column:1;margin:0;font-size:15px;line-height:1.4;color:var(--text-primary);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+body #nw-widget .wg-row button {grid-column:2;grid-row:1 / span 2;width:100%;min-height:44px;margin:0;padding:0 6px!important;font-size:14px!important;text-align:center;white-space:nowrap}
+@media(max-width:359px){body #nw-widget .wg-row {grid-template-columns:minmax(0,1fr) 122px}}
+body #nw-widget .wg-sum {margin:0;padding-top:10px;border-top:1px solid var(--v2-line,var(--border));display:grid;gap:6px}
+body #nw-widget .wg-sum div {display:flex;justify-content:space-between;gap:12px;font-size:15px}
+body #nw-widget dt {color:var(--text-secondary)}
+body #nw-widget dd {margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+body #nw-widget :is(.wg-note,.wg-live.show) {margin:8px 0 0;font-size:13px;color:var(--text-secondary)}
+body #nw-widget .wg-live:not(.show) {position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* These lines have no $ sign, so the hide-amounts button needs its own rule */
+html.v2-hide body #nw-widget .wg-v {visibility:hidden;position:relative}
+html.v2-hide body #nw-widget .wg-v::after {content:'Hidden';visibility:visible;position:absolute;left:0;top:0;color:var(--text-muted)}
 html.v2 body #v2-debt .chart-block {background:transparent!important;border:0!important;padding:0!important}
 html.v2 body #v2-rw #rw-months {margin:0!important}
 html.v2 body #v2-rw .v2rw-rail {gap:10px}
@@ -3474,6 +3489,7 @@ html.v2-hide .v2p-pay :is(.payment-stepper,.payment-presets,.payment-hint){visib
   <section class="nw-card" id="nw-flow" aria-labelledby="nw-flow-title"></section>
   <section class="nw-card" id="nw-cards" aria-labelledby="nw-cards-title"></section>
   <section class="nw-card nw-tip" id="nw-tip"></section>
+  <section class="nw-card" id="nw-widget" aria-labelledby="nw-widget-title" hidden></section>
   </div>
 
   <div class="tiles" id="overview-tiles"></div>
@@ -6947,10 +6963,97 @@ function v2Greeting(now = new Date()) {
 }
 
 function renderNw() {
-  [renderNwGreeting, renderNwMonth, renderNwScore, renderNwProgress, renderNwRecapLink, renderNwCredit, renderNwCash, renderNwSpend, renderNwFlow, renderNwCards, renderNwTip].forEach(f => {
+  [renderNwGreeting, renderNwMonth, renderNwScore, renderNwProgress, renderNwRecapLink, renderNwCredit, renderNwCash, renderNwSpend, renderNwFlow, renderNwCards, renderNwTip, renderNwWidget].forEach(f => {
     try { f(); } catch (e) { console.warn('Overview block failed', f.name, e); }
   });
 }
+
+// ---- Copy for widget: two plain lines to paste into a phone widget. Nothing is sent anywhere. ----
+const WIDGET_MAX = 99;   // under 100 characters
+const WIDGET_BRANDS = [[/\b(amex|american express)\b/i, 'Amex'], [/\bcapital one\b/i, 'Capital One'], [/\bbank of america\b|\bbofa\b/i, 'BofA'], [/\bwells fargo\b/i, 'Wells Fargo'],
+  [/\bu\.?s\.? bank\b/i, 'US Bank'], [/\bbest buy\b/i, 'Best Buy'], [/\bchase\b/i, 'Chase'], [/\bciti(bank)?\b/i, 'Citi'], [/\bdiscover\b/i, 'Discover'], [/\bapple\b/i, 'Apple'], [/\bbarclays\b/i, 'Barclays'],
+  [/\bsynchrony\b/i, 'Synchrony'], [/\bpaypal\b/i, 'PayPal'], [/\bamazon\b/i, 'Amazon'], [/\btarget\b/i, 'Target'], [/\bcostco\b/i, 'Costco']];
+// Letters only, so card endings never get copied
+function widgetWords(name) {
+  return String(name || '').replace(/\S*\p{N}\S*/gu, ' ').replace(/[^\p{L}&.'\- ]+/gu, ' ').split(/\s+/)
+    .filter(w => /\p{L}/u.test(w) && !/^(card|credit|the|visa|mastercard|ending|in|from|by)$/i.test(w));
+}
+function widgetNames(list) {
+  const parts = list.map(c => {
+    const clean = String(c.name || '').replace(/[\p{N}]+/gu, ' '), brand = WIDGET_BRANDS.find(([re]) => re.test(clean));
+    if (brand) return { short: brand[1], rest: widgetWords(clean.replace(brand[0], ' ')) };
+    const w = widgetWords(c.name);
+    return { short: w.slice(0, 2).join(' ') || 'Card', rest: w.slice(2) };
+  });
+  const same = parts.map(a => parts.filter(b => b.short === a.short).length > 1);
+  return parts.map((a, i) => same[i] && a.rest.length ? `${a.short} ${a.rest[0]}` : a.short);
+}
+// Two cards must never read the same: Chase, Chase B
+function widgetUnique(names) {
+  const seen = new Set();
+  return names.map(n => {
+    let out = n;
+    for (let k = 1; seen.has(out.toLowerCase()) && k < 26; k++) out = `${n} ${String.fromCharCode(65 + k)}`;
+    seen.add(out.toLowerCase());
+    return out;
+  });
+}
+function widgetData() {
+  const cents = n => Math.round((Number(n) || 0) * 100) / 100;
+  const list = cards.filter(c => !c.deleted && !c.archived && !isCardDeleted(c.id) && cents(c.balance) > 0).sort((a, b) => b.balance - a.balance);
+  const names = widgetNames(list), amt = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
+  const join = (max, show) => { const u = widgetUnique(names.map(n => n.slice(0, max).trim())); return list.map((c, i) => `${u[i]} ${show(cents(c.balance))}`).join(', '); };
+  // Too long: shorten the names first, then leave off cents
+  let line = join(24, amt), rounded = false;
+  for (const max of [14, 10, 8, 6, 5, 4, 3]) { if (line.length <= WIDGET_MAX) break; line = join(max, amt); }
+  if (line.length > WIDGET_MAX) { rounded = true; for (const max of [6, 4, 3, 2, 1]) { line = join(max, n => String(Math.max(1, Math.round(n)))); if (line.length <= WIDGET_MAX) break; } }
+  const owed = cents(list.reduce((s, c) => s + cents(c.balance), 0));
+  const reserved = Math.max(0, cents(reserves.filter(r => !r.deleted).reduce((s, r) => s + r.amount, 0)));
+  return { line, rounded, tooLong: line.length > WIDGET_MAX, owed, reserved, reservedText: reserved.toFixed(2), left: Math.max(0, cents(owed - reserved)) };
+}
+let widgetSaid = null, widgetTimer = 0;
+function renderNwWidget() {
+  const box = document.getElementById('nw-widget');
+  if (!box) return;
+  box.hidden = !cards.some(c => !c.deleted && !c.archived);
+  if (box.hidden) return;
+  if (!box.firstElementChild) {   // built once, so a redraw never takes a button from under a finger
+    const row = (k, label) => `<div class="wg-row"><span class="wg-k" id="wg-${k}-k">${label}</span><p class="wg-v" id="wg-${k}"></p><button type="button" class="v2-score-btn" data-widget-copy="${k}">Copy ${k}</button></div>`;
+    box.innerHTML = `<div class="nw-head"><h3 id="nw-widget-title">Copy for widget</h3></div>${row('balances', 'Balances')}${row('reserved', 'Reserved')}
+      <dl class="wg-sum"><div><dt>Total owed</dt><dd id="wg-owed"></dd></div><div><dt>Still not covered</dt><dd id="wg-left"></dd></div></dl><p class="wg-note" id="wg-note" hidden></p><p class="wg-live" id="wg-live" role="status"></p>`;
+  }
+  const d = widgetData(), put = (id, t) => { const el = document.getElementById(id); if (el.textContent !== t) el.textContent = t; };
+  put('wg-balances', d.line || 'No card balances'); put('wg-reserved', d.reservedText);
+  put('wg-owed', fmt(d.owed)); put('wg-left', fmt(d.left));
+  document.getElementById('wg-left').className = d.left > 0 ? '' : 'tone-good';
+  const note = d.tooLong ? 'Too many cards to fit under 100 characters.' : d.rounded ? 'Rounded to whole dollars to fit under 100 characters.' : '';
+  put('wg-note', note); document.getElementById('wg-note').hidden = !note;
+  box.querySelectorAll('[data-widget-copy]').forEach(b => {
+    const k = b.dataset.widgetCopy, t = widgetSaid && widgetSaid.k === k ? (widgetSaid.ok ? 'Copied' : 'Couldn’t copy') : `Copy ${k}`;
+    if (b.textContent !== t) b.textContent = t;
+    b.disabled = k === 'balances' && (!d.line || d.tooLong);
+  });
+}
+async function widgetCopyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const back = document.activeElement, t = document.createElement('textarea');
+  t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  t.remove(); if (back && back.focus) back.focus({ preventScroll: true });
+  return ok;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-widget-copy]');
+  if (!b || b.disabled) return;
+  const k = b.dataset.widgetCopy, d = widgetData();
+  const ok = await widgetCopyText(k === 'balances' ? d.line : d.reservedText);
+  widgetSaid = { k, ok }; renderNwWidget();
+  document.getElementById('wg-live').textContent = ok ? `Copied ${k}` : 'Couldn’t copy. Press and hold the text to copy it.';
+  document.getElementById('wg-live').classList.toggle('show', !ok);
+  clearTimeout(widgetTimer);
+  widgetTimer = setTimeout(() => { widgetSaid = null; renderNwWidget(); const l = document.getElementById('wg-live'); if (l && !l.classList.contains('show')) l.textContent = ''; }, 2000);
+});
 
 document.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go-tab]');
@@ -10002,7 +10105,7 @@ function setSyncConfig(cfg) {
 
 // What each tab can show, hide and reorder (new look). [id, name, CSS selector, always on]
 const V2_LAYOUT = {
-  overview: { name: 'Home', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['all', 'Card details', '#nw-allcards']] },
+  overview: { name: 'Home', move: true, items: [['cards', 'Your cards', '#nw-cards'], ['due', 'Due soon', '#upcoming-banner', true], ['safe', 'Safe to pay now', '#v2-safe'], ['cash', 'Cash', '#nw-cash'], ['month', 'Month so far', '#v2-month-link'], ['widget', 'Copy for widget', '#nw-widget'], ['all', 'Card details', '#nw-allcards']] },
   trends: { name: 'Trends', move: true, items: [['debt', 'Balance history', '#v2-debt'], ['flow', 'Balance changes', '#nw-month'], ['spend', 'Spending', '#nw-spend'], ['subs', 'Regular charges', '#nw-subs'], ['interest', 'Interest charged', '#nw-interest'], ['recap', 'Monthly recap', '#nw-recap-link'], ['credit', 'Credit used', '#nw-credit'], ['score', 'Credit score', '#nw-score'], ['more', 'More detail', '#overview-more']] },
   rewards: { name: 'Rewards', move: false, items: [['months', 'Earned each month', '#v2-rw > #rw-months'], ['check', 'Card check', '#v2-rw > .v2rw-check'], ['best', 'Which card to use', '#v2-rw > .v2rw-best'], ['bycard', 'By card', '#v2-rw > .v2rw-cards'], ['miles', 'Miles and points', '#loyalty-box'], ['recent', 'Recent activity', '#rw-activity']] }
 };
@@ -13977,6 +14080,7 @@ if (V2) {
       ml.type = 'button'; ml.id = 'v2-month-link'; ml.className = 'nw-card'; ml.hidden = true;
       ml.addEventListener('click', () => { document.querySelector('.tab-btn[data-tab="trends"]').click(); });
       grid.appendChild(ml);
+      const wg = document.getElementById('nw-widget'); if (wg) grid.appendChild(wg);
       const tb = document.querySelector('#trend-range');
       if (tb && !document.getElementById('v2-bycard')) {
         const b = document.createElement('button');
