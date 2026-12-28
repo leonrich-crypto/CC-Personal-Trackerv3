@@ -25,6 +25,8 @@ jobs:
         run: node tests/cc-reminder.test.mjs
       - name: Push Worker tests (fake push service)
         run: node tests/cc-push.test.mjs
+      - name: Widget Worker and iPhone widget tests (fake database)
+        run: node tests/cc-widget.test.mjs
       - name: Install browser
         run: |
           npm i --no-save --no-package-lock --ignore-scripts playwright@1 axe-core@4.14.1 fast-check@5.0.1
