@@ -56,3 +56,5 @@ details.fold{margin-top:14px}details.fold>summary{display:flex;justify-content:s
 @media(max-width:760px){#say{bottom:calc(74px + env(safe-area-inset-bottom))}.full{width:100%;margin-top:14px}.iss a.bt{align-self:center}details.fold>summary{display:flex}.act{padding:0 14px 14px}.sys{margin:0 14px 14px}}
 @media(max-width:1040px){.m0{display:none}}
 main:focus,main:focus-visible{outline:0}dd small{display:block;color:var(--t2)}td small{overflow-wrap:anywhere}
+dl>div{min-width:0}dd,dt,td,th{overflow-wrap:anywhere}
+@media(max-width:760px){td .st,th{white-space:normal}td,th{padding-left:10px;padding-right:10px}td:first-child,th:first-child{padding-left:14px}td:last-child,th:last-child{padding-right:14px}}

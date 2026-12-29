@@ -56,6 +56,8 @@ async function open(site, width, theme, { signedIn = true } = {}) {
 const w = await busy(), site = await serve(w);
 await Promise.all([[1440, 'dark'], [1440, 'light'], [768, 'dark'], [390, 'dark'], [390, 'light'], [320, 'light']].map(async ([width, theme]) => {
   const { page, errors, ctx } = await open(site, width, theme);
+  // Another device can have a wider font, so the narrow layouts are checked with one.
+  if (width === 768 || width === 320 || theme === 'light' && width === 390) await page.evaluate(() => { document.body.style.letterSpacing = '.045em'; });
   for (const p of PAGES) {
     await page.evaluate((h) => { location.hash = h; }, p); await page.waitForFunction((h) => document.querySelector(`[aria-current=page][href="#${h}"]`) && document.querySelector('#main .page'), p); await page.waitForTimeout(120);
     if (p === 'agents') await page.locator('details.run summary').first().click();
