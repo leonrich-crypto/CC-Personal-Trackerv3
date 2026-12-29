@@ -3,6 +3,8 @@ const MODEL = '@cf/meta/llama-3.1-8b-instruct';
 const APP_ORIGIN = 'https://leonrich-crypto.github.io';
 const SEED_URL = APP_ORIGIN + '/CC-Personal-Trackerv3/rewards-offers.json';
 const KEY = 'public-offers-v1';
+const MANUAL_KEY = 'manual-scan-last-start-v1';
+const MANUAL_COOLDOWN_MS = 15*60*1000;
 const SOURCES = [
   {id:'hyatt',program:'World of Hyatt',category:'hotel',url:'https://world.hyatt.com/content/gp/en/offers.html'},
   {id:'hilton',program:'Hilton Honors',category:'hotel',url:'https://www.hilton.com/en/p/hilton-sale/'},
@@ -167,14 +169,58 @@ async function scanOne(env,source,now=new Date(),fetcher=fetch){
   }
   await env.REWARDS_KV.put(KEY,JSON.stringify(next));
   console.log(JSON.stringify({event:'rewards-scan',source:source.id,success,offer_count:next.offers.length}));
-  return {success,offer_count:next.offers.length};
+  return {success,offer_count:next.offers.length,verified:success?next.sources[source.id].verified:0};
 }
 function json(body,status=200){
   return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':APP_ORIGIN,'X-Content-Type-Options':'nosniff'}});
 }
+// A separate Worker-hosted form keeps the scan key out of the public financial app.
+const manualEnabled=env=>typeof env.MANUAL_SCAN_KEY==='string'&&env.MANUAL_SCAN_KEY.length>=32;
+const escHtml=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+function manualPage(env,message='',status=200){
+  const enabled=manualEnabled(env);
+  const options=SOURCES.map(s=>'<option value="'+s.id+'">'+escHtml(s.program)+'</option>').join('');
+  const form=enabled?'<form method="post" action="/scan"><label for="source">Public source</label><select id="source" name="source"><option value="auto">Next unchecked source</option>'+options+'</select><label for="key">Scan key</label><input id="key" name="key" type="password" required maxlength="256" autocomplete="off" spellcheck="false"><button type="submit">Start scan</button></form>':'<p>Manual scanning is not set up yet. Add the MANUAL_SCAN_KEY secret in Cloudflare.</p>';
+  const body='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rewards scan</title><style>html{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:460px;margin:48px auto;padding:0 20px;line-height:1.5}h1{font-size:26px;margin-bottom:8px}label,select,input,button{display:block;width:100%;box-sizing:border-box;font:inherit}label{margin-top:18px;font-weight:600}select,input,button{min-height:46px;border:1px solid #8795a5;border-radius:10px;padding:10px;margin:6px 0 12px}button{background:#86cef2;color:#142534;font-weight:700;border:0}a{color:inherit}p{overflow-wrap:anywhere}</style><main><h1>Scan rewards offers</h1><p>Check one official public source now. Automatic scans continue hourly.</p>'+ (message?'<p role="status">'+escHtml(message)+'</p>':'')+form+'<p>One manual scan every 15 minutes. Scheduled scans take priority.</p><p><a href="'+APP_ORIGIN+'/CC-Personal-Trackerv3/">Back to your tracker</a> · <a href="/health">Scan status</a></p></main></html>';
+  return new Response(body,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}});
+}
+async function matchingKey(provided,secret){
+  if(typeof provided!=='string'||provided.length>256)return false;
+  const encoder=new TextEncoder(),key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+  const expected=await crypto.subtle.sign('HMAC',key,encoder.encode(secret));
+  return crypto.subtle.verify('HMAC',key,expected,encoder.encode(provided));
+}
+async function manualScan(request,env,now=new Date(),fetcher=fetch){
+  if(!manualEnabled(env))return manualPage(env,'Manual scanning is disabled.',503);
+  if(request.headers.get('Origin')!==new URL(request.url).origin)return manualPage(env,'Open the scan page directly and try again.',403);
+  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/x-www-form-urlencoded'))return manualPage(env,'Invalid submission.',400);
+  // Read at most 2 KB plus one byte; no arbitrary URLs or account data are accepted.
+  const raw=await boundedText(request,2049);
+  if(raw.length>2048)return manualPage(env,'Invalid submission.',400);
+  const fields=new URLSearchParams(raw);
+  if(!await matchingKey(fields.get('key'),env.MANUAL_SCAN_KEY))return manualPage(env,'Incorrect scan key.',403);
+  const requested=fields.get('source');
+  if(requested!=='auto'&&!SOURCES.some(s=>s.id===requested))return manualPage(env,'Unknown source.',400);
+  const minute=now.getUTCMinutes();
+  if(minute>=12&&minute<=22)return manualPage(env,'An automatic scan is due around this time. Try again after minute 22 of the hour.',429);
+  const previous=Number(await env.REWARDS_KV.get(MANUAL_KEY));
+  if(previous>0&&now.getTime()-previous<MANUAL_COOLDOWN_MS)return manualPage(env,'Manual scan cooldown. Try again in '+Math.ceil((MANUAL_COOLDOWN_MS-(now.getTime()-previous))/60000)+' minutes.',429);
+  const state=await readState(env);
+  const source=requested==='auto'?[...SOURCES].sort((a,b)=>(Date.parse(state?.sources?.[a.id]?.last_attempt)||0)-(Date.parse(state?.sources?.[b.id]?.last_attempt)||0))[0]:SOURCES.find(s=>s.id===requested);
+  // KV is eventually consistent: this is a best-effort cooldown, not a distributed lock.
+  await env.REWARDS_KV.put(MANUAL_KEY,String(now.getTime()),{expirationTtl:900});
+  const result=await scanOne(env,source,now,fetcher);
+  return manualPage(env,result.success?source.program+': scan finished. '+result.verified+' verified offers found. Return to Rewards and tap Refresh offers.':source.program+': source unavailable. Existing offers were retained.',result.success?200:502);
+}
+
 const worker={
   async fetch(request,env){
     const u=new URL(request.url);
+    if(u.pathname==='/scan'){
+      if(request.method==='GET')return manualPage(env);
+      if(request.method!=='POST')return json({error:'Method not allowed'},405);
+      try{return await manualScan(request,env);}catch{return manualPage(env,'Scan failed. Existing offers were retained.',503);}
+    }
     if(request.method!=='GET')return json({error:'Method not allowed'},405);
     if(!['/offers','/health'].includes(u.pathname))return json({error:'Not found'},404);
     try{
@@ -184,7 +230,7 @@ const worker={
       if(!independent||!state.checked_at)return json({error:'Waiting for first independent scan'},503);
       const today=localDay(new Date());
       const sourceStatus=Object.entries(state.sources||{}).map(([id,s])=>({id,status:s.status,last_attempt:s.last_attempt}));
-      return json({version:1,checked_at:state.checked_at,offers:activeFilter(state.offers,today),source:'cloudflare',source_status:sourceStatus});
+      return json({version:1,checked_at:state.checked_at,offers:activeFilter(state.offers,today),source:'cloudflare',source_status:sourceStatus,manual_scan:manualEnabled(env)});
     }catch{return json({error:'Rewards temporarily unavailable'},503);}
   },
   async scheduled(controller,env,ctx){
@@ -195,4 +241,4 @@ const worker={
   }
 };
 export default worker;
-export {SOURCES,MODEL,localDay,validateCandidate,activeFilter,mergeOffers,scanOne,selectText,textFromHtml};
+export {SOURCES,MODEL,localDay,validateCandidate,activeFilter,mergeOffers,scanOne,selectText,textFromHtml,manualScan};
