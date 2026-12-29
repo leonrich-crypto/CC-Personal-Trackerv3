@@ -27,7 +27,7 @@ try{
   await page.route('**/rewards-worker.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({version:1,endpoint:workerEnabled?'https://rewards-agent.test.workers.dev/offers':null})}));
   await page.route('https://rewards-agent.test.workers.dev/offers',route=>{workerCalls++;
     assert.equal(route.request().headers().authorization,undefined);
-    return route.fulfill({status:workerFail?503:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({...feed,source:'cloudflare'})});
+    return route.fulfill({status:workerFail?503:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({...feed,source:'cloudflare',manual_scan:true})});
   });
   await page.goto(url);await page.waitForFunction(()=>document.documentElement.classList.contains('v2-ready'));
   assert.equal(await page.evaluate(async()=>{try{await fetch('/private');return false;}catch{return true;}}),true,'demo private requests remain blocked');
@@ -52,14 +52,22 @@ try{
   await page.waitForFunction(()=>document.querySelector('#rewards-public-panel .rw-offer-status').textContent.includes('Could not refresh'));
   await page.locator('[data-rw-filter=all]').click();
   assert.equal(await page.locator('#rewards-public-panel article').count(),2);
-  if(width===390){
+  {
     fail=false;workerEnabled=true;
     await page.locator('[data-rw-refresh]').click();
     await page.waitForFunction(()=>document.querySelector('#rewards-public-panel .rw-offer-status').textContent.includes('Independent agent'));
     assert.equal(workerCalls,1);
+    assert.equal(await page.locator('[data-rw-scan]').getAttribute('href'),'https://rewards-agent.test.workers.dev/scan');
+    assert.equal(await page.locator('[data-rw-scan]').getAttribute('target'),'_blank');
+    for(const theme of ['dark','light']){
+      await page.evaluate(t=>setV2Theme(t),theme); await page.waitForTimeout(400);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      assert.deepEqual(await page.evaluate(async()=> (await axe.run('#rewards-public-panel',{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))),[]);
+    }
     workerFail=true;
     await page.locator('[data-rw-refresh]').click();
     await page.waitForFunction(()=>document.querySelector('#rewards-public-panel .rw-offer-status').textContent.includes('Backup feed'));
+    assert.equal(await page.locator('[data-rw-scan]').count(),0);
     assert.equal(await page.locator('#rewards-public-panel article').count(),2);
   }
   await page.locator('[data-v2-rwview=earned]').click();
