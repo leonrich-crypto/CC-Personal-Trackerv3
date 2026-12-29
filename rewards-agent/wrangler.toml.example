@@ -1,0 +1,17 @@
+name = "rewards-agent"
+main = "worker.mjs"
+compatibility_date = "2026-12-28"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "REWARDS_KV"
+id = "REPLACE_WITH_YOUR_NEW_REWARDS_KV_NAMESPACE_ID"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[observability]
+enabled = true
