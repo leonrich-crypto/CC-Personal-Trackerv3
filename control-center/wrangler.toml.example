@@ -1,15 +1,16 @@
 # Copy to wrangler.toml and fill in the database id. No secrets go in this file.
 name = "control-center"
-main = "src/index.mjs"
+main = "worker.mjs"
 compatibility_date = "2026-08-01"
 workers_dev = true
 preview_urls = false   # preview addresses would sit outside the sign-in
 keep_vars = true       # keep the settings saved in Cloudflare
 
-[assets]
-directory = "./public"
-binding = "ASSETS"
-run_worker_first = true   # the sign-in check runs before any file is served
+# The page files are packed inside the Worker, behind the sign-in check.
+[[rules]]
+type = "Text"
+globs = ["**/public/*"]
+fallthrough = false
 
 [[d1_databases]]
 binding = "DB"

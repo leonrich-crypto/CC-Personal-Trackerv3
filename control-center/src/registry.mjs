@@ -10,7 +10,7 @@ export const WORKERS = {
     needs: ['ALLOWED_ORIGIN', 'APP_SECRET', 'PUSH_KV', 'VAPID_PRIVATE_KEY', 'VAPID_PUBLIC_KEY', 'VAPID_SUBJECT'] },
   'rewards-agent': { label: 'Rewards Agent', file: 'rewards-agent/worker.mjs', crons: ['17 * * * *'], needs: ['AI', 'REWARDS_KV'] },
   'control-center': { label: 'This dashboard', file: 'control-center/src', crons: ['*/15 * * * *'],
-    needs: ['ALLOWED_EMAIL', 'ASSETS', 'BANKS', 'CF_API_TOKEN', 'DB', 'POLICY_AUD', 'REWARDS', 'TEAM_DOMAIN'] }
+    needs: ['ALLOWED_EMAIL', 'BANKS', 'CF_API_TOKEN', 'DB', 'POLICY_AUD', 'REWARDS', 'TEAM_DOMAIN'] }
 };
 
 // Free plan allowances, from Cloudflare's and Supabase's published limits (checked December 2026).

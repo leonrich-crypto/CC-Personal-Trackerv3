@@ -11,6 +11,7 @@ A private page that watches the tracker's Workers, AI agent, bank connections, d
 
 | Path | What it is |
 |---|---|
+| `worker.mjs` | What gets deployed: the code below with the page files packed inside |
 | `src/index.mjs` | Routes and actions |
 | `src/auth.mjs` | Checks the Cloudflare Access sign-in on every request |
 | `src/guard.mjs` | Security headers, rate limits, one-use action tokens, audit and refused requests |
