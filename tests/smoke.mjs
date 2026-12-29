@@ -224,6 +224,19 @@ for (const size of sizes) {
       if(q('#paynow-amount')) {
         const prev=v2PlanBudget(), box=q('.paynow-card');
         if(q('#paynow-slide')||q('.paynow-card input[type=range]'))out.push('One-time payment still has a slider');
+        const editor=q('#paynow-editor'),original=box._scenario.pay;
+        if(editor.open||!q('[data-ab-open]')||!q('.ab-rail'))out.push('New payment preview layout missing');
+        q('[data-ab-open]').click();if(!editor.open)out.push('Payment editor did not open');
+        q('[data-paynow=pct50]').click();q('[data-ab-cancel]').click();
+        if(editor.open||!near(box._scenario.pay,original))out.push('Cancel did not restore original preview');
+        q('[data-ab-open]').click();
+        const alloc=paymentCashAllocation(2400,1000,450,0,300);
+        if(alloc.payment!==1000||alloc.obligations!==450||alloc.cushion!==300||alloc.unassigned!==650)out.push('Cash allocation math incorrect');
+        const short=paymentCashAllocation(200,150,100,50,100);
+        if(short.obligations!==50||short.unfundedBills!==100||short.cushion!==0||short.unassigned!==0||short.unfundedCushion!==100)out.push('Cash allocation shortfall incorrect');
+        const zero=paymentCashAllocation(-100,0,25,15,200);
+        if(zero.cash||zero.payment||zero.obligations||zero.cushion||zero.unassigned||zero.unfundedBills!==40)out.push('Negative cash became available');
+
         for(const pct of [25,50,75]){
           const preset=q('[data-paynow=pct'+pct+']');preset.click();
           if(!near(box._scenario.pay,Math.min(box._scenario.max,Math.round(Math.max(0,checkingNow().checking)*pct)/100))||preset.getAttribute('aria-pressed')!=='true')out.push('Cash percent preset incorrect: '+pct);
@@ -238,6 +251,7 @@ for (const size of sizes) {
         if(!near(box._scenario.pay,Math.min(1234.56,box._scenario.max))||q('#paynow-amount').value!==fmt(box._scenario.pay))out.push('Formatted payment entry did not round-trip');
         const valid=box._scenario.pay;q('#paynow-amount').value='oops';q('#paynow-amount').dispatchEvent(new Event('change',{bubbles:true}));
         if(!near(box._scenario.pay,valid))out.push('Invalid payment entry changed the amount');
+        q('[data-ab-apply]').click();if(editor.open||!near(box._scenario.pay,valid))out.push('Apply did not keep preview');
         q('#paynow-additional').value='500.25';q('#paynow-additional').dispatchEvent(new Event('change',{bubbles:true}));
         q('[data-paynow=all]').click();
         if(!near(box._scenario.pay,Math.min(totalOwed(),Math.max(0,checkingNow().checking+500.25))))out.push('Additional saved cash not used correctly');
@@ -245,12 +259,17 @@ for (const size of sizes) {
         if(v2PlanBudget()!==prev)out.push('What-if changed recurring budget');
         q('#paynow-additional').value='0';q('#paynow-additional').dispatchEvent(new Event('change',{bubbles:true}));
         q('[data-paynow=protected]').click();
+        q('[data-ab-detail=cushion]').click();if(!q('.paynow-cash-details').open)out.push('Allocation detail did not open');
+        q('.paynow-cash-details').open=false;
+        q('[data-ab-open]').click();
         v2SetHidden(true);if(q('#paynow-amount')||q('#paynow-additional'))out.push('Payment inputs visible in privacy mode');
         v2SetHidden(false);if(!q('#paynow-amount'))out.push('Payment preview did not return after privacy mode');
       }
       if(!q('.v2p-recurring'))out.push('Recurring plan disclosure missing');
       if(q('#paynow-impact')&&!q('#paynow-impact').closest('section'))out.push('Payment impact must be visible');
       q('.v2p-recurring').open=true;
+      if(q('.ab-budget-edit').open||q('.ab-recurring-more').open)out.push('Recurring controls should start compact');
+      q('.ab-budget-edit').open=true;q('.ab-recurring-more').open=true;
       if (q('.v2p-chart') || !q('.v2p-compare strong') || !q('#v2p-month')?.matches('select')) out.push('Payoff comparison or month selector missing');
       const breakdown = q('.v2p-breakdown');
       if (!breakdown || breakdown.open) out.push('Payment breakdown should start compact');
@@ -526,14 +545,14 @@ for (const size of sizes) {
       if (!(q.days < p.days && q.interest < p.interest)) out.push('Paying extra should finish sooner and cost less');
       const legacyText = () => {
         const copy = document.body.cloneNode(true);
-        copy.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast, .paynow-card').forEach(el => el.remove());
+        copy.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast, .paynow-card, #ab-impact-card').forEach(el => el.remove());
         return copy.textContent;
       };
       const before = legacyText();
       v2SetHidden(true);
       if (!CSS.highlights.get('v2-money') || CSS.highlights.get('v2-money').size < 10) out.push('Amounts are not hidden');
       if (legacyText() !== before) out.push('Hiding amounts changed legacy page text');
-      for (const panel of document.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast, .paynow-card')) {
+      for (const panel of document.querySelectorAll('#finance-benefits, #finance-bank-health, #finance-forecast, .paynow-card, #ab-impact-card')) {
         if (/\$[\d,.]+/.test(panel.textContent)) out.push('New finance panel leaks amounts in privacy mode: ' + panel.id);
       }
       v2SetHidden(false);

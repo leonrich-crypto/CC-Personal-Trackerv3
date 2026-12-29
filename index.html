@@ -3340,6 +3340,82 @@ html.v2 body .payment-presets button[aria-pressed=true]{border-color:var(--accen
 html.v2 body .payment-stepper button:disabled{opacity:.42}
 html.v2-hide .v2p-pay :is(.payment-stepper,.payment-presets,.payment-hint){visibility:hidden}
 @media(prefers-reduced-motion:reduce){html.v2 body .payment-stepper button,html.v2 body .payment-presets button{transition:none}}
+/* Approved A+B Planner: payment brief, funded cash allocation, and a separate modal editor. */
+html.v2 body #v2-plan{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"paynow" "impact" "split" "recurring";gap:10px}
+html.v2 body #v2-plan :is(.paynow-card,.ab-right){display:contents;border:0;background:transparent;padding:0;margin:0}
+html.v2 body #v2-plan :is(.ab-payment,.paynow-impact-card,.paynow-split){min-width:0;background:var(--surface);border:1px solid var(--v2-line);border-radius:var(--bank-radius);padding:12px 14px;margin:0}
+html.v2 body #v2-plan .ab-payment{grid-area:paynow;border-color:color-mix(in srgb,var(--accent) 45%,var(--v2-line))}
+html.v2 body #v2-plan .paynow-impact-card{grid-area:impact}
+html.v2 body #v2-plan .paynow-split{grid-area:split;padding:0 14px}
+html.v2 body #v2-plan .nw-head{margin:0 0 4px;gap:8px}
+.ab-badge{font-size:11px;font-weight:600;white-space:nowrap;color:var(--accent);background:var(--surface-2);padding:4px 6px;border-radius:6px}
+html.v2 body #v2-plan .ab-payment .paynow-extra{margin:0 0 6px}
+html.v2 body #v2-plan .ab-payment .paynow-extra>summary{min-height:44px;gap:6px;font-size:12px;color:var(--text-secondary);padding:0}
+html.v2 body #v2-plan .ab-payment .paynow-extra>summary:after{display:none}
+.ab-cash-caption{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0}
+.ab-cash-caption b{color:var(--text-primary);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+html.v2 body .ab-add{color:var(--accent);font-weight:650;white-space:nowrap;background:var(--surface-2);padding:7px 9px;border:1px solid var(--v2-line);border-radius:7px}
+html.v2 body #v2-plan button.ab-edit{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;gap:8px;min-height:62px;padding:9px 11px;margin:0;background:var(--surface-2);border:1px solid var(--v2-line);border-radius:10px;color:var(--text-primary)}
+.ab-edit small{display:block;font-size:12px;color:var(--text-secondary);font-weight:500}
+.ab-edit strong{display:block;font-size:27px;font-weight:650;line-height:1.15;letter-spacing:-.4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ab-edit-label{font-size:12px;font-weight:650;color:var(--accent);white-space:nowrap}
+.ab-allocation-title{display:flex;justify-content:space-between;align-items:center;color:var(--text-secondary);font-size:12px;margin:5px 0 0}
+html.v2 body .ab-allocation-title button{min-height:36px;font-size:12px}
+.ab-rail{display:flex;gap:2px;height:12px;overflow:hidden;border-radius:5px;background:var(--surface-2)}
+html.v2 body #v2-plan .ab-segment{min-width:0;flex-basis:0;flex-shrink:1;height:12px;min-height:0;padding:0!important;border:0;border-radius:0;cursor:pointer}
+.ab-payment{--ab-bills:#637f99;--ab-cushion:#78c9b0;--ab-other:#8297aa}
+html.v2 body #v2-plan :is(button,i).ab-part-payment{background:var(--accent)}
+html.v2 body #v2-plan :is(button,i).ab-part-obligations{background:var(--ab-bills)}
+html.v2 body #v2-plan :is(button,i).ab-part-cushion{background:var(--ab-cushion)}
+html.v2 body #v2-plan :is(button,i).ab-part-unassigned{background:var(--ab-other)}
+html.v2 body .ab-legend{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;margin-top:3px}
+html.v2 body #v2-plan button.ab-key{display:flex;align-items:center;gap:5px;text-align:left;min-height:31px;padding:2px 0!important;font-size:11px;font-weight:500;border:0;background:none;color:var(--text-secondary);min-width:0}
+.ab-key i{width:8px;height:8px;border-radius:2px;flex:none}.ab-key b{margin-left:auto;color:var(--text-primary);white-space:nowrap;font-size:11px}
+html.v2 body #v2-plan .paynow-pair{margin:6px 0 0;padding:10px 9px;gap:8px}
+.paynow-pair>div+div{border-left:1px solid var(--v2-line);padding-left:8px}
+html.v2 body #v2-plan .paynow-pair strong{font-size:22px;letter-spacing:-.3px}
+html.v2 body #v2-plan .paynow-pair .ab-good{color:var(--accent)}
+html.v2 body #v2-plan .paynow-pair .tone-bad,html.v2 body #paynow-editor .tone-bad{color:var(--danger)}
+html.v2 body #v2-plan .paynow-cash-details:not([open]){display:none}
+html.v2 body #v2-plan .paynow-cash-details[open]{margin-top:6px}
+html.v2 body #v2-plan .paynow-compare{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;background:none;padding:4px 0;margin:7px 0;gap:8px}
+html.v2 body #v2-plan .paynow-compare>div:last-child{border:0;padding:0;text-align:right;color:var(--accent)}
+html.v2 body #v2-plan .paynow-compare b{font-size:18px;letter-spacing:-.3px}
+.ab-arrow{font-size:18px;color:var(--text-secondary)}
+html.v2 body #v2-plan .paynow-next{padding-top:8px;margin-top:4px}
+html.v2 body #v2-plan .paynow-next strong{font-size:18px}
+.ab-impact-details summary{cursor:pointer;color:var(--accent);font-size:12px;min-height:39px;display:flex;align-items:center}
+html.v2 body #v2-plan .v2p-recurring>summary{display:flex;min-height:48px;gap:7px;padding:8px 0}
+html.v2 body #v2-plan .v2p-recurring>summary span{margin-left:auto}
+html.v2 body #paynow-editor{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,460px);max-width:100%;max-height:calc(100dvh - 18px);overflow:auto;padding:14px 18px max(18px,env(safe-area-inset-bottom));background:var(--surface);color:var(--text-primary);border:1px solid var(--v2-line);border-radius:20px 20px 0 0;box-shadow:0 -12px 48px #0004;box-sizing:border-box}
+html.v2 body #paynow-editor:not([open]){display:none}
+#paynow-editor::backdrop{background:rgba(0,0,0,.66)}
+.ab-sheet-grab{height:4px;width:32px;border-radius:4px;background:var(--text-muted);margin:0 auto 10px}
+.ab-sheet-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ab-sheet-title h3{font-size:20px;margin:0;font-weight:650;letter-spacing:-.3px}
+html.v2 body #paynow-editor [data-ab-cancel]{min-width:44px;min-height:44px;border:0;background:none;font-size:25px;color:var(--text-secondary)}
+html.v2 body #paynow-editor .payment-controls{margin:7px 0}
+html.v2 body #paynow-editor .payment-label{text-align:center;font-size:12px;color:var(--text-secondary)}
+html.v2 body #paynow-editor .payment-stepper{grid-template-columns:44px minmax(0,1fr) 44px}
+html.v2 body #paynow-editor .payment-stepper #paynow-amount{font-size:30px!important;min-height:54px}
+html.v2 body #paynow-editor .ab-editor-options button{display:flex;width:100%;min-height:52px;text-align:left;justify-content:space-between;align-items:center;gap:8px;border:0;border-bottom:1px solid var(--v2-line);background:none;padding:8px 0;color:var(--text-primary);font-size:14px;font-weight:650}
+.ab-editor-options button small{display:block;font-size:11px;color:var(--text-secondary);font-weight:500;margin-top:3px}
+.ab-editor-options button[aria-pressed=true] b{color:var(--accent)}
+html.v2 body #paynow-editor .ab-apply{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--accent);color:var(--bg);font-weight:700;margin:8px 0 0}
+.ab-sheet-note{text-align:center;color:var(--text-secondary);font-size:11px;margin:6px 0 0}
+@media(min-width:900px){html.v2 body #v2-plan{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"paynow impact";align-items:start;gap:14px}html.v2 body #v2-plan :is(.paynow-card,.ab-right){display:flex;flex-direction:column;gap:12px;min-width:0}html.v2 body #v2-plan .paynow-card{grid-area:paynow}html.v2 body #v2-plan .ab-right{grid-area:impact}html.v2 body #paynow-editor{inset:0;margin:auto;border-radius:18px;height:max-content;max-height:calc(100dvh - 32px)}}
+@media(max-width:359px){html.v2 body #v2-plan .paynow-pair strong{font-size:18px}html.v2 body #v2-plan button.ab-key{font-size:10px;gap:4px}.ab-key b{font-size:10px}.ab-edit strong{font-size:24px}html.v2 body #paynow-editor .payment-stepper #paynow-amount{font-size:23px!important}}
+
+html.v2 body #v2-plan .v2p-recurring[open]>summary span{visibility:hidden}
+html.v2 body #v2-plan .v2p-recurring-inner{gap:4px}
+html.v2 body #v2-plan .v2p-recurring-inner>.v2p-pay{padding:0!important;border:0!important;box-shadow:none!important;background:none!important;margin:0!important;border-radius:0!important}
+html.v2 body #v2-plan .ab-budget-edit>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:58px;padding:9px 11px;border:1px solid var(--v2-line);border-radius:10px;background:var(--surface-2);cursor:pointer;list-style:none}
+.ab-budget-edit>summary small{display:block;font-size:12px;color:var(--text-secondary);font-weight:500}
+.ab-budget-edit>summary strong{display:block;font-size:22px;font-weight:650;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+html.v2 body #v2-plan .ab-budget-edit[open]>summary{margin-bottom:6px}
+html.v2 body #v2-plan .ab-recurring-more>summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+.ab-recurring-more>summary:after{content:"›";font-size:18px;color:var(--text-secondary)}
+.ab-recurring-more[open]>summary:after{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -12830,13 +12906,43 @@ document.addEventListener('focusout',e=>{
   const i=e.target;if(i.id==='paynow-amount'){const box=i.closest('.paynow-card');if(box?._scenario)paymentAmountText(i,box._scenario.pay);}
   if(i.id==='v2p-amt')paymentAmountText(i,v2PlanBudget(),true);
 });
+function paymentCashAllocation(funds,pay,bills,minsLeft,keep) {
+  const cents=n=>Math.max(0,Math.round((Number(n)||0)*100));
+  const cash=cents(funds),payment=Math.min(cash,cents(pay)),required=cents(bills)+cents(minsLeft),reserve=cents(keep);
+  const obligations=Math.min(cash-payment,required),cushion=Math.min(cash-payment-obligations,reserve),unassigned=cash-payment-obligations-cushion;
+  return {cash:cash/100,payment:payment/100,obligations:obligations/100,cushion:cushion/100,unassigned:unassigned/100,unfundedBills:(required-obligations)/100,unfundedCushion:(reserve-cushion)/100};
+}
+function abCashBar(a) {
+  const items=[['payment','Payment',a.payment],['obligations','Bills & minimums',a.obligations],['cushion','Cushion',a.cushion],['unassigned','Unassigned',a.unassigned]];
+  const label=(name,value)=>name+' '+fmt(value);
+  return `<div class="ab-rail" role="group" aria-label="Available cash allocation">${items.filter(([, ,v])=>v>.005).map(([k,n,v])=>`<button type="button" class="ab-segment ab-part-${k}" data-ab-detail="${k}" aria-label="${label(n,v)}; view cash details" style="flex-grow:${Math.round(v*100)}"></button>`).join('')}</div><div class="ab-legend">${items.map(([k,n,v])=>`<button type="button" data-ab-detail="${k}" class="ab-key" aria-label="${label(n,v)}; view cash details"><i class="ab-part-${k}" aria-hidden="true"></i><span>${n}</span>${k==='payment'?'':`<b>${fmt(v)}</b>`}</button>`).join('')}</div>`;
+}
+function abOpenEditor(box) {
+  const d=box?.querySelector('#paynow-editor');if(!d||d.open||v2Hidden())return;
+  box._abOriginal={mode:box.dataset.mode,amount:box.dataset.amount};
+  d.showModal();
+}
+function abRestoreEditor(box) {
+  const old=box?._abOriginal;if(!old)return;
+  for(const k of ['mode','amount']){if(old[k]===undefined)delete box.dataset[k];else box.dataset[k]=old[k];}
+  delete box._abOriginal;
+}
+function abCloseEditor(box,apply=false) {
+  const d=box?.querySelector('#paynow-editor');if(!d?.open)return;
+  if(apply)delete box._abOriginal;else abRestoreEditor(box);
+  d.close();
+  renderPayNow(box,true);
+}
 function renderPayNow(box,updateOnly=false) {
   if(!box)return;
   const cash=checkingNow(),seen=checkingSeenAt(),stale=!seen||Date.now()-Date.parse(seen)>SAFE_STALE_DAYS*864e5;
   const owed=totalOwed(),min=cards.reduce((a,c)=>a+minDueNow(c),0), keep=planPrefs.keep??SAFE_KEEP;
   const additional=Math.max(0,Math.min(1000000,Number(box.dataset.additional)||0));
   if(v2Hidden()||!cash||stale||owed<=.005) {
-    box.innerHTML='<div class="nw-head"><h3 id="paynow-title">Next payment</h3></div><p class="nw-muted">'+(v2Hidden()?'Show amounts to explore a payment.':owed<=.005?'No outstanding card balances.':!cash?'Connect a checking account to preview what a payment would leave.':'Checking data is out of date. Sync before exploring a payment.')+'</p>';
+    abRestoreEditor(box);
+    box.querySelector('#paynow-editor')?.close();
+    box.innerHTML='<section class="ab-payment"><div class="nw-head"><h3 id="paynow-title">Next payment</h3></div><p class="nw-muted">'+(v2Hidden()?'Show amounts to explore a payment.':owed<=.005?'No outstanding card balances.':!cash?'Connect a checking account to preview what a payment would leave.':'Checking data is out of date. Sync before exploring a payment.')+'</p></section>';
+    const panel=document.getElementById('ab-impact-card');if(panel){panel.hidden=true;document.getElementById('paynow-impact').innerHTML='';}
     return;
   }
   const bills=usualBillsSoon(30),sum=bills.reduce((a,b)=>a+b.amount,0), payday=nextPayday();
@@ -12846,45 +12952,66 @@ function renderPayNow(box,updateOnly=false) {
   const entered=mode==='all'?Infinity:mode==='custom'?Number(box.dataset.amount):/^pct(25|50|75)$/.test(mode||'')?Math.round(Math.max(0,funds)*Number(mode.slice(3)))/100:NaN;
   const x=payNowScenario(funds,owed,min,sum,keep,payday?.amount||0,entered===Infinity?Math.max(funds,0):entered,before);
   box._scenario=x;
-  if(!box.querySelector('#paynow-amount')) box.innerHTML=`
-    <div class="nw-head"><h3 id="paynow-title">Next payment</h3><span class="nw-muted">Preview only</span></div>
-    <div class="paynow-cash"><span>Available checking</span><b id="paynow-cash"></b></div>
-    <details class="paynow-extra"><summary>Other saved cash <span id="paynow-extra-total"></span></summary><div class="paynow-line"><label for="paynow-additional">Not already in checking</label><input type="number" id="paynow-additional" min="0" max="1000000" step=".01" inputmode="decimal" enterkeyhint="done"></div><p class="nw-foot">Only include money you can actually use to pay cards. Avoid counting connected cash twice.</p></details>
-    ${paymentControl('paynow-amount','data-paynow','Pay now','Tap amount to edit · Adjust by $50')}
-    <div class="payment-presets" role="group" aria-label="Percentage of available cash"><button type="button" data-paynow="pct25">25%</button><button type="button" data-paynow="pct50">50%</button><button type="button" data-paynow="pct75">75%</button></div>
-    <div class="paynow-presets"><button type="button" data-paynow="protected">Keep a cushion</button><button type="button" data-paynow="all">Use all cash</button></div>
-    <div id="paynow-results" aria-live="polite"></div><section class="paynow-impact-card" aria-label="Effect on payoff plan"><h4>Payoff impact</h4><div id="paynow-impact"></div></section><details class="paynow-split"><summary>Which cards to pay <span id="paynow-card-count"></span></summary><div id="paynow-split"></div></details>
-    <p class="nw-foot">Preview only. Savings are excluded unless you add spendable cash. Estimates assume no new spending or charges; check your bank before paying.</p>`;
+  if(!box.querySelector('#paynow-amount')) {
+    box.innerHTML=`
+      <section class="ab-payment" aria-labelledby="paynow-title">
+        <div class="nw-head"><h3 id="paynow-title">Next payment</h3><span class="ab-badge">Preview only</span></div>
+        <details class="paynow-extra"><summary><span class="ab-cash-caption">Available cash <b id="paynow-cash"></b></span><span class="ab-add" id="paynow-extra-total">+ Add cash</span></summary><div class="paynow-line"><span>Connected checking</span><b id="paynow-checking"></b></div><div class="paynow-line"><label for="paynow-additional">Other saved cash</label><input type="number" id="paynow-additional" min="0" max="1000000" step=".01" inputmode="decimal" enterkeyhint="done"></div><p class="nw-foot">Only include spendable money not already in checking.</p></details>
+        <button type="button" class="ab-edit" data-ab-open><span><small>Payment amount</small><strong id="ab-payment-display"></strong></span><span class="ab-edit-label">Edit <span aria-hidden="true">✎</span></span></button>
+        <div class="ab-allocation-title"><span>Cash allocation</span><button type="button" class="nw-link" data-ab-detail="all">Details ›</button></div>
+        <div id="ab-allocation"></div>
+        <div id="paynow-results" aria-live="polite"></div>
+        <dialog id="paynow-editor" aria-labelledby="ab-editor-title"><div class="ab-sheet-grab" aria-hidden="true"></div><div class="row ab-sheet-title"><h3 id="ab-editor-title">Edit payment</h3><button type="button" data-ab-cancel autofocus aria-label="Close payment editor">×</button></div>
+        <div class="paynow-line"><span>Available cash</span><b id="ab-editor-cash"></b></div>
+        ${paymentControl('paynow-amount','data-paynow','Amount to preview','Tap amount to edit · Adjust by $50')}
+        <div class="payment-presets" role="group" aria-label="Percentage of available cash"><button type="button" data-paynow="pct25">25%</button><button type="button" data-paynow="pct50">50%</button><button type="button" data-paynow="pct75">75%</button></div>
+        <div class="ab-editor-options"><button type="button" data-paynow="protected"><span>Keep cushion<small>After estimated bills and reserves</small></span><b id="ab-protected"></b></button><button type="button" data-paynow="all"><span>Use all cash<small>May leave bills uncovered</small></span><b id="ab-all"></b></button></div>
+        <div class="paynow-line"><span>Cash after bills &amp; minimums</span><b id="ab-editor-after"></b></div><button type="button" class="ab-apply" data-ab-apply>Apply preview</button><p class="ab-sheet-note">No payment will be sent.</p></dialog>
+      </section>
+      <details class="paynow-split"><summary>Payment breakdown <span id="paynow-card-count"></span></summary><div id="paynow-split"></div></details>`;
+    const dlg=box.querySelector('#paynow-editor');
+    dlg.addEventListener('cancel',e=>{e.preventDefault();abCloseEditor(box,false);});
+    dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)abCloseEditor(box,false);}});
+  }
   const input=box.querySelector('#paynow-amount');
-  box.querySelector('#paynow-cash').textContent=fmt(cash.checking);
-  box.querySelector('#paynow-extra-total').textContent=additional>0?'+ '+fmt(additional):'Add';
+  const cashAlloc=paymentCashAllocation(funds,x.pay,sum,x.minsLeft,keep);
+  box.querySelector('#paynow-cash').textContent=fmt(funds);
+  box.querySelector('#paynow-checking').textContent=fmt(cash.checking);
+  box.querySelector('#paynow-extra-total').textContent=additional>0?fmt(additional)+' saved':'+ Add cash';
+  box.querySelector('#ab-payment-display').textContent=fmt(x.pay);
+  box.querySelector('#ab-editor-cash').textContent=fmt(funds);
+  box.querySelector('#ab-protected').textContent=fmt(x.protectedPay);
+  box.querySelector('#ab-all').textContent=fmt(x.max);
+  const afterEl=box.querySelector('#ab-editor-after');afterEl.textContent=fmt(x.afterBills);afterEl.classList.toggle('tone-bad',x.afterBills<0);
+  setHtmlIfChanged(box.querySelector('#ab-allocation'),abCashBar(cashAlloc));
   const other=box.querySelector('#paynow-additional');if(document.activeElement!==other||updateOnly)other.value=additional.toFixed(2);
   if(document.activeElement!==input||updateOnly)paymentAmountText(input,x.pay);
   box.querySelectorAll('[data-paynow]').forEach(b=>{const v=b.dataset.paynow;b.disabled=(v==='50'&&x.pay>=x.max)||(v==='-50'&&x.pay<=0);if(v==='all'||v==='protected'||v.startsWith('pct'))b.setAttribute('aria-pressed',String(v===(box.dataset.mode||'protected')));});
   const day=payday?.when.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const nextText=payday?`After estimated paycheck · ${day}`:'After bills · no income assumed';
   const warn=x.minsLeft>.005?`<p class="nw-foot tone-warn">Still reserve ${fmt(x.minsLeft)} for unpaid card minimums.</p>`:'';
-  const cashWarn=x.beforePayday<-.005?`<p class="nw-foot tone-bad">Potential cash shortfall before ${payday?'payday':'the next 30 days end'}: ${fmt(-x.beforePayday)}. Cover bills before paying extra.</p>`:x.afterBills<keep-.005?`<p class="nw-foot tone-warn">This leaves less than your ${fmt(keep)} cushion after estimated bills and unpaid minimums.</p>`:'';
+  const cashWarn=x.beforePayday<-.005?`<p class="nw-foot tone-bad">Potential cash shortfall before ${payday?'payday':'the next 30 days end'}: ${fmt(-x.beforePayday)}. Cover bills before paying extra.</p>`:x.afterBills<-.005?`<p class="nw-foot tone-bad">Estimated bills and unpaid minimums exceed remaining cash by ${fmt(-x.afterBills)}.</p>`:x.afterBills<keep-.005?`<p class="nw-foot tone-warn">This leaves less than your ${fmt(keep)} cushion after estimated bills and unpaid minimums.</p>`:'';
   const cashDetailsOpen=box.querySelector('.paynow-cash-details')?.open;
   setHtmlIfChanged(box.querySelector('#paynow-results'),`
-    <div class="paynow-pair"><div><span>${additional?'Cash left':'Checking left'}</span><strong>${fmt(x.checkingLeft)}</strong></div><div><span>Card debt left</span><strong>${fmt(x.debtLeft)}</strong></div></div>
-    <div class="paynow-line"><span>After bills & unpaid minimums</span><b class="${x.afterBills<0?'tone-bad':''}">${fmt(x.afterBills)}</b></div>
-    <details class="paynow-cash-details"${cashDetailsOpen?' open':''}><summary>Cash breakdown</summary><div class="paynow-line"><span>Est. bills · next 30 days</span><b>−${fmt(sum)}</b></div><div class="paynow-line"><span>Unpaid card minimums</span><b>${fmt(x.minsLeft)}</b></div><div class="paynow-line"><span>Cash cushion</span><b>${fmt(keep)}</b></div></details>
-    ${warn}${cashWarn}
-    <div class="paynow-next"><span>Estimated next extra payment<small>${nextText}</small></span><strong>${x.beforePayday<-.005?'—':fmt(x.nextExtra)}</strong></div>
-    <p class="nw-foot">${x.beforePayday<-.005?'Resolve the cash shortfall before planning another extra payment. ':payday?'Includes estimated income of '+fmt(payday.amount)+'. ':'No future income assumed. '}Keeps your ${fmt(keep)} cushion.</p>`);
+    <div class="paynow-pair"><div><span>Cash after bills &amp; minimums</span><strong class="${x.afterBills<0?'tone-bad':'ab-good'}">${fmt(x.afterBills)}</strong></div><div><span>Card debt left</span><strong>${fmt(x.debtLeft)}</strong></div></div>
+    <details class="paynow-cash-details"${cashDetailsOpen?' open':''}><summary>Cash breakdown</summary><div class="paynow-line"><span>Cash left before bills</span><b>${fmt(x.checkingLeft)}</b></div><div class="paynow-line" data-ab-cashrow="obligations"><span>Est. bills · next 30 days</span><b>${fmt(sum)}</b></div><div class="paynow-line"><span>Unpaid card minimums</span><b>${fmt(x.minsLeft)}</b></div><div class="paynow-line" data-ab-cashrow="cushion"><span>Cash cushion target</span><b>${fmt(keep)}</b></div><div class="paynow-line" data-ab-cashrow="unassigned"><span>Unassigned cash above cushion</span><b>${fmt(cashAlloc.unassigned)}</b></div>${cashAlloc.unfundedBills>.005?`<p class="nw-foot tone-bad">Unfunded bills & minimums: ${fmt(cashAlloc.unfundedBills)}</p>`:''}${cashAlloc.unfundedCushion>.005?`<p class="nw-foot tone-warn">Cushion shortfall: ${fmt(cashAlloc.unfundedCushion)}</p>`:''}</details>${warn}${cashWarn}`);
   const alloc=x.pay>=min-.005?calculateAllocation(x.pay,v2Strategy()):null;
   const rows=alloc?.plan?.filter(p=>p.amount>.005)||[];
   const budget=v2PlanBudget(),paid=cardFlowMonths(1)[0].paid;
   const remaining=Math.min(x.debtLeft,Math.max(0,budget-paid-x.pay,x.minsLeft));
-  let impact='<p class="nw-muted">Cover the known minimums to estimate the revised payoff date.</p>';
+  let impact='<p class="nw-muted">Cover the known minimums to estimate the revised payoff date.</p>',saved='',sooner='';
   if(x.pay<.005||alloc&&!alloc.error) {
     const bal=Object.fromEntries(cards.map(c=>[c.id,Math.max(0,c.balance-(rows.find(p=>p.id===c.id)?.amount||0))]));
     const original=v2Sim(budget,v2Strategy()),after=v2Sim(budget,v2Strategy(),{bal,ago:0,present:true});
     const date=sim=>sim.months>=600?'Not within 50 years':sim.months===0?'Paid off now':v2MonthLabel(sim.months,true);
-    impact=`<div class="paynow-compare"><div><span>Current plan</span><b>${date(original)}</b></div><div><span>With this payment</span><b>${date(after)}</b></div></div>${original.months<600&&after.months<600?`<div class="paynow-line"><span>Estimated interest saved</span><b class="tone-good">${fmt(Math.max(0,original.totalInterest-after.totalInterest))}</b></div>`:''}<p class="nw-foot">Assumes the existing ${fmt(budget)} monthly budget continues next month. Does not change that budget.</p>`;
+    impact=`<div class="paynow-compare"><div><span>Current plan</span><b>${date(original)}</b></div><span class="ab-arrow" aria-hidden="true">→</span><div><span>With this payment</span><b>${date(after)}</b></div></div>`;
+    if(original.months<600&&after.months<600){saved=`<div class="paynow-line"><span>Estimated interest saved</span><b class="tone-good">${fmt(Math.max(0,original.totalInterest-after.totalInterest))}</b></div>`;const delta=original.months-after.months;if(delta>0)sooner=fmtDuration(delta)+' sooner';}
   }
-  setHtmlIfChanged(box.querySelector('#paynow-impact'),`<div class="paynow-line"><span>Left in this month's plan</span><b>${fmt(remaining)}</b></div>${impact}`);
+  const impactPanel=document.getElementById('ab-impact-card');
+  if(impactPanel){impactPanel.hidden=false;const badge=impactPanel.querySelector('.ab-impact-badge');badge.textContent=sooner;badge.hidden=!sooner;
+    const wasOpen=impactPanel.querySelector('.ab-impact-details')?.open;
+    setHtmlIfChanged(impactPanel.querySelector('#paynow-impact'),`${impact}<div class="paynow-next"><span>Estimated next extra<small>${nextText}</small></span><strong>${x.beforePayday<-.005?'—':fmt(x.nextExtra)}</strong></div><details class="ab-impact-details"${wasOpen?' open':''}><summary>Plan details</summary><div class="paynow-line"><span>Left in this month's plan</span><b>${fmt(remaining)}</b></div>${saved}<p class="nw-foot">Assumes the existing ${fmt(budget)} monthly budget continues next month, no new spending or charges. ${x.beforePayday<-.005?'Resolve the cash shortfall first.':payday?'Includes estimated income of '+fmt(payday.amount)+'.':'No future income assumed.'} Keeps your ${fmt(keep)} cushion.</p></details>`);
+  }
   box.querySelector('#paynow-card-count').textContent=rows.length?rows.length+' card'+(rows.length===1?'':'s'):'';
   setHtmlIfChanged(box.querySelector('#paynow-split'),x.pay<.005?'<p class="nw-muted">No payment selected.</p>':x.pay<min-.005?'<p class="nw-muted">This amount does not cover all known minimums. Check due dates before splitting it.</p>':rows.map(p=>{const c=cards.find(c=>c.id===p.id);return `<div class="paynow-card-row">${c?walletStamp(c):''}<span>${esc(p.name)}<small>${p.payoff?'Paid off':fmt(Math.max(0,(c?.balance||0)-p.amount))+' left'}</small></span><b>${fmt(p.amount)}</b></div>`;}).join(''));
 }
@@ -12895,6 +13022,8 @@ function setPayNow(box,mode,amount) {
   renderPayNow(box,true);paymentPulse(box.querySelector('.paynow-pair'));
 }
 document.addEventListener('click',e=>{
+  const action=e.target.closest('[data-ab-open],[data-ab-cancel],[data-ab-apply],[data-ab-detail]');
+  if(action){const box=action.closest('.paynow-card');if(action.hasAttribute('data-ab-open'))abOpenEditor(box);else if(action.hasAttribute('data-ab-apply'))abCloseEditor(box,true);else if(action.hasAttribute('data-ab-cancel'))abCloseEditor(box,false);else if(action.dataset.abDetail==='payment')abOpenEditor(box);else {const d=box?.querySelector('.paynow-cash-details');if(d){d.open=true;d.querySelector('summary')?.focus({preventScroll:true});}}return;}
   const b=e.target.closest('[data-paynow]');if(!b)return;
   const box=b.closest('.paynow-card'),kind=b.dataset.paynow;
   setPayNow(box,['all','protected','pct25','pct50','pct75'].includes(kind)?kind:'custom',(box._scenario?.pay||0)+Number(kind));
@@ -12961,8 +13090,9 @@ document.addEventListener('click', e => {
 
 // Recurring monthly amount uses the same slider-free control, with monthly-specific shortcuts.
 function v2PlanPay(el,budget,floor,fin,least) {
-  if(!el.firstChild)el.innerHTML=`${paymentControl('v2p-amt','data-plan-adjust','Recurring monthly budget','Tap amount to edit · Adjust by $50',false)}
-    <div class="payment-presets" role="group" aria-label="Monthly budget shortcuts"><button type="button" data-plan-adjust="min">Minimums</button><button type="button" data-plan-adjust="100">+$100</button><button type="button" data-plan-adjust="250">+$250</button></div><div class="v2p-gain" aria-live="polite"></div>`;
+  if(!el.firstChild)el.innerHTML=`<details class="ab-budget-edit"><summary><span><small>Monthly payment budget</small><strong id="ab-budget-display"></strong></span><span class="ab-edit-label">Edit ›</span></summary>${paymentControl('v2p-amt','data-plan-adjust','Recurring monthly budget','Tap amount to edit · Adjust by $50',false)}
+    <div class="payment-presets" role="group" aria-label="Monthly budget shortcuts"><button type="button" data-plan-adjust="min">Minimums</button><button type="button" data-plan-adjust="100">+$100</button><button type="button" data-plan-adjust="250">+$250</button></div><div class="v2p-gain" aria-live="polite"></div></details>`;
+  el.querySelector('#ab-budget-display').textContent=fmt(budget);
   const amt=el.querySelector('#v2p-amt');
   if(document.activeElement!==amt)paymentAmountText(amt,budget,true);
   const min=Math.max(1,floor),minButton=el.querySelector('[data-plan-adjust="min"]');
@@ -12974,12 +13104,13 @@ function v2PlanPay(el,budget,floor,fin,least) {
 function renderV2Plan() {
   const box = document.getElementById('v2-plan');
   if (!box) return;
-  if (!box.querySelector('.v2p-body')) { box.innerHTML = '<section class="paynow-card" aria-labelledby="paynow-title"></section><details class="v2p-recurring"><summary>Recurring plan <span>Monthly budget &amp; payoff dates</span></summary><div class="v2p-recurring-inner"><div class="v2p-body"></div><section class="v2p-scenario" aria-label="Payoff projection"><div class="v2p-top"></div><div class="v2p-pay"></div></section><div id="v2p-steps"></div></div></details>';
+  if (!box.querySelector('.v2p-body')) { box.innerHTML = '<div class="paynow-card"></div><div class="ab-right"><section class="paynow-impact-card" id="ab-impact-card" aria-labelledby="ab-impact-title" hidden><div class="nw-head"><h3 id="ab-impact-title">Payoff impact</h3><span class="ab-badge ab-impact-badge" hidden></span></div><div id="paynow-impact"></div></section><details class="v2p-recurring"><summary>Recurring plan <span>Monthly budget &amp; payoff dates</span></summary><div class="v2p-recurring-inner"><div class="v2p-pay"></div><details class="ab-recurring-more"><summary>Monthly progress &amp; payoff dates</summary><div class="v2p-body"></div><section class="v2p-scenario" aria-label="Payoff projection"><div class="v2p-top"></div></section><div id="v2p-steps"></div></details></div></details></div>';
     box.querySelector('.v2p-recurring').open=window.matchMedia('(min-width:900px)').matches;
   }
   renderPayNow(box.querySelector('.paynow-card'));
   const top = box.querySelector('.v2p-top'), body = box.querySelector('.v2p-body'), payBox = box.querySelector('.v2p-pay'), steps = document.getElementById('v2p-steps');
   const budget = v2PlanBudget();
+  box.querySelector('.v2p-recurring>summary span').textContent=fmt(budget).replace(/\.00$/, '')+' / month';
   const strategy = v2Strategy();
   const active = cards.filter(c => !c.deleted && !c.archived && c.balance > 0.005);
   payBox.hidden = !active.length;
