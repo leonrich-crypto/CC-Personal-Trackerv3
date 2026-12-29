@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checked_at": "2026-12-29T04:47:25.982Z",
+  "checked_at": "2026-12-29T05:01:00.268Z",
   "offers": [
     {
       "id": "hyatt-homes-hideaways-winter-2026",
@@ -11,7 +11,7 @@
       "terms": "Eligible stays completed December 2, 2026–March 31, 2027; no registration required. Check full terms on Hyatt.",
       "expires_on": "2027-03-31",
       "source_url": "https://world.hyatt.com/content/gp/en/offers.html",
-      "verified_on": "2026-12-28"
+      "verified_on": "2026-12-29"
     },
     {
       "id": "hyatt-house-studios-5k-2026",
@@ -22,7 +22,62 @@
       "terms": "Register and complete an eligible stay of 5+ nights by December 31, 2026. Up to 50,000 total bonus points; confirm full terms.",
       "expires_on": "2026-12-31",
       "source_url": "https://world.hyatt.com/content/gp/en/offers.html",
-      "verified_on": "2026-12-28"
+      "verified_on": "2026-12-29"
+    },
+    {
+      "id": "hyatt-delta-tier-night-2026",
+      "category": "hotel",
+      "program": "World of Hyatt",
+      "title": "Linked Delta account: extra qualifying night",
+      "benefit": "1 additional tier-qualifying night",
+      "terms": "Link World of Hyatt and Delta SkyMiles accounts, register, and complete the first qualifying stay by December 31, 2026.",
+      "expires_on": "2026-12-31",
+      "source_url": "https://world.hyatt.com/content/gp/en/offers.html",
+      "verified_on": "2026-12-29"
+    },
+    {
+      "id": "marriott-homes-villas-27k-2027",
+      "category": "hotel",
+      "program": "Marriott Bonvoy",
+      "title": "Homes & Villas booking bonus",
+      "benefit": "27,000 bonus points",
+      "terms": "Register and book an eligible paid rental of at least two nights by January 3, 2027; minimum spend $1,500. Complete the stay by December 31, 2027. Credit card payment required.",
+      "expires_on": "2027-01-03",
+      "source_url": "https://homes-and-villas.marriott.com/en/offers/glb27knov26-earn-27%2C000-bonus-points",
+      "verified_on": "2026-12-29"
+    },
+    {
+      "id": "hilton-more-points-to-play-2026",
+      "category": "hotel",
+      "program": "Hilton Honors",
+      "title": "More Points to Play",
+      "benefit": "1,000–3,000 bonus points per stay",
+      "terms": "Register before completing an eligible stay through December 31, 2026. Eligible luxury, lifestyle and resort properties earn 3,000; other Hilton properties earn 1,000. Terms apply.",
+      "expires_on": "2026-12-31",
+      "source_url": "https://www.hilton.com/en/p/hilton-sale/",
+      "verified_on": "2026-12-29"
+    },
+    {
+      "id": "chase-freedom-q1-2027",
+      "category": "card",
+      "program": "Chase Freedom / Freedom Flex",
+      "title": "Q1 grocery and streaming rewards",
+      "benefit": "5% cash back",
+      "terms": "Activate now through March 14, 2027. Earn from January 1–March 31 on up to $1,500 in combined eligible grocery and select streaming purchases. Walmart and Target excluded.",
+      "expires_on": "2027-03-31",
+      "source_url": "https://media.chase.com/news/chase-freedom-2027-q1-categories",
+      "verified_on": "2026-12-29"
+    },
+    {
+      "id": "discover-it-q4-2026",
+      "category": "card",
+      "program": "Discover it",
+      "title": "Q4 restaurants, entertainment and utilities",
+      "benefit": "5% cash back",
+      "terms": "Eligible cardmembers earn after activation on up to $1,500 in qualifying purchases through December 31, 2026. Consult issuer for account eligibility.",
+      "expires_on": "2026-12-31",
+      "source_url": "https://www.discover.com/credit-cards/cash-back/cashback-calendar.html",
+      "verified_on": "2026-12-29"
     }
   ]
 }
