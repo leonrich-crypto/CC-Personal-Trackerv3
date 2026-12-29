@@ -13,6 +13,7 @@ A personal app for paying off credit cards, used by one person (Leon), mostly as
 | `index.html` | The whole app: CSS, HTML and JS in one file (~11,000 lines). |
 | `sw.js` | Service worker: offline copy of the page (network first), shows push notifications. |
 | `plaid-bridge.js` | Cloudflare Worker that talks to Plaid and writes card balances into Supabase. |
+| `control-center/` | Private monitoring page and its Worker, on its own address behind Cloudflare Access. Setup in its README. Never bind `PLAID_TOKENS` to it. |
 | `workers/cc-push.js` | Cloudflare Worker that sends Web Push reminders (copy of what is deployed). |
 | `workers/cc-reminder.js` | Cloudflare Worker that sends reminder emails and the email unlock code. |
 | `tests/smoke.mjs` | Playwright smoke test: loads the demo at phone and desktop size, opens every tab, fails on JS errors and on errors the app catches and logs, and checks the money math. |

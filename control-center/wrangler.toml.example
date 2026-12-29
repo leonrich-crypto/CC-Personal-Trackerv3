@@ -1,0 +1,42 @@
+# Copy to wrangler.toml and fill in the database id. No secrets go in this file.
+name = "control-center"
+main = "src/index.mjs"
+compatibility_date = "2026-08-01"
+workers_dev = true
+preview_urls = false   # preview addresses would sit outside the sign-in
+keep_vars = true       # keep the settings saved in Cloudflare
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true   # the sign-in check runs before any file is served
+
+[[d1_databases]]
+binding = "DB"
+database_name = "control-center"
+database_id = "REPLACE_WITH_THE_NEW_D1_DATABASE_ID"
+
+# Private doors into the other Workers. PLAID_TOKENS is never bound here.
+[[services]]
+binding = "BANKS"
+service = "plaid-bridge"
+entrypoint = "Health"
+
+[[services]]
+binding = "REWARDS"
+service = "rewards-agent"
+entrypoint = "Admin"
+
+[[services]]
+binding = "CC_PUSH"
+service = "cc-push"
+
+[[services]]
+binding = "CC_REMINDER"
+service = "cc-reminder"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[observability]
+enabled = true

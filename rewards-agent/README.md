@@ -30,3 +30,7 @@ Alternative CLI: copy wrangler.toml.example to wrangler.toml, fill the new KV ID
 2. Open `https://rewards-agent.YOUR-SUBDOMAIN.workers.dev/scan`. Select one official source (or Next unchecked source), enter the scan key, and press Start scan. This page is hosted by the Worker, not the financial app. No secret is saved in the app.
 3. Once the public feed is verified and connected, Rewards → Discover shows **Scan now** alongside **Refresh offers** if the Worker advertises manual scan support. Scan now opens the isolated form; Refresh offers reloads the stored results. The backup feed remains read-only.
 4. The manual form checks the scan key, same origin and fixed source list. It limits manual scans to once per 15 minutes using KV (best effort, not a strict distributed lock) and avoids UTC minutes 12–22 around the scheduled run. Each request checks only one source to limit CPU/model usage. It keeps the previous feed on failure. Automatic scanning is unchanged.
+
+## Private door for the Control Center
+
+`Admin` is a named entry point: only a Worker in the same account with a service binding to it can call it, never the internet. It offers `GET /status` and `POST /run`, `/pause` and `/resume`. Runs from there share the 15-minute wait and the quiet minutes above. The last 30 runs (steps, times, token counts, no page text) are kept in KV under `runs-v1`.

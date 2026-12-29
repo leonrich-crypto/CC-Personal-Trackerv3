@@ -25,6 +25,10 @@ jobs:
         run: node tests/cc-reminder.test.mjs
       - name: Push Worker tests (fake push service)
         run: node tests/cc-push.test.mjs
+      - name: Rewards Agent tests (fake AI and pages)
+        run: node --test tests/rewards-agent.test.mjs
+      - name: Control Center security tests (fake services)
+        run: node --test tests/control-center.test.mjs
       - name: Install browser
         run: |
           npm i --no-save --no-package-lock --ignore-scripts playwright@1 axe-core@4.14.1 fast-check@5.0.1
@@ -37,3 +41,7 @@ jobs:
         run: node tests/a11y.test.mjs
       - name: Sync and backup tests (fake cloud)
         run: node tests/sync.test.mjs
+      - name: Rewards page tests (made-up offers)
+        run: node tests/rewards-offers.test.mjs
+      - name: Control Center pages (fake services, phone and desktop)
+        run: node tests/control-center-ui.test.mjs

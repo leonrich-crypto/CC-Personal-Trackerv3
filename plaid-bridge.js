@@ -45,7 +45,12 @@ function plaidBase(env) {
   return PLAID_HOSTS[(env.PLAID_ENV || 'sandbox').trim()] || PLAID_HOSTS.sandbox;
 }
 
+// Bank sign-in problems, as Plaid names them. Anything else is a plain error.
+const SIGN_IN_CODES = ['ITEM_LOGIN_REQUIRED', 'PENDING_EXPIRATION', 'PENDING_DISCONNECT', 'INVALID_CREDENTIALS', 'INVALID_MFA', 'ITEM_LOCKED', 'USER_SETUP_REQUIRED', 'ACCESS_NOT_GRANTED', 'INVALID_UPDATED_USERNAME'];
+
 async function plaidFetch(env, path, body) {
+  // Counts only, for the health record below. See trackRun().
+  if (env.HEALTH_RUN) env.HEALTH_RUN.calls++;
   const stripAll = (v) => (v || '').replace(/\s+/g, '');
   const clientId = stripAll(env.PLAID_CLIENT_ID);
   const secret = stripAll(env.PLAID_SECRET);
@@ -61,6 +66,7 @@ async function plaidFetch(env, path, body) {
   });
   const data = await res.json();
   if (!res.ok) {
+    if (env.HEALTH_RUN) env.HEALTH_RUN.failedCalls++;
     const err = new Error(data.error_message || 'Plaid request failed');
     err.plaid = data;
     err.status = res.status;
@@ -441,6 +447,11 @@ async function syncBankExtras(env, conn, extras) {
     for (const t of [...added, ...modified]) extras.txns[t.transaction_id] = compactTransaction(t, conn);
     for (const t of removed) delete extras.txns[t.transaction_id];
     extras.added += added.length;
+    if (env.HEALTH_RUN) {
+      const got = added.length + modified.length + removed.length;
+      env.HEALTH_RUN.received += got;
+      env.HEALTH_RUN.perBank[conn.item_id] = got;
+    }
     if (cursor) extras.cursors[conn.item_id] = cursor;
     // An empty first page with no cursor yet means Plaid is still pulling history.
     st.transactions = cursor ? 'ok' : 'pending';
@@ -467,6 +478,93 @@ async function releaseSyncLock(env, token) {
   } catch (e) { /* it expires by itself in 2 minutes */ }
 }
 
+// ---- Health record ----
+// What the Control Center may know about a sync: times, counts and Plaid's
+// error codes. Never balances, account numbers, transactions or tokens.
+// Writing it can never make a sync fail.
+const HEALTH_KEY = 'sync-health';
+const HEALTH_RUNS = 30;
+const cleanCode = (c) => (/^[A-Z][A-Z_]{2,59}$/.test(c || '') ? c : c ? 'OTHER' : null);
+
+async function readHealth(env) {
+  try { const h = JSON.parse((await env.PLAID_TOKENS.get(HEALTH_KEY)) || 'null'); return { runs: h?.runs || [], banks: h?.banks || {}, months: h?.months || {} }; }
+  catch (e) { return { runs: [], banks: {}, months: {} }; }
+}
+
+async function trackRun(env, trigger, work) {
+  const run = { id: `sync-${crypto.randomUUID().slice(0, 8)}`, trigger, at: new Date().toISOString(), calls: 0, failedCalls: 0, received: 0, perBank: {} };
+  const t0 = Date.now();
+  let res = null;
+  try { res = await work({ ...env, HEALTH_RUN: run }); return res; }
+  finally {
+    try { await saveHealth(env, run, Date.now() - t0, res ? await res.clone().json() : null); } catch (e) { /* the sync matters more */ }
+  }
+}
+
+async function saveHealth(env, run, ms, body) {
+  if (run.trigger === 'live' && !run.calls) return;
+  const h = await readHealth(env);
+  const { perBank, ...rest } = run;
+  const month = run.at.slice(0, 7);
+  h.months[month] = h.months[month] || { calls: 0, failed: 0, live: 0 };
+  h.months[month].calls += run.calls;
+  h.months[month].failed += run.failedCalls;
+  if (run.trigger === 'live') h.months[month].live += run.calls;
+  for (const m of Object.keys(h.months).sort().slice(0, -3)) delete h.months[m];
+
+  if (run.trigger !== 'live') {
+    const conns = await getConnections(env);
+    const failed = Object.fromEntries((body?.connectionErrors || []).map(e => [e.item_id, cleanCode(e.code) || 'OTHER']));
+    const banks = {};
+    for (const c of conns) {
+      const was = h.banks[c.item_id] || {};
+      const got = perBank[c.item_id] || 0;
+      banks[c.item_id] = {
+        ok: !!body?.ok && !failed[c.item_id],
+        goodAt: body?.ok && !failed[c.item_id] ? run.at : was.goodAt || null,
+        code: body?.ok ? failed[c.item_id] || null : failed[c.item_id] || was.code || null,
+        recordAt: got ? run.at : was.recordAt || null,
+        received: got
+      };
+    }
+    h.banks = banks;
+    h.runs = [{ ...rest, ms, ok: !!body?.ok, step: body?.ok ? null : cleanStep(body), banks: conns.length, banksFailed: Object.keys(failed).length }, ...h.runs].slice(0, HEALTH_RUNS);
+  }
+  await env.PLAID_TOKENS.put(HEALTH_KEY, JSON.stringify(h));
+}
+const cleanStep = (body) => (['supabase-pull', 'supabase-push'].includes(body?.step) ? body.step : body?.reason ? 'no-bank' : 'stopped');
+
+async function healthSummary(env) {
+  const [h, conns] = [await readHealth(env), await getConnections(env)];
+  let status = {};
+  try { status = JSON.parse((await env.PLAID_TOKENS.get(STATUS_KEY)) || '{}') || {}; } catch (e) { status = {}; }
+  const banks = conns.map((c, i) => {
+    const b = h.banks[c.item_id] || null, st = status[c.item_id] || {};
+    const code = b?.code || null;
+    return {
+      ref: `bank-${i + 1}`,
+      institution: String(c.institution_name || 'Bank').slice(0, 60),
+      // Nothing is claimed about a bank until a sync has been recorded.
+      state: !b ? 'not-measured' : b.ok ? 'ok' : !code ? 'sync-failed' : SIGN_IN_CODES.includes(code) ? 'sign-in' : 'error',
+      code, lastGoodSync: b?.goodAt || null,
+      balances: !b ? 'not-measured' : b.ok ? 'ok' : 'stopped',
+      transactions: st.error ? 'error' : ['ok', 'pending', 'needs-consent', 'error'].includes(st.transactions) ? st.transactions : 'not-measured',
+      transactionsCode: cleanCode(st.transactionsCode || st.error),
+      lastRecordAt: b?.recordAt || null, received: b ? b.received : null
+    };
+  });
+  return { banks, runs: h.runs, months: h.months, webhooks: 'not-used' };
+}
+
+// Private door for the Control Center. It has no public address: only a Worker
+// given a service binding to the "Health" entry point can call it. Read only.
+export const Health = {
+  async fetch(request, env) {
+    if (request.method !== 'GET' || new URL(request.url).pathname !== '/health') return json({ error: 'not-found' }, 404);
+    try { return json(await healthSummary(env)); } catch (e) { return json({ error: 'health-unavailable' }, 503); }
+  }
+};
+
 const BANK_NOTE = 'Auto-detected from bank sync';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MATCH_KEY = 'bank-matched';
@@ -475,11 +573,11 @@ const MATCH_TOLERANCE = 0.05;    // within 5 cents
 const REPEAT_WINDOW_DAYS = 5;    // the same balance change logged again within 5 days is a repeat
 const cents = (n) => Math.round(n * 100) / 100;
 
-async function handleSyncBalances(env) {
+async function handleSyncBalances(env, trigger = 'app') {
   const token = await acquireSyncLock(env);
   if (!token) return json({ ok: false, busy: true, reason: 'Another sync is already running. Try again in a minute.' });
   try {
-    return await runSyncBalances(env);
+    return await trackRun(env, trigger, runSyncBalances);
   } finally {
     await releaseSyncLock(env, token);
   }
@@ -771,7 +869,7 @@ async function handleLiveBalance(env) {
   const token = await acquireSyncLock(env);
   if (!token) return json({ ok: false, busy: true, error: 'A bank sync is running. Try again in a minute.' });
   try {
-    return await runLiveBalance(env);
+    return await trackRun(env, 'live', runLiveBalance);
   } finally {
     await releaseSyncLock(env, token);
   }
@@ -970,6 +1068,6 @@ export default {
   // This bypasses fetch() entirely -- it calls the sync function directly --
   // so the secret check above doesn't apply to (or block) the scheduled run.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(handleSyncBalances(env));
+    ctx.waitUntil(handleSyncBalances(env, 'schedule'));
   }
 };
