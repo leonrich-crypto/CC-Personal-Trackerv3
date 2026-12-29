@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker,{SOURCES,validateCandidate,scanOne,mergeOffers,activeFilter,selectText,textFromHtml} from '../rewards-agent/worker.mjs';
+import worker,{SOURCES,validateCandidate,scanOne,mergeOffers,activeFilter,selectText,textFromHtml,manualScan} from '../rewards-agent/worker.mjs';
 const source=SOURCES[0],now=new Date(),day=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d),today=day(now);
 const future=day(new Date(Date.now()+30*864e5)),past=day(new Date(Date.now()-2*864e5));
 const evidence='Members earn 2x points on eligible stays through '+future+'. Register before arrival.';
@@ -8,7 +8,7 @@ const candidate={title:'Winter stay bonus',benefit:'2x points',terms:'Register b
 const doc='Official rewards terms. '+evidence+' Terms apply.';
 const headers={'content-type':'text/html'};
 function fakeEnv(aiResult={response:{offers:[candidate]}}){
-  let value=null;return {AI:{run:async()=>aiResult},REWARDS_KV:{get:async()=>value?JSON.parse(value):null,put:async(k,v)=>{value=v;}}};
+  const values=new Map();return {AI:{run:async()=>aiResult},REWARDS_KV:{get:async(k,type)=>values.has(k)?type==='json'?JSON.parse(values.get(k)):values.get(k):null,put:async(k,v)=>{values.set(k,v);}}};
 }
 test('requires verbatim evidence, explicit expiry and factual numeric claims',()=>{
   const yes=validateCandidate(candidate,source,doc,today);assert.equal(yes.benefit,'2x points');
@@ -41,7 +41,7 @@ test('first scan, missing source and read-only endpoint',async()=>{
   const after=await (await worker.fetch(new Request('https://rewards-agent.example.workers.dev/offers'),env)).json();
   assert.deepEqual(after.offers,data.offers);assert.equal(after.checked_at,data.checked_at);
   assert.equal((await worker.fetch(new Request('https://rewards-agent.example.workers.dev/offers',{method:'POST'}),env)).status,405);
-  assert.equal((await worker.fetch(new Request('https://rewards-agent.example.workers.dev/scan'),env)).status,404);
+  assert.match(await (await worker.fetch(new Request('https://rewards-agent.example.workers.dev/scan'),env)).text(),/not set up yet/);
 });
 test('expiry, official host restriction and matching deduplication',()=>{
  const o=validateCandidate(candidate,source,doc,today);
@@ -55,4 +55,26 @@ test('rejects external redirects without following or invoking AI', async()=>{
   seen++;return new Response(null,{status:302,headers:{Location:'https://evil.example/'}});
  });
  assert.equal(seen,1);assert.equal(r.success,false);
+});
+
+test('manual scan is disabled by default, authenticated, origin checked, source bounded and cooled down',async()=>{
+ const base='https://rewards-agent.example.workers.dev',env=fakeEnv();
+ const key='test-only-32-character-key-not-production';
+ const when=new Date(now);when.setUTCMinutes(30,0,0);
+ const req=(password=key,sourceId=source.id,origin=base)=>new Request(base+'/scan',{method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({key:password,source:sourceId})});
+ let calls=0;const fakeFetch=async url=>{calls++;return url.includes('github.io')?new Response('not found',{status:404}):new Response('<main>'+doc+' More official hotel information for members, registration and eligibility. Multiple qualifying stays and terms.'+'</main>',{headers});};
+ assert.equal((await manualScan(req(),env,when,fakeFetch)).status,503);
+ env.MANUAL_SCAN_KEY=key;
+ const page=await worker.fetch(new Request(base+'/scan'),env);assert.equal(page.status,200);
+ assert.match(page.headers.get('content-security-policy'),/form-action 'self'/);
+ assert.ok(!(await page.text()).includes(key));assert.equal(calls,0);
+ assert.equal((await manualScan(req('wrong'),env,when,fakeFetch)).status,403);
+ assert.equal((await manualScan(req(key,source.id,'https://evil.example'),env,when,fakeFetch)).status,403);
+ assert.equal((await manualScan(req(key,'https://evil.example'),env,when,fakeFetch)).status,400);
+ const cronTime=new Date(when);cronTime.setUTCMinutes(17);
+ assert.equal((await manualScan(req(),env,cronTime,fakeFetch)).status,429);assert.equal(calls,0);
+ const success=await manualScan(req(),env,when,fakeFetch);assert.equal(success.status,200);assert.match(await success.text(),/scan finished/);
+ assert.equal(calls,2);
+ const active=await (await worker.fetch(new Request(base+'/offers'),env)).json();assert.equal(active.manual_scan,true);
+ assert.equal((await manualScan(req(),env,when,fakeFetch)).status,429);assert.equal(calls,2);
 });
