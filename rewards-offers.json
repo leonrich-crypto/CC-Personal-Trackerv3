@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "checked_at": "2026-12-29T04:47:25.982Z",
+  "offers": [
+    {
+      "id": "hyatt-homes-hideaways-winter-2026",
+      "category": "hotel",
+      "program": "World of Hyatt",
+      "title": "Homes & Hideaways winter stays",
+      "benefit": "2× points",
+      "terms": "Eligible stays completed December 2, 2026–March 31, 2027; no registration required. Check full terms on Hyatt.",
+      "expires_on": "2027-03-31",
+      "source_url": "https://world.hyatt.com/content/gp/en/offers.html",
+      "verified_on": "2026-12-28"
+    },
+    {
+      "id": "hyatt-house-studios-5k-2026",
+      "category": "hotel",
+      "program": "World of Hyatt",
+      "title": "Hyatt House and Hyatt Studios",
+      "benefit": "5,000 bonus points",
+      "terms": "Register and complete an eligible stay of 5+ nights by December 31, 2026. Up to 50,000 total bonus points; confirm full terms.",
+      "expires_on": "2026-12-31",
+      "source_url": "https://world.hyatt.com/content/gp/en/offers.html",
+      "verified_on": "2026-12-28"
+    }
+  ]
+}
