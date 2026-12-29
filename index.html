@@ -3110,7 +3110,35 @@ html.v2 body #finance-bank-status{display:inline-flex;align-items:center;gap:6px
 html.v2 body [data-tab-panel=rewards]:not([data-v2-rwview=benefits])>#finance-benefits{display:none!important}
 html.v2 body [data-v2-rwview=benefits]>:not(.v2-pseg):not(#finance-benefits){display:none!important}
 html.v2 body [data-v2-rwview=cards]>#finance-benefits{display:none!important}
-html.v2 body [data-tab-panel=rewards]>.v2-pseg{max-width:none;width:min(100%,440px)}
+html.v2 body [data-tab-panel=rewards]>.v2-pseg{max-width:none;width:min(100%,480px)}
+html.v2 body [data-tab-panel=rewards]>.v2-pseg button{min-width:0;padding:0 5px;min-height:44px;font-size:13px}
+html.v2 body [data-tab-panel=rewards]:not([data-v2-rwview=discover])>#rewards-public-panel{display:none!important}
+html.v2 body [data-v2-rwview=discover]>:not(.v2-pseg):not(#rewards-public-panel){display:none!important}
+html.v2 body #rewards-public-panel{grid-column:1/-1;min-width:0}
+html.v2 body #v2-rw .rw-public-teaser{grid-column:1/-1}
+.rw-discover-head,.rw-offer-top,.rw-teaser-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rw-discover-head h3,.rw-public-teaser h3{margin:0;font-size:17px}
+.rw-offer-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.rw-offer-filters button,.rw-offer-refresh,.rw-offer-source,.rw-teaser-button{min-height:44px;padding:8px 12px;border-radius:9px;border:1px solid var(--v2-line);background:var(--surface-2);color:var(--text-primary);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.rw-offer-filters button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.rw-offer-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.rw-offer-card{border:1px solid var(--v2-line);border-radius:12px;background:var(--surface);padding:14px;min-width:0;overflow-wrap:anywhere}
+.rw-offer-card h4{margin:8px 0 4px;font-size:16px;line-height:1.35}
+.rw-offer-card p{margin:5px 0;line-height:1.45;font-size:13px;color:var(--text-secondary)}
+.rw-offer-card .rw-benefit{font-size:18px;font-weight:650;color:var(--text-primary)}
+.rw-offer-source{display:inline-flex;align-items:center;text-decoration:none;margin-top:8px}
+.rw-offer-type{font-size:12px;color:var(--text-secondary);font-weight:600}
+.rw-offer-card details{margin-top:9px;font-size:13px}
+.rw-offer-card input{width:100%;max-width:220px;margin:8px 0}
+.rw-offer-status{font-size:12px;color:var(--text-secondary);line-height:1.5;margin:8px 0 12px}
+.rw-amount-native{min-width:0;line-height:1.25;white-space:normal}
+.rw-amount-native small{display:block;font-size:12px;font-weight:500}
+html.v2 body #v2-rw .wt-earned{font-size:clamp(14px,4.2vw,22px)}
+.rw-native-summary{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 4px}
+.rw-native-summary div{min-width:0;flex:1 1 90px}
+.rw-native-summary small{display:block;color:var(--text-secondary);font-size:12px}
+html.v2-hide body .rw-native-summary strong{visibility:hidden}
+.rw-native-summary strong{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 html.v2 body .finance-panel{background:var(--surface);border:1px solid var(--v2-line);border-radius:var(--bank-radius);padding:14px;margin:12px 0;min-width:0;color:var(--text-primary)}
 .finance-head,.finance-record-top,.finance-record-bottom{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .finance-head{margin-bottom:10px;align-items:center}.finance-head h3{margin:0!important;font-size:17px;color:var(--text-primary)}
@@ -4005,6 +4033,15 @@ const CARD_CATEGORIES = ['Main spending', 'Groceries', 'Dining & restaurants', '
 
 // ---- Demo mode (?demo=1): fake cards and history, nothing real is read, saved or synced ----
 const DEMO_MODE = /[?&]demo=1\b/.test(location.search);
+// Demo permits only this fixed public GET, without cookies or account credentials.
+const fetchPublicRewardSnapshot = (() => {
+  const nativeFetch=window.fetch.bind(window);
+  return () => {
+    if (!/^https?:$/.test(location.protocol)) return Promise.reject(new Error('Public feed requires HTTP'));
+    const url=new URL('./rewards-offers.json',location.href);
+    return nativeFetch(url.href,{method:'GET',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  };
+})();
 // New look on touch phones: swipe rows instead of a second button (see "New look (v2)").
 const UPCOMING_SWIPE = document.documentElement.classList.contains('v2') && !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
 if (DEMO_MODE) {
@@ -11118,6 +11155,7 @@ function switchTab(tabName) {
     panel.classList.toggle('active', panel.getAttribute('data-tab-panel') === tabName);
   });
   if (changed && newLook) render({navigation:true}); // redraw from the current local balances, history and rewards
+  if(changed&&newLook&&tabName==='rewards') loadPublicRewardOffers();
   if(changed&&newLook&&tabName==='more'&&Date.now()-financeConnectionsAt>60000) loadBankList();
   // Charts created while their tab was hidden render at zero size — force a
   // resize now that the panel is actually visible so they draw correctly.
@@ -12281,7 +12319,7 @@ function setupWalletTabs() {
       b.classList.toggle('now',b===selected);
     }
     months.dataset.selectedPeriod = selected.dataset.period;
-    heading.textContent='Earned in '+selected.dataset.period;
+    heading.textContent='Estimated earned in '+selected.dataset.period;
     value.textContent=fmt(Number(selected.dataset.earn));
   });
 }
@@ -13297,6 +13335,61 @@ function rewardsCheck(days = 90) {
   return { rows: Object.values(rows).sort((x, y) => (y.missed - x.missed) || (y.spend - x.spend)), missed, earned, known: known.length, days };
 }
 
+// Public promotions only. No credentials, linked bank data, or private rewards balances.
+let publicOffers=null,publicOfferFilter='all',publicOfferLoading=false,publicOfferError=false,publicOfferLastAttempt=0;
+const PUBLIC_OFFER_CATEGORIES={all:'All',transfer:'Transfers',airline:'Airlines',hotel:'Hotels',card:'Cards'};
+function publicOfferToday(){
+  const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function cleanPublicOfferFeed(data){
+  if(!data||data.version!==1||!Array.isArray(data.offers)||!Number.isFinite(Date.parse(data.checked_at)))throw new Error('Invalid offer feed');
+  const seen=new Set(),today=publicOfferToday(),offers=[];
+  for(const r of data.offers.slice(0,100)){
+    if(!r||!['transfer','airline','hotel','card'].includes(r.category))continue;
+    const fields=['id','program','title','benefit','terms','source_url','expires_on','verified_on'];
+    if(fields.some(k=>typeof r[k]!=='string'||!r[k].trim()||r[k].length>1500))continue;
+    if(!/^[\w-]{1,100}$/.test(r.id)||seen.has(r.id))continue;
+    const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
+    if(!validDate(r.expires_on)||!validDate(r.verified_on)||r.expires_on<today||r.verified_on>today)continue;
+    let u;try{u=new URL(r.source_url);}catch{continue;}
+    if(u.protocol!=='https:'||u.username||u.password)continue;
+    const o={category:r.category};fields.forEach(k=>o[k]=r[k]);o.source_url=u.href;
+    if(r.category==='transfer'&&Number.isFinite(r.base_ratio)&&r.base_ratio>0&&r.base_ratio<=100&&Number.isFinite(r.bonus_percent)&&r.bonus_percent>=0&&r.bonus_percent<=1000&&typeof r.target_unit==='string'&&r.target_unit.length<=50){
+      o.base_ratio=r.base_ratio;o.bonus_percent=r.bonus_percent;o.target_unit=r.target_unit;
+    }
+    seen.add(o.id);offers.push(o);
+  }
+  return {checked_at:data.checked_at,offers:offers.sort((a,b)=>a.expires_on.localeCompare(b.expires_on))};
+}
+function renderPublicRewardOffers(){
+  const panel=document.getElementById('rewards-public-panel'),teaser=document.getElementById('rewards-public-teaser');
+  if(!panel||!teaser)return;
+  const active=(publicOffers?.offers||[]).filter(o=>o.expires_on>=publicOfferToday());
+  const stale=publicOffers&&Date.now()-Date.parse(publicOffers.checked_at)>48*3600000;
+  const status=publicOfferLoading?'Checking public offers…':publicOfferError?'Could not refresh. '+(publicOffers?'Showing the last available snapshot':'Try again later'):publicOffers?'Checked '+new Date(publicOffers.checked_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(stale?' · Update overdue':' · Public offers only'):'Offers not checked yet';
+  const shown=active.filter(o=>publicOfferFilter==='all'||o.category===publicOfferFilter);
+  const label={transfer:'Transfer bonus',airline:'Airline',hotel:'Hotel',card:'Card offer'};
+  const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  setHtmlIfChanged(panel,`<div class="rw-discover-head"><h3>Discover offers</h3><button type="button" class="rw-offer-refresh" data-rw-refresh ${publicOfferLoading?'disabled':''}>Refresh</button></div>
+    <p class="rw-offer-status" role="status">${esc(status)}. Account-specific availability must be checked with the issuer.</p>
+    <div class="rw-offer-filters" role="group" aria-label="Offer category">${Object.entries(PUBLIC_OFFER_CATEGORIES).map(([k,v])=>`<button type="button" data-rw-filter="${k}" aria-pressed="${publicOfferFilter===k}">${v}</button>`).join('')}</div>
+    <div class="rw-offer-grid">${shown.map(o=>`<article class="rw-offer-card"><div class="rw-offer-top"><span class="rw-offer-type">${esc(o.program)} · ${label[o.category]}</span></div>
+    <h4>${esc(o.title)}</h4><p class="rw-benefit">${esc(o.benefit)}</p><p>Ends ${dateLabel(o.expires_on)}</p><details><summary>Eligibility and terms</summary><p>${esc(o.terms)}</p></details>
+    ${o.base_ratio?`<details><summary>Estimate transferred points</summary><label>Points to transfer <input type="number" min="0" max="10000000" step="1" inputmode="numeric" data-rw-transfer="${esc(o.id)}" placeholder="0"><output aria-live="polite"></output></label><p>Estimate only; check minimums and transfer increments.</p></details>`:''}
+    <a class="rw-offer-source" href="${esc(o.source_url)}" target="_blank" rel="noopener noreferrer">Official offer ↗</a></article>`).join('')||'<p class="nw-muted">'+(publicOfferLoading?'Loading offers…':'No verified active offers in this category.')+'</p>'}</div>`);
+  setHtmlIfChanged(teaser,`<div class="rw-teaser-row"><div><h3>Travel & offers</h3><p class="rw-offer-status">${active.length?active.length+' verified public '+(active.length===1?'offer':'offers')+(stale||publicOfferError?' · Check status':''):'Explore airline, hotel and card promotions'}</p></div><button type="button" class="rw-teaser-button" data-rw-discover>Discover ›</button></div>`);
+}
+async function loadPublicRewardOffers(force=false){
+  if(publicOfferLoading||(!force&&Date.now()-publicOfferLastAttempt<15*60*1000))return;
+  publicOfferLastAttempt=Date.now();publicOfferLoading=true;publicOfferError=false;renderPublicRewardOffers();
+  try{
+    const response=await fetchPublicRewardSnapshot();
+    if(!response.ok)throw new Error('Offers unavailable');
+    publicOffers=cleanPublicOfferFeed(await response.json());
+  }catch{publicOfferError=true;}
+  finally{publicOfferLoading=false;renderPublicRewardOffers();}
+}
+
 // ----- New look: Rewards (Dec 2026) -----
 // Spending categories in a sensible order, with plain names for the grid.
 const V2_RW_ORDER = ['groceries', 'dining', 'gas', 'travel', 'streaming', 'online', 'drugstore', 'transit'];
@@ -13313,14 +13406,17 @@ function renderV2Rewards() {
   const totalValue = cash + pts * CARD_POINT_CENTS / 100 + programs.reduce((a, p) => a + programValue(p), 0);
   const month = now.toLocaleDateString('en-US', { month: 'long' });
   const bits = [];
+  const chaseIds = new Set(cards.filter(c => /sapphire|freedom/i.test(c.name || '') && !c.deleted && !c.archived).map(c => c.id));
+  const chasePoints = live.filter(r => r.type === 'points' && chaseIds.has(r.cardId)).reduce((a,r) => a+r.amount,0);
   if (Math.abs(cash) > 0.005) bits.push(`${fmt(cash)} cash back`);
-  if (Math.abs(pts) >= 1) bits.push(`${fmtPts(pts)} points`);
+  if (Math.abs(pts) >= 1) bits.push('Card points estimated at 1¢ each');
   if (programs.length) bits.push(`${programs.length} miles ${programs.length === 1 ? 'program' : 'programs'}`);
   const chosen = host.querySelector('#rw-months button.now:not(:last-child)'); // renderRewards has refreshed each month's value
   const top = host.querySelector('.v2rw-top');
   setHtmlIfChanged(top, `
-    <div class="v2rw-hd"><div><p class="k">Earned in ${chosen ? chosen.dataset.period : month}</p><p class="date" aria-live="polite">${fmt(chosen ? Number(chosen.dataset.earn) : thisMonth)}</p></div>
+    <div class="v2rw-hd"><div><p class="k">Estimated earned in ${chosen ? chosen.dataset.period : month}</p><p class="date" aria-live="polite">${fmt(chosen ? Number(chosen.dataset.earn) : thisMonth)}</p></div>
       <button type="button" class="v2rw-add" data-v2-rw-log aria-label="Log cash back or points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+    <div class="rw-native-summary"><div><small>Cash back</small><strong>${fmt(cash)}</strong></div><div><small>Chase points</small><strong>${fmtPts(chasePoints)} pts</strong></div></div>
     ${live.length || programs.length ? `<details class="wt-check"><summary>Estimated total <strong>${fmt(totalValue)}</strong></summary>
       <p class="nw-muted">${bits.join(' · ') || 'No outstanding rewards'}</p></details>` : '<p class="v2rw-sub">Tap + to log cash back or points.</p>'}`);
 
@@ -13377,14 +13473,24 @@ function renderV2Rewards() {
 
   // By card: small card faces with what each has earned
   const byCard = {};
-  live.forEach(r => { byCard[r.cardId] = (byCard[r.cardId] || 0) + rewardValue(r); });
-  const list = cards.filter(c => !c.deleted && !c.archived).sort((a, b) => (byCard[b.id] || 0) - (byCard[a.id] || 0));
+  live.forEach(r => {
+    const a = byCard[r.cardId] ||= {cash:0,points:0,hasCash:false,hasPoints:false,value:0};
+    if (r.type==='cashback') {a.cash+=r.amount;a.hasCash=true;}
+    if (r.type==='points') {a.points+=r.amount;a.hasPoints=true;}
+    a.value+=rewardValue(r);
+  });
+  const nativeReward = c => {
+    const a=byCard[c.id]; if(!a) return 'No rewards';
+    if(a.hasPoints && a.hasCash) return `${fmtPts(a.points)} pts<small>${fmt(a.cash)} cash back</small>`;
+    return a.hasPoints ? `${fmtPts(a.points)} pts` : a.hasCash ? fmt(a.cash) : 'No rewards';
+  };
+  const list = cards.filter(c => !c.deleted && !c.archived).sort((a, b) => (byCard[b.id]?.value || 0) - (byCard[a.id]?.value || 0));
   const faces = host.querySelector('.v2rw-cards');
   setHtmlIfChanged(faces, list.length ? `<div class="nw-head"><h3>Total by card</h3></div><div class="cf-rail v2rw-rail">${list.map((c,i) => `
     <button type="button" class="wt-reward" data-v2-rw-log="${esc(String(c.id))}" aria-label="Log rewards for ${esc(c.name)}">
       ${walletArt(walletPalette(c),'rewardFace'+i)}
       <span class="wt-name">${esc(c.name)}</span>
-      <span class="wt-earned">${fmt(byCard[c.id] || 0)}<span aria-hidden="true">+</span></span>
+      <span class="wt-earned"><b class="rw-amount-native">${nativeReward(c)}</b><span aria-hidden="true">+</span></span>
     </button>`).join('')}</div>` : '');
 
   // Activity and the monthly chart only once there is something to show
@@ -14206,12 +14312,28 @@ if (V2) {
         host.querySelector('.v2rw-best').classList.add('v2-rw-p2');
         const rseg = document.createElement('div');
         rseg.className = 'v2-pseg'; rseg.setAttribute('role', 'tablist'); rseg.setAttribute('aria-label', 'Rewards');
-        rseg.innerHTML = '<button type="button" role="tab" data-v2-rwview="earned" aria-selected="true">Earned</button><button type="button" role="tab" data-v2-rwview="cards" aria-selected="false">Which card</button>';
+        rseg.innerHTML = '<button type="button" role="tab" data-v2-rwview="earned" aria-selected="true">Wallet</button><button type="button" role="tab" data-v2-rwview="cards" aria-selected="false">Cards</button><button type="button" role="tab" data-v2-rwview="discover" aria-selected="false">Discover</button>';
+        const offerPanel=document.createElement('section'); offerPanel.id='rewards-public-panel'; offerPanel.className='nw-card'; offerPanel.setAttribute('aria-label','Public rewards offers'); rwp.appendChild(offerPanel);
+        const teaser=document.createElement('section'); teaser.id='rewards-public-teaser'; teaser.className='nw-card rw-public-teaser'; host.appendChild(teaser);
+        offerPanel.addEventListener('click',e=>{
+          const filter=e.target.closest('[data-rw-filter]'); if(filter){publicOfferFilter=filter.dataset.rwFilter;renderPublicRewardOffers();return;}
+          if(e.target.closest('[data-rw-refresh]'))loadPublicRewardOffers(true);
+        });
+        offerPanel.addEventListener('input',e=>{
+          if(!e.target.matches('[data-rw-transfer]'))return;
+          const offer=publicOffers?.offers.find(o=>o.id===e.target.dataset.rwTransfer);
+          const value=Number(e.target.value),out=e.target.parentElement.querySelector('output');
+          if(!offer||!out)return;
+          out.textContent=Number.isFinite(value)&&value>0&&value<=10000000 ? fmtPts(Math.floor(value*offer.base_ratio*(1+offer.bonus_percent/100)))+' '+offer.target_unit : 'Enter a valid points amount';
+        });
+        teaser.addEventListener('click',e=>{if(e.target.closest('[data-rw-discover]'))v2RewardsView('discover');});
+        renderPublicRewardOffers();
         rwp.insertBefore(rseg, rwp.firstElementChild);
         rwp.dataset.v2Rwview = 'earned';
         window.v2RewardsView = v => {
           if (rwp.dataset.v2Rwview === v) return;
           rwp.dataset.v2Rwview = v;
+          if(v==='discover'||v==='earned') loadPublicRewardOffers();
           if (window.v2Live) render({navigation:true});
           rseg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v2Rwview === v)));
           if (!reduceMotion() && rwp.animate) rwp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
