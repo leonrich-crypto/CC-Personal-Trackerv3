@@ -4036,10 +4036,28 @@ const DEMO_MODE = /[?&]demo=1\b/.test(location.search);
 // Demo permits only this fixed public GET, without cookies or account credentials.
 const fetchPublicRewardSnapshot = (() => {
   const nativeFetch=window.fetch.bind(window);
-  return () => {
-    if (!/^https?:$/.test(location.protocol)) return Promise.reject(new Error('Public feed requires HTTP'));
-    const url=new URL('./rewards-offers.json',location.href);
-    return nativeFetch(url.href,{method:'GET',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  const get=(url,timeout)=>nativeFetch(url,{method:'GET',cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(timeout)});
+  return async () => {
+    if (!/^https?:$/.test(location.protocol)) throw new Error('Public feed requires HTTP');
+    let config=null, workerConfigured=false;
+    try {
+      const r=await get(new URL('./rewards-worker.json',location.href).href,3000);
+      if(r.ok)config=await r.json();
+      const endpoint=new URL(config?.endpoint || 'https://invalid.invalid');
+      workerConfigured=config?.version===1 && endpoint.protocol==='https:' && /^rewards-agent\.[a-z0-9-]+\.workers\.dev$/.test(endpoint.hostname) &&
+        endpoint.pathname==='/offers' && !endpoint.username && !endpoint.password && !endpoint.port && !endpoint.search && !endpoint.hash;
+      if(workerConfigured){
+        const live=await get(endpoint.href,6500);
+        if(live.ok){
+          const data=await live.json();
+          if(data?.source==='cloudflare'&&data.version===1&&Array.isArray(data.offers)&&Number.isFinite(Date.parse(data.checked_at))&&Date.now()-Date.parse(data.checked_at)<48*3600000)
+            return {data,origin:'cloudflare'};
+        }
+      }
+    }catch{} // Public fallback remains available if the independent Worker is not deployed or fails.
+    const backup=await get(new URL('./rewards-offers.json',location.href).href,12000);
+    if(!backup.ok)throw new Error('Public offers unavailable');
+    return {data:await backup.json(),origin:workerConfigured?'fallback':'snapshot'};
   };
 })();
 // New look on touch phones: swipe rows instead of a second button (see "New look (v2)").
@@ -13366,7 +13384,7 @@ function renderPublicRewardOffers(){
   if(!panel||!teaser)return;
   const active=(publicOffers?.offers||[]).filter(o=>o.expires_on>=publicOfferToday());
   const stale=publicOffers&&Date.now()-Date.parse(publicOffers.checked_at)>48*3600000;
-  const status=publicOfferLoading?'Checking public offers…':publicOfferError?'Could not refresh. '+(publicOffers?'Showing the last available snapshot':'Try again later'):publicOffers?'Checked '+new Date(publicOffers.checked_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(stale?' · Update overdue':' · Public offers only'):'Offers not checked yet';
+  const status=publicOfferLoading?'Checking public offers…':publicOfferError?'Could not refresh. '+(publicOffers?'Showing the last available snapshot':'Try again later'):publicOffers?'Checked '+new Date(publicOffers.checked_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(stale?' · Update overdue':publicOffers.origin==='cloudflare'?' · Independent agent':publicOffers.origin==='fallback'?' · Backup feed':' · Public offers only'):'Offers not checked yet';
   const shown=active.filter(o=>publicOfferFilter==='all'||o.category===publicOfferFilter);
   const label={transfer:'Transfer bonus',airline:'Airline',hotel:'Hotel',card:'Card offer'};
   const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -13374,7 +13392,7 @@ function renderPublicRewardOffers(){
     <p class="rw-offer-status" role="status">${esc(status)}. Account-specific availability must be checked with the issuer.</p>
     <div class="rw-offer-filters" role="group" aria-label="Offer category">${Object.entries(PUBLIC_OFFER_CATEGORIES).map(([k,v])=>`<button type="button" data-rw-filter="${k}" aria-pressed="${publicOfferFilter===k}">${v}</button>`).join('')}</div>
     <div class="rw-offer-grid">${shown.map(o=>`<article class="rw-offer-card"><div class="rw-offer-top"><span class="rw-offer-type">${esc(o.program)} · ${label[o.category]}</span></div>
-    <h4>${esc(o.title)}</h4><p class="rw-benefit">${esc(o.benefit)}</p><p>Ends ${dateLabel(o.expires_on)}</p><details><summary>Eligibility and terms</summary><p>${esc(o.terms)}</p></details>
+    <h4>${esc(o.title)}</h4><p class="rw-benefit">${esc(o.benefit)}</p><p>Ends ${dateLabel(o.expires_on)} · Checked ${dateLabel(o.verified_on)}</p><details><summary>Eligibility and terms</summary><p>${esc(o.terms)}</p></details>
     ${o.base_ratio?`<details><summary>Estimate transferred points</summary><label>Points to transfer <input type="number" min="0" max="10000000" step="1" inputmode="numeric" data-rw-transfer="${esc(o.id)}" placeholder="0"><output aria-live="polite"></output></label><p>Estimate only; check minimums and transfer increments.</p></details>`:''}
     <a class="rw-offer-source" href="${esc(o.source_url)}" target="_blank" rel="noopener noreferrer">Official offer ↗</a></article>`).join('')||'<p class="nw-muted">'+(publicOfferLoading?'Loading offers…':'No verified active offers in this category.')+'</p>'}</div>`);
   setHtmlIfChanged(teaser,`<div class="rw-teaser-row"><div><h3>Travel & offers</h3><p class="rw-offer-status">${active.length?active.length+' verified public '+(active.length===1?'offer':'offers')+(stale||publicOfferError?' · Check status':''):'Explore airline, hotel and card promotions'}</p></div><button type="button" class="rw-teaser-button" data-rw-discover>Discover ›</button></div>`);
@@ -13383,9 +13401,8 @@ async function loadPublicRewardOffers(force=false){
   if(publicOfferLoading||(!force&&Date.now()-publicOfferLastAttempt<15*60*1000))return;
   publicOfferLastAttempt=Date.now();publicOfferLoading=true;publicOfferError=false;renderPublicRewardOffers();
   try{
-    const response=await fetchPublicRewardSnapshot();
-    if(!response.ok)throw new Error('Offers unavailable');
-    publicOffers=cleanPublicOfferFeed(await response.json());
+    const result=await fetchPublicRewardSnapshot();
+    publicOffers={...cleanPublicOfferFeed(result.data),origin:result.origin};
   }catch{publicOfferError=true;}
   finally{publicOfferLoading=false;renderPublicRewardOffers();}
 }
