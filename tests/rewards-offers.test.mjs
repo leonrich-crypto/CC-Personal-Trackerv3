@@ -21,9 +21,14 @@ const feed={version:1,checked_at:now.toISOString(),offers:[
 try{
  for(const width of [320,390,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'}), page=await ctx.newPage();
-  let requests=0,fail=false;
+  let requests=0,fail=false,workerEnabled=false,workerFail=false,workerCalls=0;
   await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
   await page.route('**/rewards-offers.json',route=>{requests++;return route.fulfill({status:fail?503:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(feed)});});
+  await page.route('**/rewards-worker.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({version:1,endpoint:workerEnabled?'https://rewards-agent.test.workers.dev/offers':null})}));
+  await page.route('https://rewards-agent.test.workers.dev/offers',route=>{workerCalls++;
+    assert.equal(route.request().headers().authorization,undefined);
+    return route.fulfill({status:workerFail?503:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({...feed,source:'cloudflare'})});
+  });
   await page.goto(url);await page.waitForFunction(()=>document.documentElement.classList.contains('v2-ready'));
   assert.equal(await page.evaluate(async()=>{try{await fetch('/private');return false;}catch{return true;}}),true,'demo private requests remain blocked');
   await page.evaluate(()=>{switchTab('rewards');v2RewardsView('discover');});
@@ -47,6 +52,16 @@ try{
   await page.waitForFunction(()=>document.querySelector('#rewards-public-panel .rw-offer-status').textContent.includes('Could not refresh'));
   await page.locator('[data-rw-filter=all]').click();
   assert.equal(await page.locator('#rewards-public-panel article').count(),2);
+  if(width===390){
+    fail=false;workerEnabled=true;
+    await page.locator('[data-rw-refresh]').click();
+    await page.waitForFunction(()=>document.querySelector('#rewards-public-panel .rw-offer-status').textContent.includes('Independent agent'));
+    assert.equal(workerCalls,1);
+    workerFail=true;
+    await page.locator('[data-rw-refresh]').click();
+    await page.waitForFunction(()=>document.querySelector('#rewards-public-panel .rw-offer-status').textContent.includes('Backup feed'));
+    assert.equal(await page.locator('#rewards-public-panel article').count(),2);
+  }
   await page.locator('[data-v2-rwview=earned]').click();
   assert.equal(await page.locator('#rewards-public-panel').isVisible(),false);
   assert.equal(await page.locator('#rewards-public-teaser').isVisible(),true);
