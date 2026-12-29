@@ -12,7 +12,7 @@ Separate Cloudflare Worker; no Plaid, personal balances, Supabase service keys o
 6. Send the exact public Worker URL to the maintainer, or update repository root `rewards-worker.json` to `{"version":1,"endpoint":"https://rewards-agent.YOUR-SUBDOMAIN.workers.dev/offers"}`. The app accepts only that specific workers.dev hostname pattern and fixed path. Wait for Pages to publish. Rewards → Discover → Refresh reloads the stored snapshot (not an expensive AI scan). It displays "Independent agent" when using the Worker; "Backup feed" on fallback.
 7. After verifying a full 12-source cycle, freshness, and absence of wrong offers, pause Rewards Watch in ChatGPT if desired. No private tables need to change.
 
-Alternative CLI: copy wrangler.toml.example to wrangler.toml, fill the new KV ID, authenticate with official Wrangler, then deploy. Never paste Cloudflare credentials in the repo. The public endpoint has no write or manual scan route.
+Alternative CLI: copy wrangler.toml.example to wrangler.toml, fill the new KV ID, authenticate with official Wrangler, then deploy. Never paste Cloudflare credentials in the repo. The public feed endpoints remain read-only. Optional manual scans use the protected Worker-hosted form described below.
 
 ## Behavior
 
@@ -23,3 +23,10 @@ Alternative CLI: copy wrangler.toml.example to wrangler.toml, fill the new KV ID
 - Cloudflare Free has a strict 10 ms CPU limit per cron; actual runtime/AI quotas need live validation. The one-source cadence, input cap and output cap minimize usage; no paid plan is necessary to attempt deployment. No claims that there is a guarantee it fits.
 - Source list can be extended as official URLs are confirmed. A fixed-page reader is not a general web-search engine; transfer offers requiring account login are intentionally not included.
 - Local tests: from repository root `node --test tests/rewards-agent.test.mjs` (mock AI and network, does not call banks or Cloudflare).
+
+## Optional manual scan button
+
+1. In Cloudflare, open rewards-agent → Settings → Variables and Secrets → Add. Select **Secret** (not plaintext), name it `MANUAL_SCAN_KEY`, and generate a unique random password of at least 32 characters using your password manager. Do not paste it into GitHub, the app, or chat. Deploy the secret and updated Worker module.
+2. Open `https://rewards-agent.YOUR-SUBDOMAIN.workers.dev/scan`. Select one official source (or Next unchecked source), enter the scan key, and press Start scan. This page is hosted by the Worker, not the financial app. No secret is saved in the app.
+3. Once the public feed is verified and connected, Rewards → Discover shows **Scan now** alongside **Refresh offers** if the Worker advertises manual scan support. Scan now opens the isolated form; Refresh offers reloads the stored results. The backup feed remains read-only.
+4. The manual form checks the scan key, same origin and fixed source list. It limits manual scans to once per 15 minutes using KV (best effort, not a strict distributed lock) and avoids UTC minutes 12–22 around the scheduled run. Each request checks only one source to limit CPU/model usage. It keeps the previous feed on failure. Automatic scanning is unchanged.
