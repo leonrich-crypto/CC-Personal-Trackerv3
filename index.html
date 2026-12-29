@@ -3117,9 +3117,12 @@ html.v2 body [data-v2-rwview=discover]>:not(.v2-pseg):not(#rewards-public-panel)
 html.v2 body #rewards-public-panel{grid-column:1/-1;min-width:0}
 html.v2 body #v2-rw .rw-public-teaser{grid-column:1/-1}
 .rw-discover-head,.rw-offer-top,.rw-teaser-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rw-discover-head{flex-wrap:wrap}
+.rw-offer-actions{display:flex;flex-wrap:wrap;gap:6px}
 .rw-discover-head h3,.rw-public-teaser h3{margin:0;font-size:17px}
 .rw-offer-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .rw-offer-filters button,.rw-offer-refresh,.rw-offer-source,.rw-teaser-button{min-height:44px;padding:8px 12px;border-radius:9px;border:1px solid var(--v2-line);background:var(--surface-2);color:var(--text-primary);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.rw-scan-link{display:inline-flex;align-items:center;text-decoration:none;border-color:var(--accent);color:var(--text-primary)}
 .rw-offer-filters button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 .rw-offer-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
 .rw-offer-card{border:1px solid var(--v2-line);border-radius:12px;background:var(--surface);padding:14px;min-width:0;overflow-wrap:anywhere}
@@ -4051,7 +4054,7 @@ const fetchPublicRewardSnapshot = (() => {
         if(live.ok){
           const data=await live.json();
           if(data?.source==='cloudflare'&&data.version===1&&Array.isArray(data.offers)&&Number.isFinite(Date.parse(data.checked_at))&&Date.now()-Date.parse(data.checked_at)<48*3600000)
-            return {data,origin:'cloudflare'};
+            return {data,origin:'cloudflare',manualUrl:data.manual_scan===true?new URL('/scan',endpoint).href:null};
         }
       }
     }catch{} // Public fallback remains available if the independent Worker is not deployed or fails.
@@ -13388,7 +13391,7 @@ function renderPublicRewardOffers(){
   const shown=active.filter(o=>publicOfferFilter==='all'||o.category===publicOfferFilter);
   const label={transfer:'Transfer bonus',airline:'Airline',hotel:'Hotel',card:'Card offer'};
   const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-  setHtmlIfChanged(panel,`<div class="rw-discover-head"><h3>Discover offers</h3><button type="button" class="rw-offer-refresh" data-rw-refresh ${publicOfferLoading?'disabled':''}>Refresh</button></div>
+  setHtmlIfChanged(panel,`<div class="rw-discover-head"><h3>Discover offers</h3><div class="rw-offer-actions"><button type="button" class="rw-offer-refresh" data-rw-refresh ${publicOfferLoading?'disabled':''}>Refresh offers</button>${publicOffers?.manualUrl?`<a class="rw-offer-refresh rw-scan-link" data-rw-scan href="${esc(publicOffers.manualUrl)}" target="_blank" rel="noopener noreferrer">Scan now</a>`:''}</div></div>
     <p class="rw-offer-status" role="status">${esc(status)}. Account-specific availability must be checked with the issuer.</p>
     <div class="rw-offer-filters" role="group" aria-label="Offer category">${Object.entries(PUBLIC_OFFER_CATEGORIES).map(([k,v])=>`<button type="button" data-rw-filter="${k}" aria-pressed="${publicOfferFilter===k}">${v}</button>`).join('')}</div>
     <div class="rw-offer-grid">${shown.map(o=>`<article class="rw-offer-card"><div class="rw-offer-top"><span class="rw-offer-type">${esc(o.program)} · ${label[o.category]}</span></div>
@@ -13402,7 +13405,7 @@ async function loadPublicRewardOffers(force=false){
   publicOfferLastAttempt=Date.now();publicOfferLoading=true;publicOfferError=false;renderPublicRewardOffers();
   try{
     const result=await fetchPublicRewardSnapshot();
-    publicOffers={...cleanPublicOfferFeed(result.data),origin:result.origin};
+    publicOffers={...cleanPublicOfferFeed(result.data),origin:result.origin,manualUrl:result.manualUrl||null};
   }catch{publicOfferError=true;}
   finally{publicOfferLoading=false;renderPublicRewardOffers();}
 }
