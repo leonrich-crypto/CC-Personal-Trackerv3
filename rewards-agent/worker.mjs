@@ -145,7 +145,8 @@ async function fetchSource(source,fetcher,trace=noTrace){
     }
     if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))throw fail('page-unavailable');
     const text=textFromHtml(await boundedText(response));
-    if(text.length<150||/^(?:access denied|just a moment|403 forbidden)/i.test(text))throw fail('page-incomplete');
+    // Real offer pages have thousands of characters; a few hundred is an empty shell.
+    if(text.length<1000||/^(?:access denied|just a moment|403 forbidden)/i.test(text))throw fail('page-incomplete');
     const picked=selectText(text);
     trace.step('page-trimmed',{chars_before:text.length,chars_after:picked.length});
     return picked;

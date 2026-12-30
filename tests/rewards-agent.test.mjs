@@ -30,12 +30,15 @@ test('HTML trimming removes scripts and limits excerpts',()=>{
 });
 test('first scan, missing source and read-only endpoint',async()=>{
   const env=fakeEnv();
-  const fakeFetch=async url=>url.includes('github.io')?new Response('not found',{status:404}):new Response('<main>'+doc+' '.repeat(160)+' More official hotel information for members, registration and eligibility. Multiple qualifying stays and terms. More information is available here.</main>',{headers});
+  const fakeFetch=async url=>url.includes('github.io')?new Response('not found',{status:404}):new Response('<main>'+doc+' '.repeat(160)+' More official hotel information for members, registration and eligibility. Multiple qualifying stays and terms. More information is available here.'+' Members can read the general program information in this section.'.repeat(16)+'</main>',{headers});
   assert.equal((await worker.fetch(new Request('https://rewards-agent.example.workers.dev/offers'),env)).status,503);
   const result=await scanOne(env,source,now,fakeFetch);assert.equal(result.success,true);
   const res=await worker.fetch(new Request('https://rewards-agent.example.workers.dev/offers'),env);
   assert.equal(res.status,200);const data=await res.json();assert.equal(data.source,'cloudflare');assert.equal(data.offers.length,1);
   assert.equal(res.headers.get('access-control-allow-origin'),'https://leonrich-crypto.github.io');
+  // A page shell with a few hundred characters is not a page with no offers.
+  const shell=await scanOne(env,source,new Date(now.getTime()+1800000),async()=>new Response('<main>'+'Menu and cookie notice. '.repeat(8)+'</main>',{headers}));
+  assert.equal(shell.success,false);assert.equal(shell.problem,'page-incomplete');
   const futureRun=new Date(now.getTime()+3600000);
   const failure=await scanOne(env,source,futureRun,async()=>new Response('blocked',{status:403}));assert.equal(failure.success,false);
   const after=await (await worker.fetch(new Request('https://rewards-agent.example.workers.dev/offers'),env)).json();
@@ -62,7 +65,7 @@ test('manual scan is disabled by default, authenticated, origin checked, source 
  const key='test-only-32-character-key-not-production';
  const when=new Date(now);when.setUTCMinutes(30,0,0);
  const req=(password=key,sourceId=source.id,origin=base)=>new Request(base+'/scan',{method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({key:password,source:sourceId})});
- let calls=0;const fakeFetch=async url=>{calls++;return url.includes('github.io')?new Response('not found',{status:404}):new Response('<main>'+doc+' More official hotel information for members, registration and eligibility. Multiple qualifying stays and terms.'+'</main>',{headers});};
+ let calls=0;const fakeFetch=async url=>{calls++;return url.includes('github.io')?new Response('not found',{status:404}):new Response('<main>'+doc+' More official hotel information for members, registration and eligibility. Multiple qualifying stays and terms.'+' Members can read the general program information in this section.'.repeat(16)+'</main>',{headers});};
  assert.equal((await manualScan(req(),env,when,fakeFetch)).status,503);
  env.MANUAL_SCAN_KEY=key;
  const page=await worker.fetch(new Request(base+'/scan'),env);assert.equal(page.status,200);
