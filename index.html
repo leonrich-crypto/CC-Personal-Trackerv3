@@ -13378,6 +13378,7 @@ function cleanPublicOfferFeed(data){
     if(r.category==='transfer'&&Number.isFinite(r.base_ratio)&&r.base_ratio>0&&r.base_ratio<=100&&Number.isFinite(r.bonus_percent)&&r.bonus_percent>=0&&r.bonus_percent<=1000&&typeof r.target_unit==='string'&&r.target_unit.length<=50){
       o.base_ratio=r.base_ratio;o.bonus_percent=r.bonus_percent;o.target_unit=r.target_unit;
     }
+    if(typeof r.found_on==='string'&&r.found_on.trim())o.found_on=r.found_on.trim().slice(0,40);
     seen.add(o.id);offers.push(o);
   }
   return {checked_at:data.checked_at,offers:offers.sort((a,b)=>a.expires_on.localeCompare(b.expires_on))};
@@ -13397,7 +13398,8 @@ function renderPublicRewardOffers(){
     <div class="rw-offer-grid">${shown.map(o=>`<article class="rw-offer-card"><div class="rw-offer-top"><span class="rw-offer-type">${esc(o.program)} · ${label[o.category]}</span></div>
     <h4>${esc(o.title)}</h4><p class="rw-benefit">${esc(o.benefit)}</p><p>Ends ${dateLabel(o.expires_on)} · Checked ${dateLabel(o.verified_on)}</p><details><summary>Eligibility and terms</summary><p>${esc(o.terms)}</p></details>
     ${o.base_ratio?`<details><summary>Estimate transferred points</summary><label>Points to transfer <input type="number" min="0" max="10000000" step="1" inputmode="numeric" data-rw-transfer="${esc(o.id)}" placeholder="0"><output aria-live="polite"></output></label><p>Estimate only; check minimums and transfer increments.</p></details>`:''}
-    <a class="rw-offer-source" href="${esc(o.source_url)}" target="_blank" rel="noopener noreferrer">Official offer ↗</a></article>`).join('')||'<p class="nw-muted">'+(publicOfferLoading?'Loading offers…':'No verified active offers in this category.')+'</p>'}</div>`);
+    ${o.found_on?`<p class="rw-offer-status">Reported by ${esc(o.found_on)}, not the program itself. Confirm it with the program first.</p>`:''}
+    <a class="rw-offer-source" href="${esc(o.source_url)}" target="_blank" rel="noopener noreferrer">${o.found_on?'Read on '+esc(o.found_on):'Official offer'} ↗</a></article>`).join('')||'<p class="nw-muted">'+(publicOfferLoading?'Loading offers…':'No verified active offers in this category.')+'</p>'}</div>`);
   setHtmlIfChanged(teaser,`<div class="rw-teaser-row"><div><h3>Travel & offers</h3><p class="rw-offer-status">${active.length?active.length+' verified public '+(active.length===1?'offer':'offers')+(stale||publicOfferError?' · Check status':''):'Explore airline, hotel and card promotions'}</p></div><button type="button" class="rw-teaser-button" data-rw-discover>Discover ›</button></div>`);
 }
 async function loadPublicRewardOffers(force=false){

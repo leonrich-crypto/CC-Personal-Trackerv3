@@ -20,11 +20,11 @@ Read `supabase-summary.sql`, then run it in Supabase > SQL Editor. It adds one f
 ### 2. Processing time
 The 15-minute check typically uses about 14 ms. Cloudflare's free guide is 10 ms. No run has been stopped, but trim it if that changes.
 
-### 3. Pages the Rewards Agent cannot read
-Hyatt, IHG and Flying Blue refuse it. Aeroplan, American Express and British Airways send almost no text.
+### 3. Backup pages
+Some programs block the Rewards Agent. It now tries listed backup pages. Check the first runs to see which backups work, and change `BACKUPS` in `rewards-agent/worker.mjs` if one does not.
 
-### 4. Merge
-Merge the branch into `main` once Leon approves. Until then `main` holds the **old** `rewards-agent/worker.mjs` and `plaid-bridge.js`, so do not paste those from `main` into Cloudflare.
+### 4. After any later change
+Everything is merged into `main`. Publish a changed Worker to Cloudflare as well; GitHub does not do it.
 
 ## To undo
 

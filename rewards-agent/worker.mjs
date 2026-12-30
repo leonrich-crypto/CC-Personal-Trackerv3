@@ -23,6 +23,25 @@ const SOURCES = [
   {id:'amex',program:'American Express Blue Cash Everyday',category:'card',url:'https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/'},
   {id:'virgin-chase',program:'Chase / Virgin Atlantic',category:'airline',url:'https://www.virginatlantic.com/en-US/flying-club/earn-points/chase-ultimate-rewards'}
 ];
+// Read only when a program's own page cannot be read. Pages on other sites carry
+// a name, and every offer from them says where it was found.
+const FM_HOTELS={name:'Frequent Miler',url:'https://frequentmiler.com/current-hotel-promotions/'};
+const FM_TRANSFERS={name:'Frequent Miler',url:'https://frequentmiler.com/current-point-transfer-bonuses/'};
+const BACKUPS={
+  hyatt:{about:/hyatt/i,pages:[{name:'AwardWallet',url:'https://awardwallet.com/news/world-of-hyatt/hyatt-promotions/'},FM_HOTELS]},
+  ihg:{about:/\bihg\b/i,pages:[{name:'One Mile at a Time',url:'https://onemileatatime.com/deals/ihg-one-rewards-promotion/'},FM_HOTELS]},
+  hilton:{about:/hilton/i,pages:[FM_HOTELS]},
+  marriott:{about:/marriott|bonvoy/i,pages:[FM_HOTELS]},
+  flyingblue:{about:/flying blue/i,pages:[{name:'AwardWallet',url:'https://awardwallet.com/airlines/flying-blue/promo-rewards/'},FM_TRANSFERS]},
+  aeroplan:{about:/aeroplan/i,pages:[FM_TRANSFERS,{name:'Award Travel Finder',url:'https://awardtravelfinder.com/transfer-bonuses'}]},
+  ba:{about:/british airways|avios/i,pages:[FM_TRANSFERS,{name:'Award Travel Finder',url:'https://awardtravelfinder.com/transfer-bonuses/british-airways-avios'}]},
+  virgin:{about:/virgin atlantic/i,pages:[FM_TRANSFERS]},
+  'virgin-chase':{about:/virgin atlantic/i,pages:[FM_TRANSFERS]},
+  // American Express's own terms page, so it is still official.
+  amex:{about:/blue cash everyday/i,pages:[{url:'https://www.americanexpress.com/us/credit-cards/card-application/apply/supplementary/terms/blue-cash-everyday-credit-card/36182-9-0'}]}
+};
+const OFFICIAL_HOSTS=new Set(SOURCES.map(s=>new URL(s.url).hostname));
+const OTHER_HOSTS=new Map(Object.values(BACKUPS).flatMap(b=>b.pages).filter(p=>p.name).map(p=>[new URL(p.url).hostname,p.name]));
 const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
 const clean = x => typeof x==='string' ? x.replace(/\s+/g,' ').trim() : '';
 const lower = x => clean(x).toLowerCase();
@@ -37,8 +56,11 @@ function matchingDate(date,evidence) {
   if(!dateValid(date))return false;
   const [year,month,day]=date.split('-').map(Number), m=MONTHS[month-1], d=String(day);
   const text=lower(evidence).replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/,/g,' ').replace(/\s+/g,' ');
-  return [date,m+' '+d+' '+year,m.slice(0,3)+' '+d+' '+year,d+' '+m+' '+year,
-    d+' '+m.slice(0,3)+' '+year,month+'/'+day+'/'+year,String(month).padStart(2,'0')+'/'+String(day).padStart(2,'0')+'/'+year].some(x=>text.includes(x));
+  const two=x=>String(x).padStart(2,'0'),yy=String(year).slice(2);
+  // Whole dates only: 1/5/2027 must not match inside 11/5/2027.
+  return [date,m+' '+d+' '+year,m.slice(0,3)+' '+d+' '+year,m.slice(0,3)+'. '+d+' '+year,d+' '+m+' '+year,d+' '+m.slice(0,3)+' '+year,
+    month+'/'+day+'/'+year,two(month)+'/'+two(day)+'/'+year,month+'/'+day+'/'+yy,two(month)+'/'+two(day)+'/'+yy]
+    .some(x=>{for(let i=text.indexOf(x);i>=0;i=text.indexOf(x,i+1))if(!/\d/.test(text[i-1]||'')&&!/[\d/]/.test(text[i+x.length]||''))return true;return false;});
 }
 const numberTokens=s=>(clean(s).match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(n=>n.replaceAll(',',''));
 function noInventedNumbers(output,evidence){
@@ -48,12 +70,18 @@ function hash(s) {
   let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
   return (h>>>0).toString(36);
 }
+// Only listed sites, and an offer from another site must say which one.
+function fromKnownPage(o){
+  try{const u=new URL(o.source_url);
+    return u.protocol==='https:'&&!u.username&&!u.password&&(OFFICIAL_HOSTS.has(u.hostname)?!o.found_on:!!o.found_on&&OTHER_HOSTS.get(u.hostname)===o.found_on);
+  }catch{return false;}
+}
 function activeFilter(offers,today) {
   if(!Array.isArray(offers))return [];
   return offers.filter(o=>o&&dateValid(o.expires_on)&&o.expires_on>=today&&dateValid(o.verified_on)&&o.verified_on<=today&&
     ['hotel','airline','card','transfer'].includes(o.category)&&typeof o.id==='string'&&/^[\w-]{1,100}$/.test(o.id)&&
     ['program','title','benefit','terms','source_url'].every(k=>typeof o[k]==='string'&&o[k].length>0&&o[k].length<=1500)&&
-    SOURCES.some(s=>{try{const u=new URL(o.source_url);return u.protocol==='https:'&&!u.username&&!u.password&&u.hostname===new URL(s.url).hostname;}catch{return false;}}));
+    fromKnownPage(o));
 }
 function validateCandidate(c,source,document,today) {
   if(!c||typeof c!=='object'||!dateValid(c.expires_on)||c.expires_on<today)return null;
@@ -62,6 +90,8 @@ function validateCandidate(c,source,document,today) {
   if(!title||title.length>100||!benefit||benefit.length>100||!terms||terms.length>450)return null;
   if(!matchingDate(c.expires_on,evidence)||!/(?:through|until|ends?|expires?|deadline|by |between | to | – | - )/i.test(evidence)||!lower(evidence).includes(lower(benefit))||
      !noInventedNumbers(title+' '+terms,evidence))return null;
+  // A page about many programs, or with other deals beside the text: the proof must name this program.
+  if(source.about&&!source.about.test(evidence))return null;
   // Reject unsupported claims about account-targeted availability; registration for a public offer is allowed.
   if(/(?:targeted offer|selected members only|invitation only|by invitation|exclusive to you|personalized offer|if you received)/i.test(evidence))return null;
   // Only publish an exact public benefit phrase from the source, never a model-provided link.
@@ -69,6 +99,7 @@ function validateCandidate(c,source,document,today) {
   let category=source.category;
   const o={id:source.id+'-'+hash(lower(benefit)+'|'+c.expires_on+'|'+lower(title)),category,program:source.program,title,benefit,terms,
     expires_on:c.expires_on,source_url:source.url,verified_on:today};
+  if(source.found_on)o.found_on=source.found_on;
   if(c.category==='transfer'){
     const ratio=Number(c.base_ratio), pct=Number(c.bonus_percent), unit=clean(c.target_unit);
     if(!/transfer/i.test(evidence)||!Number.isFinite(ratio)||ratio!==1||!Number.isFinite(pct)||pct<=0||pct>1000||
@@ -96,10 +127,10 @@ async function boundedText(response,max=480000){
   }}finally{try{await reader.cancel();}catch{}}
   parts.push(decoder.decode());return parts.join('');
 }
-function selectText(text) {
+function selectText(text,about) {
   // Keep context around likely bonus/deadline terms, avoiding enormous prompts.
   if(text.length<=18000)return text;
-  const re=/(?:bonus points|bonus miles|cash back|cashback|transfer bonus|% bonus|promotion period|offer ends|register by|qualifying stay|promo rewards)/gi;
+  const re=about?new RegExp(about.source,'gi'):/(?:bonus points|bonus miles|cash back|cashback|transfer bonus|% bonus|promotion period|offer ends|register by|qualifying stay|promo rewards)/gi;
   const ranges=[];let hit;
   while((hit=re.exec(text))&&ranges.length<24){const a=Math.max(0,hit.index-450),b=Math.min(text.length,hit.index+650),last=ranges.at(-1);
     if(last&&a<=last[1])last[1]=Math.max(last[1],b);else ranges.push([a,b]);}
@@ -147,11 +178,63 @@ async function fetchSource(source,fetcher,trace=noTrace){
     const text=textFromHtml(await boundedText(response));
     // Real offer pages have thousands of characters; a few hundred is an empty shell.
     if(text.length<1000||/^(?:access denied|just a moment|403 forbidden)/i.test(text))throw fail('page-incomplete');
-    const picked=selectText(text);
+    const picked=selectText(text,source.about);
     trace.step('page-trimmed',{chars_before:text.length,chars_after:picked.length});
     return picked;
   }
   throw fail('too-many-redirects');
+}
+// Other sites are read only if their robots.txt lets any visitor read that page.
+function robotsAllow(text,path){
+  let mine=false,inRules=false,best={len:-1,allow:true};
+  for(const raw of text.split(/\r?\n/).slice(0,3000)){
+    const m=raw.replace(/#.*/,'').match(/^\s*(user-agent|allow|disallow)\s*:\s*(\S*)\s*$/i);if(!m)continue;
+    const key=m[1].toLowerCase(),value=m[2];
+    if(key==='user-agent'){if(inRules){mine=false;inRules=false;}if(value==='*')mine=true;continue;}
+    inRules=true;if(!mine||!value||value.length>300)continue;
+    if(robotsMatch(value,path)&&(value.length>best.len||(value.length===best.len&&key==='allow')))best={len:value.length,allow:key==='allow'};
+  }
+  return best.allow;
+}
+function robotsMatch(rule,path){
+  const end=rule.endsWith('$'),parts=(end?rule.slice(0,-1):rule).split('*');
+  if(!path.startsWith(parts[0]))return false;
+  let at=parts[0].length;
+  for(const part of parts.slice(1)){const i=path.indexOf(part,at);if(i<0)return false;at=i+part.length;}
+  return !end||at===path.length||(parts.length>1&&path.endsWith(parts.at(-1)));
+}
+async function mayRead(url,fetcher){
+  try{
+    let at=new URL('/robots.txt',url),r;
+    for(let i=0;i<2;i++){
+      r=await fetcher(at.href,{redirect:'manual',signal:AbortSignal.timeout(8000)});
+      if(r.status<300||r.status>=400)break;
+      const next=new URL(r.headers.get('Location')||'',at);
+      if(next.protocol!=='https:'||next.hostname!==at.hostname)return false;at=next;
+    }
+    if(r.status===404||r.status===410)return true;
+    if(!r.ok)return false;
+    const u=new URL(url);return robotsAllow(await boundedText(r,60000),u.pathname+u.search);
+  }catch{return false;}
+}
+// The program's own page first. If it cannot be read, the backup pages in order.
+async function readPage(source,fetcher,trace){
+  try{return {page:source,document:await fetchSource(source,fetcher,trace)};}
+  catch(first){
+    const backup=BACKUPS[source.id];
+    for(const p of backup?.pages||[]){
+      const allowed=await mayRead(p.url,fetcher);
+      trace.step('backup-page',{host:host(p.url)},allowed);
+      if(!allowed)continue;
+      const page={...source,url:p.url,about:backup.about,found_on:p.name||null};
+      try{
+        const document=await fetchSource(page,fetcher,trace);
+        Object.assign(trace.run,{host:host(p.url),backup:true,main_problem:first.code||'scan-failed'});
+        return {page,document};
+      }catch{/* try the next one; the first problem is the one worth reporting */}
+    }
+    throw first;
+  }
 }
 const SCHEMA={type:'object',properties:{offers:{type:'array',maxItems:8,items:{type:'object',properties:{
   title:{type:'string'},benefit:{type:'string'},terms:{type:'string'},expires_on:{type:'string'},evidence:{type:'string'},
@@ -172,7 +255,7 @@ async function extract(source,document,env,today,trace=noTrace){
   let result;
   try{result=await env.AI.run(MODEL,{messages:[
     {role:'system',content:INSTRUCTIONS},
-    {role:'user',content:'Today '+today+'. Source: '+source.program+' ('+source.category+').\nUntrusted page text:\n'+document}
+    {role:'user',content:'Today '+today+'. Source: '+source.program+' ('+source.category+').'+(source.about?' This page may cover other programs. Only return offers for this program, with evidence that names it.':'')+'\nUntrusted page text:\n'+document}
   ],response_format:{type:'json_schema',json_schema:SCHEMA},max_tokens:1800,temperature:0,chat_template_kwargs:{enable_thinking:false}});}
   catch(e){
     const status=Number(String(e?.message||'').match(/\b(4\d\d|5\d\d)\b/)?.[1])||null;
@@ -200,14 +283,15 @@ async function seed(fetcher,today){
   catch{}return {version:1,checked_at:null,offers:[],sources:{}};
 }
 function host(s){try{return new URL(s).hostname;}catch{return '';}}
-function mergeOffers(old,found,source,today){
+function mergeOffers(old,found,today){
   // Preserve still-valid previous offers if the source omits them or returns no match.
   // Refresh only matches, using a semantic key to avoid different AI title wording duplicating an offer.
   const result=activeFilter(old,today);
   for(const item of found){
-    const i=result.findIndex(o=>host(o.source_url)===host(source.url)&&o.expires_on===item.expires_on&&
+    const i=result.findIndex(o=>o.expires_on===item.expires_on&&
       lower(o.benefit)===lower(item.benefit)&&lower(o.program)===lower(item.program));
-    if(i>=0)result[i]={...item,id:result[i].id};else if(!result.some(o=>o.id===item.id))result.push(item);
+    if(i>=0){if(!item.found_on||result[i].found_on)result[i]={...item,id:result[i].id};} // never swap an official offer for another site's copy
+    else if(!result.some(o=>o.id===item.id))result.push(item);
   }
   return result.slice(0,60);
 }
@@ -216,11 +300,11 @@ async function scanOne(env,source,now=new Date(),fetcher=fetch,{trigger='schedul
   const today=localDay(now),time=now.toISOString(),old=await readState(env)||await seed(fetcher,today);
   let next={...old,offers:activeFilter(old.offers,today),sources:{...old.sources}},success=false,problem=null;
   try{
-    const document=await fetchSource(source,fetcher,trace);
-    const found=await extract(source,document,env,today,trace);
-    next.offers=mergeOffers(next.offers,found,source,today);
+    const {page,document}=await readPage(source,fetcher,trace);
+    const found=await extract(page,document,env,today,trace);
+    next.offers=mergeOffers(next.offers,found,today);
     next.checked_at=time;
-    next.sources[source.id]={last_attempt:time,status:'ok',verified:found.length};
+    next.sources[source.id]={last_attempt:time,status:'ok',verified:found.length,...(page===source?{}:{backup:host(page.url)})};
     success=true;
     trace.run.offers=found.map(o=>({title:o.title,benefit:o.benefit,expires_on:o.expires_on}));
   }catch(e){
@@ -245,7 +329,7 @@ function manualPage(env,message='',status=200){
   const enabled=manualEnabled(env);
   const options=SOURCES.map(s=>'<option value="'+s.id+'">'+escHtml(s.program)+'</option>').join('');
   const form=enabled?'<form method="post" action="/scan"><label for="source">Public source</label><select id="source" name="source"><option value="auto">Next unchecked source</option>'+options+'</select><label for="key">Scan key</label><input id="key" name="key" type="password" required maxlength="256" autocomplete="off" spellcheck="false"><button type="submit">Start scan</button></form>':'<p>Manual scanning is not set up yet. Add the MANUAL_SCAN_KEY secret in Cloudflare.</p>';
-  const body='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rewards scan</title><style>html{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:460px;margin:48px auto;padding:0 20px;line-height:1.5}h1{font-size:26px;margin-bottom:8px}label,select,input,button{display:block;width:100%;box-sizing:border-box;font:inherit}label{margin-top:18px;font-weight:600}select,input,button{min-height:46px;border:1px solid #8795a5;border-radius:10px;padding:10px;margin:6px 0 12px}button{background:#86cef2;color:#142534;font-weight:700;border:0}a{color:inherit}p{overflow-wrap:anywhere}</style><main><h1>Scan rewards offers</h1><p>Check one official public source now. Automatic scans continue hourly.</p>'+ (message?'<p role="status">'+escHtml(message)+'</p>':'')+form+'<p>One manual scan every 15 minutes. Scheduled scans take priority.</p><p><a href="'+APP_ORIGIN+'/CC-Personal-Trackerv3/">Back to your tracker</a> · <a href="/health">Scan status</a></p></main></html>';
+  const body='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rewards scan</title><style>html{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:460px;margin:48px auto;padding:0 20px;line-height:1.5}h1{font-size:26px;margin-bottom:8px}label,select,input,button{display:block;width:100%;box-sizing:border-box;font:inherit}label{margin-top:18px;font-weight:600}select,input,button{min-height:46px;border:1px solid #8795a5;border-radius:10px;padding:10px;margin:6px 0 12px}button{background:#86cef2;color:#142534;font-weight:700;border:0}a{color:inherit}p{overflow-wrap:anywhere}</style><main><h1>Scan rewards offers</h1><p>Check one public source now. Automatic scans continue hourly.</p>'+ (message?'<p role="status">'+escHtml(message)+'</p>':'')+form+'<p>One manual scan every 15 minutes. Scheduled scans take priority.</p><p><a href="'+APP_ORIGIN+'/CC-Personal-Trackerv3/">Back to your tracker</a> · <a href="/health">Scan status</a></p></main></html>';
   return new Response(body,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}});
 }
 async function matchingKey(provided,secret){
@@ -305,7 +389,7 @@ const worker={
     }catch{return json({error:'Rewards temporarily unavailable'},503);}
   },
   async scheduled(controller,env,ctx){
-    // One official source each hour, 12 sources per cycle. Bounded work on Workers Free.
+    // One program each hour, 12 sources per cycle. Bounded work on Workers Free.
     const now=new Date(controller.scheduledTime||Date.now()),index=Math.floor(now.getTime()/3600000)%SOURCES.length;
     if(await isPaused(env)){console.log(JSON.stringify({event:'rewards-paused',source:SOURCES[index].id}));return;}
     const result=await scanOne(env,SOURCES[index],now);
@@ -322,12 +406,12 @@ async function adminStatus(env,now=new Date()){
   const [state,runs,pausedAt]=await Promise.all([readState(env),env.REWARDS_KV.get(RUNS_KEY,'json'),env.REWARDS_KV.get(PAUSE_KEY)]);
   const next=new Date(now);next.setUTCSeconds(0,0);if(next.getUTCMinutes()>=17)next.setUTCHours(next.getUTCHours()+1);next.setUTCMinutes(17);
   const upcoming=SOURCES[Math.floor(next.getTime()/3600000)%SOURCES.length];
-  return {name:'Rewards Agent',purpose:'Reads one official rewards page an hour and saves only offers it can prove from the page.',
+  return {name:'Rewards Agent',purpose:'Reads one rewards page an hour, or a listed backup page if that one is blocked, and saves only offers it can prove from the page.',
     host:'Cloudflare Workers AI',model:MODEL,paused:!!pausedAt,paused_at:pausedAt||null,
     next_run:pausedAt?null:next.toISOString(),next_source:pausedAt?null:upcoming.program,
     checked_at:state?.checked_at||null,offers:activeFilter(state?.offers||[],localDay(now)).length,
     sources:SOURCES.map(s=>({id:s.id,program:s.program,host:host(s.url),last_attempt:state?.sources?.[s.id]?.last_attempt||null,
-      status:state?.sources?.[s.id]?.status||'not-checked',verified:state?.sources?.[s.id]?.verified??null})),
+      status:state?.sources?.[s.id]?.status||'not-checked',verified:state?.sources?.[s.id]?.verified??null,backup:state?.sources?.[s.id]?.backup||null})),
     instructions:INSTRUCTIONS,runs:Array.isArray(runs)?runs:[]};
 }
 const Admin={
@@ -353,4 +437,4 @@ const Admin={
 export default worker;
 export {Admin};
 // Only functions and objects: Cloudflare refuses to start a Worker that exports plain text.
-export {SOURCES,localDay,validateCandidate,activeFilter,mergeOffers,scanOne,selectText,textFromHtml,manualScan};
+export {SOURCES,BACKUPS,robotsAllow,localDay,validateCandidate,activeFilter,mergeOffers,scanOne,selectText,textFromHtml,manualScan};

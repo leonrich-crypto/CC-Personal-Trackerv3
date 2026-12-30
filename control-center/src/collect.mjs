@@ -92,7 +92,7 @@ export async function collect(env, { now = Date.now(), fetcher = fetch, only = n
 const PROBLEM = { 'page-unavailable': 'the page refused the request', 'page-incomplete': 'the page had no readable text', 'page-unreachable': 'the page could not be reached', 'redirect-blocked': 'the page sent us to another site', 'too-many-redirects': 'the page redirected too often', 'model-failed': 'the AI model call failed', 'model-reply-unreadable': "the AI model's reply could not be read", 'supabase-pull': 'the saved data could not be read', 'supabase-push': 'the result could not be saved', 'no-bank': 'no bank is connected' };
 function runLine(x) {
   const d = x.data, why = d.problem ? `: ${PROBLEM[d.problem] || d.problem}` : '';
-  if (x.service === 'rewards-agent') return x.status === 'ok' ? `${d.program}: ${d.verified ?? 0} verified, ${d.rejected ?? 0} rejected` : `${d.program} scan failed${why}`;
+  if (x.service === 'rewards-agent') return x.status === 'ok' ? `${d.program}: ${d.verified ?? 0} verified, ${d.rejected ?? 0} rejected${d.backup ? `, read from ${d.host}` : ''}` : `${d.program} scan failed${why}`;
   return x.status === 'failed' ? `Bank sync failed${why}` : `Bank sync finished, ${d.banks - (d.banksFailed || 0)} of ${d.banks} banks, ${d.received} records`;
 }
 export function writeLogs(db, logs, now, cid) {

@@ -214,7 +214,7 @@ test('agent run records: a failed model, one retry, no page text, a short histor
   const r = await (await w.post('run', { source: 'hyatt' })).json(); assert.equal(r.ok, false); assert.equal(r.problem, 'model-failed');
   const stored = JSON.parse(w.agentKv.m.get('runs-v1')); assert.equal(stored[0].steps.find((s) => s.name === 'model-response').status, 410); assert.ok(!JSON.stringify(stored).includes('FAKE') && !JSON.stringify(stored).includes('Register before arrival'));
   const { scanOne } = await import('../rewards-agent/worker.mjs'); let n = 0;
-  await scanOne(w.agentEnv, SOURCES[1], new Date(NOW), async (u) => (String(u).includes('github.io') ? new Response('', { status: 404 }) : (n++, new Response('', { status: 503 })))); assert.equal(n, 2);
+  await scanOne(w.agentEnv, SOURCES[1], new Date(NOW), async (u) => (String(u).includes('github.io') ? new Response('', { status: 404 }) : (String(u) === SOURCES[1].url && n++, new Response('', { status: 503 })))); assert.equal(n, 2);
   const [run] = JSON.parse(w.agentKv.m.get('runs-v1')); assert.equal(run.retries, 1); assert.equal(run.problem, 'page-unavailable');
   for (let i = 0; i < 40; i++) await scanOne(w.agentEnv, SOURCES[2], new Date(NOW), async () => new Response('', { status: 403 })); assert.equal(JSON.parse(w.agentKv.m.get('runs-v1')).length, 30);
 });

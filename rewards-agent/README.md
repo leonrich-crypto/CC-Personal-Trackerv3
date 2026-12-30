@@ -16,13 +16,17 @@ Alternative CLI: copy wrangler.toml.example to wrangler.toml, fill the new KV ID
 
 ## Behavior
 
-- Fetches only fixed HTTPS public pages, same-host redirects only, no cookies, private accounts or credentials.
+- Fetches only listed HTTPS public pages, same-host redirects only, no cookies, private accounts or credentials.
 - Uses AI JSON mode, validates evidence verbatim in the source, verifies the stated date and numerical claims, discards unsupported candidates; AI extraction is not a guarantee of complete or correct terms. Review official links.
 - Bootstrap copies current public backup feed (not personal data). Preserves prior unexpired data on failure and removes expired offers; each offer displays its original verification date.
 - The worker returns per-source status, and logs failures. The app uses the backup if configuration is missing, the Worker is unavailable or the Worker feed is older than 48 hours.
 - Cloudflare Free has a strict 10 ms CPU limit per cron; actual runtime/AI quotas need live validation. The one-source cadence, input cap and output cap minimize usage; no paid plan is necessary to attempt deployment. No claims that there is a guarantee it fits.
 - Source list can be extended as official URLs are confirmed. A fixed-page reader is not a general web-search engine; transfer offers requiring account login are intentionally not included.
 - Local tests: from repository root `node --test tests/rewards-agent.test.mjs` (mock AI and network, does not call banks or Cloudflare).
+
+## Backup pages
+
+If a program's own page is blocked, empty or down, the agent tries the pages listed in `BACKUPS`, in order. It reads another site only if that site's robots.txt lets any visitor read the page, and it does not disguise itself or work around a refusal. The same proof checks apply, and the quoted text must also name the program. Offers from another site carry `found_on`, and the app shows them as reported by that site, not as official. An official offer is never replaced by another site's copy.
 
 ## Optional manual scan button
 

@@ -126,6 +126,7 @@ const STEP = {
   started: (x) => [x.trigger === 'manual' ? 'You started the run' : 'The schedule started the run', ''],
   'page-request': (x) => ['The agent asked for the public page', x.host],
   'page-retry': (x) => ['The site had a problem, so the agent tried again', x.status ? `Status ${x.status}` : 'No answer'],
+  'backup-page': (x) => [x.ok ? 'The agent switched to a backup page' : 'The agent skipped a backup page', x.ok ? x.host : `${x.host} does not allow automated visitors`],
   'page-response': (x) => [`The site answered ${x.status}`, ''],
   'page-trimmed': (x) => ['The agent kept the parts about offers', `${n(x.chars_before)} characters cut to ${n(x.chars_after)}`],
   'model-request': (x) => ['The agent asked the AI model for offers', `Instructions and ${n(x.chars)} characters of public text`],
@@ -140,7 +141,7 @@ function runRow(r) {
     h('span.w', null, bank ? 'Bank sync' : d.program || 'Scan', h('small', null, [when(r.at), d.trigger === 'manual' || d.trigger === 'app' ? 'started by you' : null, d.retries ? `${d.retries} ${d.retries === 1 ? 'retry' : 'retries'}` : null].filter(Boolean).join(', '))),
     h('span.ms', null, span(r.ms) || ''), h('span.sr', null, h('code', null, r.id)), h('span.c', { 'aria-hidden': 'true' }, '›')),
     steps.length > 0 && h('ol.tl', null, steps.map((x) => { const [a, b] = (STEP[x.name] || (() => [x.name, '']))(x); return h('li', null, h('time', null, span(x.t)), h(x.ok ? 'span.d' : 'span.d.e'), h('div', null, a, b && h('p', null, b))); })),
-    facts([['Result', d.problem ? PROBLEM[d.problem] || d.problem : bank ? `${n(d.banks - (d.banksFailed || 0))} of ${n(d.banks)} banks` : `${n(d.verified ?? 0)} verified, ${n(d.rejected ?? 0)} rejected`],
+    facts([['Result', d.problem ? PROBLEM[d.problem] || d.problem : bank ? `${n(d.banks - (d.banksFailed || 0))} of ${n(d.banks)} banks` : `${n(d.verified ?? 0)} verified, ${n(d.rejected ?? 0)} rejected`], d.backup && ['Read from', `${d.host}, because: ${(PROBLEM[d.main_problem] || 'the main page failed').toLowerCase()}`],
       ...(bank ? [['Records received', n(d.received)], ['Plaid calls', `${n(d.calls)}, ${n(d.failedCalls)} failed`]] : [['Tokens', d.tokens_in === null || d.tokens_in === undefined ? missing() : `${n(d.tokens_in)} in, ${n(d.tokens_out)} out`], ['Estimated cost', typeof d.neurons === 'number' ? `$${(d.neurons * S.quotas['ai.neurons'].usdPerUnit).toFixed(5)} at the paid rate` : missing()]]),
       ['Run ID', h('code', null, r.id)], d.cid && ['Request ID', h('code', null, d.cid)], d.model && ['Model', d.model]].filter(Boolean)),
     d.offers?.length > 0 && facts(d.offers.map((o) => [o.title, `${o.benefit}, until ${o.expires_on}`])));
@@ -202,7 +203,7 @@ const V = {
         ['Tokens today', total('ai', 'tokens_in') === null ? missing() : `${n(total('ai', 'tokens_in'))} in, ${n(total('ai', 'tokens_out'))} out`], ['Estimated cost today', neurons === null ? missing() : sub(neurons <= rate.limit ? '$0.00' : `$${((neurons - rate.limit) * rate.usdPerUnit).toFixed(2)}`, neurons <= rate.limit ? 'inside the free allowance' : 'above the free allowance')], ['Actual bill', missing()]]),
       h('.act', null, h('button.bt.p', { type: 'button', on: { click: () => askRun(a) } }, 'Run scan'), h('button.bt', { type: 'button', on: { click: () => askPause(a.paused) } }, a.paused ? 'Resume agent' : 'Pause agent'))),
       h2('Runs', 'Open one to see each step'), runList(runs, 'No runs recorded yet. The agent checks one page an hour.'),
-      fold('sources', `Public pages it checks (${a.sources.length})`, h('table', null, h('thead', null, h('tr', null, ['Page', 'Last result', 'Verified'].map((t, i) => h('th', { class: i === 2 ? 'r' : '', scope: 'col' }, t)))), h('tbody', null, a.sources.map((x) => h('tr', null, h('td', null, sub(x.program, x.host)), h('td', null, x.status === 'ok' ? st('ok', 'Readable') : x.status === 'unavailable' ? st('wr', 'Not available') : missing('Not checked'), x.last_attempt && h('small', null, when(x.last_attempt))), h('td.r', null, x.verified ?? ''))))),
+      fold('sources', `Public pages it checks (${a.sources.length})`, h('table', null, h('thead', null, h('tr', null, ['Page', 'Last result', 'Verified'].map((t, i) => h('th', { class: i === 2 ? 'r' : '', scope: 'col' }, t)))), h('tbody', null, a.sources.map((x) => h('tr', null, h('td', null, sub(x.program, x.backup || x.host)), h('td', null, x.status === 'ok' ? st('ok', x.backup ? 'Backup page' : 'Readable') : x.status === 'unavailable' ? st('wr', 'Not available') : missing('Not checked'), x.last_attempt && h('small', null, when(x.last_attempt))), h('td.r', null, x.verified ?? ''))))),
       ), h2('Instructions sent to the model', 'Cleaned copy. Its private reasoning is never collected.'), h('.b.sys-wrap', null, h('.sys', null, a.instructions))];
   },
   banks() {
@@ -287,7 +288,7 @@ function ask(title, text, button, go, extra) {
 }
 function askRun(a) {
   const pick = h('select', null, h('option', { value: 'auto' }, 'Next unchecked page'), a.sources.map((x) => h('option', { value: x.id }, x.program)));
-  ask('Run one scan now?', "It checks one official public page and uses some of today's free AI allowance. It is written to the audit log.", 'Run scan', async () => { const r = await act('run', { source: pick.value }); return r.ok ? `${r.program}: ${r.verified} verified ${r.verified === 1 ? 'offer' : 'offers'}` : `${r.program}: ${(PROBLEM[r.problem] || 'the scan failed').replace(/^The/, 'the')}. Saved offers were kept.`; }, h('label', null, 'Page to check', pick));
+  ask('Run one scan now?', "It checks one program's public page, or a backup page if that one is blocked, and uses some of today's free AI allowance. It is written to the audit log.", 'Run scan', async () => { const r = await act('run', { source: pick.value }); return r.ok ? `${r.program}: ${r.verified} verified ${r.verified === 1 ? 'offer' : 'offers'}` : `${r.program}: ${(PROBLEM[r.problem] || 'the scan failed').replace(/^The/, 'the')}. Saved offers were kept.`; }, h('label', null, 'Page to check', pick));
 }
 const askPause = (paused) => (paused ? ask('Resume the Rewards Agent?', 'It goes back to checking one page an hour.', 'Resume agent', async () => { await act('resume'); return 'Rewards Agent resumed'; }) : ask('Pause the Rewards Agent?', 'Hourly scans stop until you resume them. Saved offers stay.', 'Pause agent', async () => { await act('pause'); return 'Rewards Agent paused'; }));
 function askLimits() {

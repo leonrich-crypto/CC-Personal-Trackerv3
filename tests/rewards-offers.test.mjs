@@ -13,7 +13,7 @@ const url='http://127.0.0.1:'+server.address().port+'/?demo=1';
 const date=d=>d.toISOString().slice(0,10), now=new Date(), yesterday=date(new Date(Date.now()-2*864e5)), future=date(new Date(Date.now()+864e5*30));
 const base={program:'Demo program',title:'Example offer',benefit:'2× points',terms:'Demo only',source_url:'https://example.com/offer',verified_on:yesterday,expires_on:future};
 const feed={version:1,checked_at:now.toISOString(),offers:[
-  {...base,id:'hotel-1',category:'hotel'},
+  {...base,id:'hotel-1',category:'hotel',found_on:'Demo <b>Blog</b>'},
   {...base,id:'transfer-1',category:'transfer',base_ratio:1,bonus_percent:30,target_unit:'miles'},
   {...base,id:'expired',category:'airline',expires_on:yesterday},
   {...base,id:'unsafe',category:'card',source_url:'javascript:alert(1)'}
@@ -35,6 +35,10 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll('#rewards-public-panel article').length===2);
   assert.equal(requests,1);
   assert.equal(await page.locator('#rewards-public-panel a').count(),2);
+  const cards=await page.locator('#rewards-public-panel article').allTextContents();
+  assert.equal(cards.filter(t=>/Read on Demo <b>Blog<\/b>/.test(t)&&/not the program itself/.test(t)&&!/Official offer/.test(t)).length,1,'another site is never called official');
+  assert.equal(cards.filter(t=>/Official offer/.test(t)).length,1);
+  if(process.env.SHOTS&&width===390)await page.locator('#rewards-public-panel').screenshot({path:process.env.SHOTS+'/offers.png'});
   await page.addScriptTag({path:axe});
   for(const theme of ['dark','light']){
     await page.evaluate(t=>setV2Theme(t),theme); await page.waitForTimeout(400);
