@@ -3331,6 +3331,8 @@ html.v2 body #v2-plan .v2p-recurring-inner :is(.v2p-body,.v2p-scenario,#v2p-step
 .paynow-card-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--v2-line);font-size:13px}
 .paynow-card-row small{display:block;color:var(--text-secondary);margin-top:3px;font-size:12px}
 .paynow-card-row b{font-variant-numeric:tabular-nums}
+.paynow-card-row small.paynow-from{color:var(--text-primary)}
+.paynow-sources{border-top:1px solid var(--v2-line);padding:10px 0 12px}.paynow-sources h4{font-size:13px;font-weight:600;margin:0 0 2px}
 html.v2 body #paynow-amount{font-size:23px!important;line-height:1.2!important;max-width:135px;width:5.8em}
 .paynow-input{font-size:22px;gap:1px}.paynow-next strong{white-space:normal;text-align:right}
 html.v2 body #v2-debt #v2-chart-note{align-items:center}
@@ -12666,11 +12668,12 @@ function checkingSeenAt() {
   const t = checkingAccounts().map(a => a.staleSince).filter(Boolean).concat(bankData.at || []).map(x => new Date(x).getTime()).filter(x => x > 0);
   return t.length ? new Date(Math.min(...t)).toISOString() : null;
 }
+function accountCash(a) { return a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0); }
 function checkingNow() {
   const accts = checkingAccounts();
   if (!accts.length) return null;
   const cents = v => Math.round(v * 100) / 100;
-  const inBank = accts.reduce((t, a) => t + (a.available != null && a.subtype === 'checking' ? a.available : (a.current ?? a.available ?? 0)), 0);
+  const inBank = accts.reduce((t, a) => t + accountCash(a), 0);
   const at = bankData.at ? new Date(bankData.at) : new Date(0), DAY = 864e5, ids = new Set(accts.map(a => a.id));
   const outs = (bankData.transactions || []).filter(t => ids.has(t.accountId) && t.amount > 0);
   const waiting = history.filter(h => !h.deleted && h.type === 'payment' && h.note !== 'Auto-detected from bank sync').filter(h => {
@@ -12971,6 +12974,27 @@ function paymentCashAllocation(funds,pay,bills,minsLeft,keep) {
   const obligations=Math.min(cash-payment,required),cushion=Math.min(cash-payment-obligations,reserve),unassigned=cash-payment-obligations-cushion;
   return {cash:cash/100,payment:payment/100,obligations:obligations/100,cushion:cushion/100,unassigned:unassigned/100,unfundedBills:(required-obligations)/100,unfundedCushion:(reserve-cushion)/100};
 }
+// Where a previewed payment could come from: each checking account, then cash saved elsewhere.
+// Payments on their way out come off the fullest account, so the amounts match Available cash.
+function paymentSources(logged,additional) {
+  const accts=checkingAccounts().map(a=>({mask:a.mask,name:a.institution?a.institution+' '+(a.subtype||'checking'):a.name||'Checking',amount:accountCash(a)})).sort((a,b)=>b.amount-a.amount);
+  accts.forEach(a=>{a.label=a.mask&&accts.filter(b=>b.name===a.name).length>1?a.name+' ••'+a.mask:a.name;});
+  let out=logged;
+  accts.forEach(a=>{const take=Math.min(Math.max(0,a.amount),out);a.amount-=take;out-=take;});
+  return [...accts.map(a=>({name:a.label,amount:a.amount})),{name:'Saved cash',amount:additional}].filter(a=>a.amount>.005);
+}
+// Banks first, saved cash only for what they can't cover. A card stays on one account when one has enough.
+function paymentFunding(rows,sources) {
+  const left=sources.map(x=>({name:x.name,c:Math.round(x.amount*100)})),used=left.map(()=>0);
+  const from=rows.map(p=>{
+    let need=Math.round(p.amount*100);const parts=[];
+    const take=i=>{const n=Math.min(need,left[i].c);if(n<=0)return;left[i].c-=n;used[i]+=n;need-=n;parts.push({name:left[i].name,amount:n/100});};
+    const whole=left.findIndex(x=>x.c>=need);
+    if(whole>=0&&!(left[whole].name==='Saved cash'&&left.some((x,i)=>i!==whole&&x.c>0)))take(whole);else left.forEach((_,i)=>take(i));
+    return parts;
+  });
+  return {from,totals:left.map((x,i)=>({name:x.name,amount:used[i]/100})).filter(x=>x.amount>0)};
+}
 function abCashBar(a) {
   const items=[['payment','Payment',a.payment],['obligations','Bills & minimums',a.obligations],['cushion','Cushion',a.cushion],['unassigned','Unassigned',a.unassigned]];
   const label=(name,value)=>name+' '+fmt(value);
@@ -13071,8 +13095,9 @@ function renderPayNow(box,updateOnly=false) {
     const wasOpen=impactPanel.querySelector('.ab-impact-details')?.open;
     setHtmlIfChanged(impactPanel.querySelector('#paynow-impact'),`${impact}<div class="paynow-next"><span>Estimated next extra<small>${nextText}</small></span><strong>${x.beforePayday<-.005?'—':fmt(x.nextExtra)}</strong></div><details class="ab-impact-details"${wasOpen?' open':''}><summary>Plan details</summary><div class="paynow-line"><span>Left in this month's plan</span><b>${fmt(remaining)}</b></div>${saved}<p class="nw-foot">Assumes the existing ${fmt(budget)} monthly budget continues next month, no new spending or charges. ${x.beforePayday<-.005?'Resolve the cash shortfall first.':payday?'Includes estimated income of '+fmt(payday.amount)+'.':'No future income assumed.'} Keeps your ${fmt(keep)} cushion.</p></details>`);
   }
+  const funding=paymentFunding(rows,paymentSources(cash.logged,additional));
   box.querySelector('#paynow-card-count').textContent=rows.length?rows.length+' card'+(rows.length===1?'':'s'):'';
-  setHtmlIfChanged(box.querySelector('#paynow-split'),x.pay<.005?'<p class="nw-muted">No payment selected.</p>':x.pay<min-.005?'<p class="nw-muted">This amount does not cover all known minimums. Check due dates before splitting it.</p>':rows.map(p=>{const c=cards.find(c=>c.id===p.id);return `<div class="paynow-card-row">${c?walletStamp(c):''}<span>${esc(p.name)}<small>${p.payoff?'Paid off':fmt(Math.max(0,(c?.balance||0)-p.amount))+' left'}</small></span><b>${fmt(p.amount)}</b></div>`;}).join(''));
+  setHtmlIfChanged(box.querySelector('#paynow-split'),x.pay<.005?'<p class="nw-muted">No payment selected.</p>':x.pay<min-.005?'<p class="nw-muted">This amount does not cover all known minimums. Check due dates before splitting it.</p>':rows.map((p,i)=>{const c=cards.find(c=>c.id===p.id),from=funding.from[i];return `<div class="paynow-card-row">${c?walletStamp(c):''}<span>${esc(p.name)}<small>${p.payoff?'Paid off':fmt(Math.max(0,(c?.balance||0)-p.amount))+' left'}</small>${from.map(f=>`<small class="paynow-from">${from.length>1?fmt(f.amount)+' from ':'From '}${esc(f.name)}</small>`).join('')}</span><b>${fmt(p.amount)}</b></div>`;}).join('')+`<div class="paynow-sources"><h4>Where it comes from</h4>${funding.totals.map(t=>`<div class="paynow-line"><span>${esc(t.name)}</span><b>${fmt(t.amount)}</b></div>`).join('')}<p class="nw-foot">A suggestion only. You still pick the account when you pay in your bank’s app.</p></div>`);
 }
 function setPayNow(box,mode,amount) {
   if(!box||v2Hidden())return;

@@ -237,6 +237,16 @@ for (const size of sizes) {
         const zero=paymentCashAllocation(-100,0,25,15,200);
         if(zero.cash||zero.payment||zero.obligations||zero.cushion||zero.unassigned||zero.unfundedBills!==40)out.push('Negative cash became available');
 
+        const src=[{name:'A',amount:300},{name:'B',amount:200},{name:'Saved cash',amount:500}];
+        const fund=paymentFunding([{amount:250},{amount:150},{amount:300.55}],src),say=fund.from.map(r=>r.map(f=>f.name+f.amount).join('+')).join('|');
+        if(say!=='A250|B150|A50+B50+Saved cash200.55')out.push('Funding split incorrect: '+say);
+        if(fund.totals.map(t=>t.name+t.amount).join('|')!=='A300|B200|Saved cash200.55')out.push('Funding totals incorrect');
+        if(paymentFunding([{amount:100}],[]).from[0].length)out.push('Funding invented a source');
+        q('[data-paynow=all]').click();
+        const srcSum=paymentSources(checkingNow().logged,0).reduce((t,x)=>t+x.amount,0);
+        if(!near(srcSum,Math.max(0,checkingNow().checking)))out.push('Funding sources do not match available cash');
+        if([...document.querySelectorAll('.paynow-card-row')].some(r=>!r.querySelector('.paynow-from')))out.push('A card row does not say where its money comes from');
+
         for(const pct of [25,50,75]){
           const preset=q('[data-paynow=pct'+pct+']');preset.click();
           if(!near(box._scenario.pay,Math.min(box._scenario.max,Math.round(Math.max(0,checkingNow().checking)*pct)/100))||preset.getAttribute('aria-pressed')!=='true')out.push('Cash percent preset incorrect: '+pct);
